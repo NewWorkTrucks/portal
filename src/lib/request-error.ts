@@ -1,7 +1,8 @@
 import type { RequestErrorDescription } from "@/types/request-error";
 
 // PostgREST and Postgres error codes the portal can hit.
-const FUNCTION_NOT_FOUND_CODES = new Set(["PGRST202", "42883"]);
+// A function or table the database doesn't have yet.
+const MISSING_DATABASE_OBJECT_CODES = new Set(["PGRST202", "42883", "PGRST205", "42P01"]);
 const SESSION_EXPIRED_CODES = new Set(["PGRST301", "PGRST302", "PGRST303"]);
 const PERMISSION_DENIED_CODE = "42501";
 const STATEMENT_TIMEOUT_CODE = "57014";
@@ -35,7 +36,7 @@ export function describeRequestError(requestError: unknown, failedAction: string
       technicalDetails,
     };
   }
-  if (FUNCTION_NOT_FOUND_CODES.has(errorCode)) {
+  if (MISSING_DATABASE_OBJECT_CODES.has(errorCode)) {
     return {
       title: "The database isn't up to date",
       description: "A database update this needs hasn't been deployed. Ask the development lead to deploy it, then try again.",

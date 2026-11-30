@@ -1,3 +1,4 @@
+import type { GoogleChatUpdateKind } from "@/types/google-chat-updates";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
 import type { PortalRole } from "@/types/roles";
 
@@ -121,4 +122,9 @@ export type NotificationPreferencesRow = {
   notify_on_mention: boolean;
   notify_on_review_request: boolean;
   notify_on_leadership_alert: boolean;
+};
+
+export type GoogleChatUpdateFlagRow = {
+  update_kind: GoogleChatUpdateKind;
+  is_enabled: boolean;
 };

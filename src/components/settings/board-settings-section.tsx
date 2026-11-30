@@ -2,9 +2,11 @@
 
 import { Building2, Route } from "lucide-react";
 import { useCurrentUser } from "@/components/current-user-provider";
+import { useDataMode } from "@/components/data-mode-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { useOnboardingTour } from "@/components/onboarding-tour-provider";
 import GoogleChatTestSettingsSection from "@/components/settings/google-chat-test-settings-section";
+import GoogleChatUpdatesSettingsSection from "@/components/settings/google-chat-updates-settings-section";
 import SettingsRow from "@/components/settings/settings-row";
 import SettingsSection from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,7 @@ export default function BoardSettingsSection() {
     setBoardCardScope,
     setBoardBusinessScope,
   } = useDevicePreferences();
+  const { dataMode } = useDataMode();
   const { requestTour } = useOnboardingTour();
 
   const signedInUserBusinesses = availableBusinesses.filter((business) =>
@@ -158,6 +161,8 @@ export default function BoardSettingsSection() {
           </Button>
         </SettingsRow>
       </SettingsSection>
+      {/* Keyed so one business's or data mode's flags never show for another. */}
+      <GoogleChatUpdatesSettingsSection key={`${currentBusiness.id}-${dataMode}`} />
       {/* Keyed so a test result never carries over to another business. */}
       <GoogleChatTestSettingsSection key={currentBusiness.id} />
     </>
