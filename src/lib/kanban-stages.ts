@@ -79,6 +79,8 @@ function getStageDetailChanges(task: KanbanTask, transition: KanbanStageTransiti
     blockerDetails: undefined,
     revisitDate: undefined,
     completionSummary: undefined,
+    notStartedLateAt: undefined,
+    lateStartExplanation: undefined,
   };
   const latestNote = describeStageTransition(transition);
 

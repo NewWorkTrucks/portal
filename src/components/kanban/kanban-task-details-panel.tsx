@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   CornerLeftUp,
   CornerUpLeft,
+  Hourglass,
   Download,
   FileMinus,
   Lock,
@@ -106,7 +107,8 @@ export default function KanbanTaskDetailsPanel({
   isOpen,
   onOpenChange,
 }: KanbanTaskDetailsPanelProps) {
-  const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence } = useKanbanBoard();
+  const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, startClockBusinessIds } =
+    useKanbanBoard();
   const { currentUser } = useCurrentUser();
   const isPhoneViewport = useIsPhoneViewport();
 
@@ -188,6 +190,12 @@ export default function KanbanTaskDetailsPanel({
             <Timer aria-hidden className="size-3.5 text-muted-foreground" />
             {formatEstimatedTurnaround(task.estimatedTurnaround)}
           </DetailRow>
+          {task.status === "not-started" && task.startDate && startClockBusinessIds.has(task.businessId) && (
+            <DetailRow label="Planned start">
+              <CalendarClock aria-hidden className="size-3.5 text-muted-foreground" />
+              {formatKanbanDate(task.startDate)}
+            </DetailRow>
+          )}
           {task.followUpDate && (
             <DetailRow label="Follow up">
               <CalendarClock aria-hidden className="size-3.5 text-muted-foreground" />
@@ -247,6 +255,41 @@ export default function KanbanTaskDetailsPanel({
               <ExpandableContent collapsedHeightRem={5}>{task.completionSummary.outcome}</ExpandableContent>
             </DetailRow>
           </dl>
+        )}
+
+        {task.status === "not-started" && task.notStartedLateAt && (
+          <section
+            aria-labelledby="task-details-late-start"
+            className="flex flex-col items-start gap-2 rounded-md bg-amber-100 px-3 py-2 dark:bg-amber-500/15"
+          >
+            <h3
+              id="task-details-late-start"
+              className="flex items-center gap-1.5 text-xs font-medium text-amber-900 dark:text-amber-300"
+            >
+              <Hourglass aria-hidden className="size-3.5" />
+              Late to start since {formatAuditLogTimestamp(task.notStartedLateAt)}
+            </h3>
+            {task.lateStartExplanation ? (
+              <RichNoteText
+                note={task.lateStartExplanation}
+                mentionables={mentionables}
+                currentUserName={currentUser.name}
+                className="text-sm"
+              />
+            ) : (
+              <p className="text-sm">
+                {task.ownerName === currentUser.name
+                  ? "Start it, defer it, or explain the delay."
+                  : `Waiting for ${task.ownerName} to start it, defer it, or explain the delay.`}
+              </p>
+            )}
+            {task.ownerName === currentUser.name && (
+              <Button variant="outline" size="sm" onClick={() => taskActions.onClickExplainLateStart(task)}>
+                <Hourglass aria-hidden />
+                {task.lateStartExplanation ? "Change explanation" : "Explain the delay"}
+              </Button>
+            )}
+          </section>
         )}
 
         {task.status === "working-on-it" && task.revisionNotes && (

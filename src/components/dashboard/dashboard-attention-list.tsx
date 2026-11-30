@@ -10,7 +10,11 @@ import type {
   DashboardAttentionReason,
 } from "@/types/dashboard";
 
-function describeAttentionItem(attentionItem: DashboardAttentionItem, generatedAt: string): string {
+function describeAttentionItem(
+  attentionItem: DashboardAttentionItem,
+  generatedAt: string,
+  isNotStartedClockOn: boolean,
+): string {
   const elapsed = formatElapsedSince(attentionItem.since, generatedAt);
   switch (attentionItem.reason) {
     case "missed-update":
@@ -19,6 +23,9 @@ function describeAttentionItem(attentionItem: DashboardAttentionItem, generatedA
       return `Due ${formatKanbanDate(attentionItem.detail)}`;
     case "review-over-limit":
       return attentionItem.detail ? `${elapsed} with ${attentionItem.detail}` : `${elapsed} in review`;
+    case "not-started-over-limit":
+      // With the clock on, the time counts from when the 2 working hours ran out.
+      return isNotStartedClockOn ? `Late for ${elapsed}` : `For ${elapsed}`;
     default:
       return `For ${elapsed}`;
   }
@@ -29,6 +36,7 @@ export default function DashboardAttentionList({
   attention,
   reviewLimitHours,
   notStartedLimitHours,
+  isNotStartedClockOn = false,
   generatedAt,
 }: DashboardAttentionListProps) {
   const limitHoursByReason: Partial<Record<DashboardAttentionReason, number>> = {
@@ -66,7 +74,9 @@ export default function DashboardAttentionList({
                 </h3>
                 {limitHours !== undefined && (
                   <p className="-mt-1 text-xs text-muted-foreground">
-                    Over {limitHours} hours{isProvisional && ", provisional limit"}
+                    {reason === "not-started-over-limit" && isNotStartedClockOn
+                      ? `Over ${limitHours} working hours`
+                      : `Over ${limitHours} hours${isProvisional ? ", provisional limit" : ""}`}
                   </p>
                 )}
                 <ul className="flex flex-col divide-y rounded-md border">
@@ -78,7 +88,7 @@ export default function DashboardAttentionList({
                       >
                         <span className="truncate font-medium">{attentionItem.title}</span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {attentionItem.ownerName} · {describeAttentionItem(attentionItem, generatedAt)}
+                          {attentionItem.ownerName} · {describeAttentionItem(attentionItem, generatedAt, isNotStartedClockOn)}
                         </span>
                       </Link>
                     </li>

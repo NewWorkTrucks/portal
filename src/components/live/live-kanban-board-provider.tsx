@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getBusinessIdsWithFeature } from "@/api/board-features";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { KanbanBoardContext } from "@/components/kanban/kanban-board-provider";
 import { MAX_ATTACHMENT_SIZE_BYTES } from "@/constants/attachments";
@@ -72,6 +73,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   const [archivedTasks, setArchivedTasks] = useState<ArchivedKanbanTask[]>([]);
   const [auditLogEntries, setAuditLogEntries] = useState<readonly KanbanAuditLogEntry[]>([]);
   const [mentionGroups, setMentionGroups] = useState<MentionGroup[]>([]);
+  const [startClockBusinessIds, setStartClockBusinessIds] = useState<ReadonlySet<string>>(() => new Set());
   const reloadTimeoutRef = useRef<number | null>(null);
 
   const nameByUserId = useMemo(
@@ -262,6 +264,10 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     if (createdTaskRow && formValues.recurrence) {
       await saveTaskRecurrence(createdTaskRow.id, formValues.recurrence);
     }
+    // So is the start date. Without it, the card's 2 hours simply start now.
+    if (createdTaskRow && formValues.startDate) {
+      await saveTaskStartDate(createdTaskRow.id, formValues.startDate);
+    }
   }
 
   async function updateTask(task: KanbanTask, formValues: KanbanTaskFormValues) {
@@ -298,6 +304,22 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       p_recurrence: values?.rule ?? null,
       p_time: values?.time ?? null,
       p_description: values ? describeRecurrence(values.rule, values.time) : null,
+    });
+  }
+
+  async function setTaskStartDate(task: KanbanTask, startDate: string | null) {
+    await saveTaskStartDate(task.id, startDate);
+  }
+
+  async function saveTaskStartDate(taskId: string, startDate: string | null) {
+    await callKanbanFunction("kanban_set_task_start_date", { p_task_id: taskId, p_start_date: startDate });
+  }
+
+  async function explainLateStart(task: KanbanTask, note: string) {
+    await callKanbanFunction("kanban_explain_late_start", {
+      p_task_id: task.id,
+      p_note: note,
+      p_mentioned_user_ids: getMentionedUserIds(note),
     });
   }
 
@@ -476,6 +498,28 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     };
   }, [supabase, boardBusinessIdsKey, loadBoard]);
 
+  // Loaded apart from the cards, so a problem here only hides start dates and never the board.
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+    let isCancelled = false;
+    getBusinessIdsWithFeature("not-started-clock", boardBusinessIdsKey.split(","))
+      .then((enabledBusinessIds) => {
+        if (!isCancelled) {
+          setStartClockBusinessIds(new Set(enabledBusinessIds));
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (!isCancelled) {
+          showRequestErrorToast(loadError, "load the board features", "Start dates are hidden for now.");
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [supabase, boardBusinessIdsKey]);
+
   return (
     <KanbanBoardContext.Provider
       value={{
@@ -492,6 +536,9 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
         updateTask,
         renameTask,
         setTaskRecurrence,
+        startClockBusinessIds,
+        setTaskStartDate,
+        explainLateStart,
         changeTaskOwner,
         archiveTask,
         transitionTask,

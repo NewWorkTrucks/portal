@@ -94,6 +94,9 @@ export default function KanbanBoard() {
     createTask,
     updateTask,
     setTaskRecurrence,
+    startClockBusinessIds,
+    setTaskStartDate,
+    explainLateStart,
     renameTask,
     changeTaskOwner,
     archiveTask,
@@ -107,7 +110,7 @@ export default function KanbanBoard() {
     getTaskPermissions,
     getMoveDeniedReason,
   } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser, currentBusiness } = useCurrentUser();
   const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope } = useDevicePreferences();
   const dndContextId = useId();
   const sensors = useSensors(
@@ -434,6 +437,9 @@ export default function KanbanBoard() {
     if (!isSameRecurrence(dialogTask.recurrence, formValues.recurrence)) {
       await setTaskRecurrence(dialogTask, formValues.recurrence ?? null);
     }
+    if (formValues.startDate !== undefined && formValues.startDate !== (dialogTask.startDate ?? null)) {
+      await setTaskStartDate(dialogTask, formValues.startDate);
+    }
     setOpenDialogKind(null);
   }
 
@@ -496,6 +502,9 @@ export default function KanbanBoard() {
         break;
       case "add-update":
         await addTaskUpdate(pendingNoteOperation.task, note, files);
+        break;
+      case "explain-late-start":
+        await explainLateStart(pendingNoteOperation.task, note);
         break;
       case "attach-files":
         await attachFiles(pendingNoteOperation.task, pendingNoteOperation.files, note);
@@ -572,6 +581,7 @@ export default function KanbanBoard() {
     onSelectOwner: handleSelectTaskOwner,
     onClickDailyUpdate: (task) => openNoteDialog({ kind: "daily-update", task }),
     onClickAddUpdate: (task) => openNoteDialog({ kind: "add-update", task }),
+    onClickExplainLateStart: (task) => openNoteDialog({ kind: "explain-late-start", task }),
     onClickApprove: (task) => openStatusChange(task, "done"),
     onClickReturn: (task) => openStatusChange(task, "working-on-it"),
     onSelectAttachments: (task: KanbanTask, files: File[]) =>
@@ -589,6 +599,7 @@ export default function KanbanBoard() {
     onSelectOwner: closeDetailsPanelThen(kanbanTaskActions.onSelectOwner),
     onClickDailyUpdate: closeDetailsPanelThen(kanbanTaskActions.onClickDailyUpdate),
     onClickAddUpdate: closeDetailsPanelThen(kanbanTaskActions.onClickAddUpdate),
+    onClickExplainLateStart: closeDetailsPanelThen(kanbanTaskActions.onClickExplainLateStart),
     onClickApprove: closeDetailsPanelThen(kanbanTaskActions.onClickApprove),
     onClickReturn: closeDetailsPanelThen(kanbanTaskActions.onClickReturn),
     onSelectAttachments: closeDetailsPanelThen(kanbanTaskActions.onSelectAttachments),
@@ -768,6 +779,7 @@ export default function KanbanBoard() {
         parentTask={dialogTask}
         mentionables={mentionables}
         teamMembers={assignableTeamMembers}
+        canSetStartDate={startClockBusinessIds.has(currentBusiness.id)}
         isOpen={openDialogKind === "create"}
         onOpenChange={handleDialogOpenChange}
         onSubmit={handleSubmitCreateTask}
@@ -777,6 +789,7 @@ export default function KanbanBoard() {
         canChangeOwner={dialogTask ? getTaskPermissions(dialogTask).canChangeOwner : false}
         task={dialogTask}
         teamMembers={editDialogOwnerOptions}
+        canSetStartDate={dialogTask ? startClockBusinessIds.has(dialogTask.businessId) : false}
         isOpen={openDialogKind === "edit"}
         onOpenChange={handleDialogOpenChange}
         onSubmit={handleSubmitEditTask}

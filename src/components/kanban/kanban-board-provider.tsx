@@ -24,6 +24,7 @@ import {
   findStatusOfDraggable,
   findTaskById,
   formatEstimatedTurnaround,
+  formatKanbanDate,
   getColumnTitle,
   groupTasksByStatus,
   moveTaskToStatus,
@@ -186,11 +187,12 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       `New cards start in ${KANBAN_CREATABLE_STATUSES.map(getColumnTitle).join(" or ")}.`,
     );
 
-    const { note, recurrence, ...taskFields } = formValues;
+    const { note, recurrence, startDate, ...taskFields } = formValues;
     const newTask: KanbanTask = {
       ...taskFields,
       // Mock mode only keeps the rule; the database works out when the card comes back.
       recurrence: recurrence ? { rule: recurrence.rule, time: recurrence.time, nextOccurrenceAt: null } : undefined,
+      startDate: startDate ?? undefined,
       id: `task-${crypto.randomUUID()}`,
       businessId: currentBusiness.id,
       assignedByName: currentUser.name,
@@ -216,6 +218,9 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     );
     if (recurrence) {
       await recordAuditLogEntry(newTask, "edited", "Repeat set", `Repeats ${describeRecurrence(recurrence.rule, recurrence.time)}.`);
+    }
+    if (startDate) {
+      await recordAuditLogEntry(newTask, "edited", "Start date set", `Planned to start ${formatKanbanDate(startDate)}.`);
     }
   }
 
@@ -293,6 +298,36 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       values ? "Repeat set" : "Repeat removed",
       values ? `Repeats ${describeRecurrence(values.rule, values.time)}.` : "This card no longer repeats.",
     );
+  }
+
+  async function setTaskStartDate(task: KanbanTask, startDate: string | null) {
+    assertTaskInCurrentBusiness(task);
+    assertKanbanPermission(getTaskPermissions(task).canEdit, "Only department heads and admins can change a card's start date.");
+    setTasksByStatus((previousTasksByStatus) =>
+      updateTaskById(previousTasksByStatus, task.id, {
+        startDate: startDate ?? undefined,
+        notStartedLateAt: undefined,
+        lateStartExplanation: undefined,
+      }),
+    );
+    await recordAuditLogEntry(
+      task,
+      "edited",
+      startDate ? "Start date set" : "Start date removed",
+      startDate ? `Planned to start ${formatKanbanDate(startDate)}.` : "This card can be started now.",
+    );
+  }
+
+  async function explainLateStart(task: KanbanTask, note: string) {
+    assertTaskInCurrentBusiness(task);
+    assertKanbanPermission(
+      task.ownerName === currentUser.name,
+      "Only the card's owner can explain why it hasn't started.",
+    );
+    setTasksByStatus((previousTasksByStatus) =>
+      updateTaskById(previousTasksByStatus, task.id, { lateStartExplanation: note, latestNote: note }),
+    );
+    await recordAuditLogEntry(task, "update", "Explained the late start", note);
   }
 
   async function changeTaskOwner(task: KanbanTask, ownerName: string, note: string) {
@@ -508,6 +543,10 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
         updateTask,
         renameTask,
         setTaskRecurrence,
+        // The sample board always has the clock on.
+        startClockBusinessIds: boardBusinessIds,
+        setTaskStartDate,
+        explainLateStart,
         changeTaskOwner,
         archiveTask,
         transitionTask,

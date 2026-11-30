@@ -114,6 +114,8 @@ export type LeadershipDashboard = {
   /** Provisional until Miggy decides them; the database is the single source. */
   reviewLimitHours: number;
   notStartedLimitHours: number;
+  /** Whether the limit counts working hours only. Missing until that database update is deployed. */
+  isNotStartedClockOn?: boolean;
   attention: DashboardAttentionItem[];
   stageCounts: {
     byStatus: DashboardStageCount[];
@@ -147,6 +149,8 @@ export type DashboardAttentionListProps = {
   attention: DashboardAttentionItem[];
   reviewLimitHours: number;
   notStartedLimitHours: number;
+  /** Whether the limit counts working hours only. Missing until that database update is deployed. */
+  isNotStartedClockOn?: boolean;
   generatedAt: string;
 };
 

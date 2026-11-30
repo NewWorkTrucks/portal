@@ -3,6 +3,7 @@
 import {
   Archive,
   FileMinus,
+  Hourglass,
   type LucideIcon,
   MessageSquarePlus,
   Paperclip,
@@ -63,6 +64,21 @@ function getOperationDialogCopy(operation: KanbanNoteOnlyOperation): OperationDi
         notePlaceholder: "e.g. Supplier confirmed by phone; written quote expected Friday. @Morgan FYI",
         submitLabel: "Post update",
         SubmitIcon: MessageSquarePlus,
+        submitVariant: "default",
+      };
+    case "explain-late-start":
+      return {
+        title: "Explain the delay",
+        description: (
+          <>
+            <TaskTitle title={operation.task.title} /> wasn&rsquo;t started within 2 working hours. Whoever
+            assigned it will be told why. The card stays marked late until you start or defer it.
+          </>
+        ),
+        noteLabel: "Why hasn't it started?",
+        notePlaceholder: "e.g. Waiting for the supplier's file. I'll start once it arrives this afternoon.",
+        submitLabel: "Save explanation",
+        SubmitIcon: Hourglass,
         submitVariant: "default",
       };
     case "change-owner":

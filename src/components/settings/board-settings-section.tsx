@@ -5,6 +5,7 @@ import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { useOnboardingTour } from "@/components/onboarding-tour-provider";
+import BoardFeaturesSettingsSection from "@/components/settings/board-features-settings-section";
 import GoogleChatTestSettingsSection from "@/components/settings/google-chat-test-settings-section";
 import GoogleChatUpdatesSettingsSection from "@/components/settings/google-chat-updates-settings-section";
 import SettingsRow from "@/components/settings/settings-row";
@@ -162,6 +163,7 @@ export default function BoardSettingsSection() {
         </SettingsRow>
       </SettingsSection>
       {/* Keyed so one business's or data mode's flags never show for another. */}
+      <BoardFeaturesSettingsSection key={`features-${currentBusiness.id}-${dataMode}`} />
       <GoogleChatUpdatesSettingsSection key={`${currentBusiness.id}-${dataMode}`} />
       {/* Keyed so a test result never carries over to another business. */}
       <GoogleChatTestSettingsSection key={currentBusiness.id} />

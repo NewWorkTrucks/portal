@@ -62,6 +62,9 @@ export function toKanbanTask(
     lastDailyUpdateAt: taskRow.last_daily_update_at ?? undefined,
     dailyUpdateMissedOn: taskRow.daily_update_missed_on ?? undefined,
     reviewerName: taskRow.reviewer_id ? nameByUserId.get(taskRow.reviewer_id) : undefined,
+    startDate: taskRow.start_date ?? undefined,
+    notStartedLateAt: taskRow.not_started_late_at ?? undefined,
+    lateStartExplanation: taskRow.late_start_explanation ?? undefined,
     revisionNotes: taskRow.revision_notes ?? undefined,
     recurrence:
       taskRow.recurrence && taskRow.recurrence_time

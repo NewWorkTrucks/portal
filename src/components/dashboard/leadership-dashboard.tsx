@@ -118,6 +118,7 @@ export default function LeadershipDashboard() {
           attention={dashboard.attention}
           reviewLimitHours={dashboard.reviewLimitHours}
           notStartedLimitHours={dashboard.notStartedLimitHours}
+          isNotStartedClockOn={dashboard.isNotStartedClockOn}
           generatedAt={dashboard.generatedAt}
         />
         <DashboardStageSnapshot stageCounts={dashboard.stageCounts} />

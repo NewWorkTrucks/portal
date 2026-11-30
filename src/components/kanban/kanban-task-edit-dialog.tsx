@@ -16,6 +16,8 @@ type KanbanTaskEditDialogProps = {
   task: KanbanTask | null;
   teamMembers: TeamMember[];
   mentionables: Mentionable[];
+  /** Whether this business's Not Started clock is on, so cards can have a start date. */
+  canSetStartDate: boolean;
   canChangeOwner: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
@@ -26,6 +28,7 @@ export default function KanbanTaskEditDialog({
   task,
   teamMembers,
   mentionables,
+  canSetStartDate,
   canChangeOwner,
   isOpen,
   onOpenChange,
@@ -43,6 +46,7 @@ export default function KanbanTaskEditDialog({
           <KanbanTaskForm
             key={task.id}
             mode="edit"
+            canSetStartDate={canSetStartDate}
             canChangeOwner={canChangeOwner}
             initialValues={{
               title: task.title,
@@ -53,6 +57,7 @@ export default function KanbanTaskEditDialog({
               dueDate: task.dueDate,
               estimatedTurnaround: task.estimatedTurnaround,
               note: "",
+              startDate: task.startDate ?? null,
               recurrence: task.recurrence ? { rule: task.recurrence.rule, time: task.recurrence.time } : undefined,
             }}
             teamMembers={teamMembers}

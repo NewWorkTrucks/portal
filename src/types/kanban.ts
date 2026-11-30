@@ -69,6 +69,12 @@ export type KanbanTask = {
   dailyUpdateMissedOn?: string;
   /** Needs Review: who was asked to review (E2-4). */
   reviewerName?: string;
+  /** The day work is planned to begin (YYYY-MM-DD). Used while the business's Not Started clock is on. */
+  startDate?: string;
+  /** Not Started: when the card's 2 working hours ran out. */
+  notStartedLateAt?: string;
+  /** Not Started: the owner's reason for not starting in time. */
+  lateStartExplanation?: string;
   /** Working on It after a return: what the reviewer asked to change, until it is submitted again (US-4.5). */
   revisionNotes?: string;
   /** Waiting: what, who and when contacted (E2-6). */
@@ -105,10 +111,12 @@ export type KanbanTaskFormValues = Pick<
   note: string;
   /** Create only: how the new card repeats, saved right after it is created (US-1.3). */
   recurrence?: KanbanRecurrenceFormValues;
+  /** Not Started cards only: saved separately, like the repeat. Null means no start date. */
+  startDate?: string | null;
 };
 
 /** Task fields an edit may change. Status is excluded: it only changes by moving the card. */
-export type KanbanTaskEditableFields = Omit<KanbanTaskFormValues, "status" | "note" | "recurrence">;
+export type KanbanTaskEditableFields = Omit<KanbanTaskFormValues, "status" | "note" | "recurrence" | "startDate">;
 
 export type KanbanTaskFormMode = "create" | "edit";
 
@@ -126,6 +134,7 @@ export type KanbanPendingNoteOperation =
     }
   | { kind: "daily-update"; task: KanbanTask }
   | { kind: "add-update"; task: KanbanTask }
+  | { kind: "explain-late-start"; task: KanbanTask }
   | { kind: "change-owner"; task: KanbanTask; newOwnerName: string }
   | { kind: "archive"; task: KanbanTask }
   | { kind: "attach-files"; task: KanbanTask; files: File[] }
@@ -153,6 +162,8 @@ export type KanbanTaskActions = {
   onClickDailyUpdate: (task: KanbanTask) => void;
   /** A progress note or comment on a card in any stage, without changing it. */
   onClickAddUpdate: (task: KanbanTask) => void;
+  /** The owner says why a late Not Started card hasn't been started. */
+  onClickExplainLateStart: (task: KanbanTask) => void;
   /** Reviewer actions for cards in Needs Review (E2-5). */
   onClickApprove: (task: KanbanTask) => void;
   onClickReturn: (task: KanbanTask) => void;
@@ -202,6 +213,12 @@ export type KanbanBoardContextValue = {
   renameTask: (task: KanbanTask, title: string, note: string) => Promise<void>;
   /** Sets, changes or (with null) removes how a card repeats (US-1.3). Heads and admins only. */
   setTaskRecurrence: (task: KanbanTask, values: KanbanRecurrenceFormValues) => Promise<void>;
+  /** Businesses on the board with the Not Started clock turned on; only their cards use start dates. */
+  startClockBusinessIds: ReadonlySet<string>;
+  /** Sets or (with null) removes a Not Started card's start date. Heads and admins only. */
+  setTaskStartDate: (task: KanbanTask, startDate: string | null) => Promise<void>;
+  /** Saves the owner's reason for not starting a card in time. */
+  explainLateStart: (task: KanbanTask, note: string) => Promise<void>;
   changeTaskOwner: (task: KanbanTask, ownerName: string, note: string) => Promise<void>;
   archiveTask: (task: KanbanTask, note: string) => Promise<void>;
   /**

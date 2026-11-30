@@ -26,7 +26,7 @@ import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { KANBAN_CREATABLE_STATUSES } from "@/constants/kanban-stages";
 import TurnaroundInput from "@/components/turnaround-input";
-import { parseTurnaroundAmount } from "@/lib/kanban";
+import { getTodayIsoDate, parseTurnaroundAmount } from "@/lib/kanban";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import { getNoteLengthError } from "@/lib/rich-note";
 import type {
@@ -59,14 +59,16 @@ type KanbanTaskFormProps = {
   mentionables: Mentionable[];
   /** False locks the owner field, for users who may not reassign this card (E4-1). */
   canChangeOwner?: boolean;
+  /** Shows the start date on Not Started cards, when the business's Not Started clock is on. */
+  canSetStartDate?: boolean;
   submitLabel?: string;
   onSubmit: (values: KanbanTaskFormValues) => void | Promise<void>;
   onCancel?: () => void;
 };
 
 function validateKanbanTaskForm(
-  mode: KanbanTaskFormMode,
   values: KanbanTaskFormValues,
+  initialStartDate: string | null,
   turnaroundAmountInput: string,
 ): KanbanTaskFormErrors {
   const formErrors: KanbanTaskFormErrors = {};
@@ -77,6 +79,10 @@ function validateKanbanTaskForm(
   }
   if (!values.ownerName) {
     formErrors.ownerName = "Choose an owner.";
+  }
+  // A start date that has already passed can stay, but can't be picked.
+  if (values.startDate && values.startDate !== initialStartDate && values.startDate < getTodayIsoDate()) {
+    formErrors.startDate = "Pick a start date from today on.";
   }
   const isTurnaroundEmpty = !turnaroundAmountInput.trim();
   if (!isTurnaroundEmpty && parseTurnaroundAmount(turnaroundAmountInput) === null) {
@@ -101,6 +107,7 @@ export default function KanbanTaskForm({
   teamMembers,
   mentionables,
   canChangeOwner = true,
+  canSetStartDate = false,
   submitLabel = "Save changes",
   onSubmit,
   onCancel,
@@ -115,6 +122,8 @@ export default function KanbanTaskForm({
   const [formErrors, setFormErrors] = useState<KanbanTaskFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRecurrenceDialogOpen, setIsRecurrenceDialogOpen] = useState(false);
+
+  const isStartDateShown = canSetStartDate && formValues.status === "not-started";
 
   function updateFormValue<FieldName extends keyof KanbanTaskFormValues>(
     fieldName: FieldName,
@@ -135,8 +144,13 @@ export default function KanbanTaskForm({
         ? { amount: Number(turnaroundAmountInput), unit: turnaroundUnit }
         : null,
       note: formValues.note.trim(),
+      startDate: isStartDateShown ? (formValues.startDate ?? null) : undefined,
     };
-    const validationErrors = validateKanbanTaskForm(mode, trimmedFormValues, turnaroundAmountInput);
+    const validationErrors = validateKanbanTaskForm(
+      trimmedFormValues,
+      initialValues.startDate ?? null,
+      turnaroundAmountInput,
+    );
 
     if (Object.keys(validationErrors).length > 0) {
       setFormErrors(validationErrors);
@@ -300,6 +314,27 @@ export default function KanbanTaskForm({
             <FieldError>{formErrors.estimatedTurnaround}</FieldError>
           </Field>
         </div>
+
+        {isStartDateShown && (
+          <Field data-invalid={Boolean(formErrors.startDate)}>
+            <FieldLabel htmlFor="kanban-task-start-date">
+              Start date {optionalLabel}
+            </FieldLabel>
+            <Input
+              id="kanban-task-start-date"
+              type="date"
+              value={formValues.startDate ?? ""}
+              onChange={(event) => updateFormValue("startDate", event.target.value || null)}
+              aria-invalid={Boolean(formErrors.startDate)}
+              aria-describedby="kanban-task-start-date-description"
+            />
+            <FieldDescription id="kanban-task-start-date-description">
+              The owner has 2 working hours to start, counted from 8 AM US Central that day. Leave it empty to
+              count from now. Working hours are 8 AM to 5 PM, Monday to Friday.
+            </FieldDescription>
+            <FieldError>{formErrors.startDate}</FieldError>
+          </Field>
+        )}
 
         <Field data-invalid={Boolean(formErrors.note)}>
           <FieldLabel htmlFor="kanban-task-note">

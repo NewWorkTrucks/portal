@@ -13,6 +13,7 @@ export const MOCK_KANBAN_TASKS: KanbanTask[] = [
     dueDate: "2026-11-24",
     estimatedTurnaround: { amount: 2, unit: "days" },
     latestNote: "Assigned this morning. Starting after the board demo.",
+    notStartedLateAt: "2026-11-23T17:00:00Z",
     attachments: [],
     deferralCount: 0,
   },

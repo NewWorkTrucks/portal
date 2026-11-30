@@ -62,6 +62,10 @@ export type KanbanTaskRow = {
   /** HH:MM:SS, US Central. */
   recurrence_time: string | null;
   next_occurrence_at: string | null;
+  // Added with the Not Started clock; missing until that database update is deployed.
+  start_date?: string | null;
+  not_started_late_at?: string | null;
+  late_start_explanation?: string | null;
 };
 
 export type KanbanAttachmentRow = {

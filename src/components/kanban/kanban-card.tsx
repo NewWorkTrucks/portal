@@ -8,6 +8,7 @@ import {
   ClockAlert,
   CalendarClock,
   CornerUpLeft,
+  Hourglass,
   Eye,
   BellRing,
   Paperclip,
@@ -60,7 +61,7 @@ type KanbanCardContentProps = {
 
 /** Visual body of a card, shared by the in-column card and the drag overlay. */
 export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanCardContentProps) {
-  const { mentionables, tasksByStatus } = useKanbanBoard();
+  const { mentionables, tasksByStatus, startClockBusinessIds } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
   const { isLowSpecModeOn } = useDevicePreferences();
   const boardBusinesses = useBoardBusinesses();
@@ -77,6 +78,8 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
 
   // The drag overlay and low spec mode get no hover animation.
   const hasHoverEffect = !isOverlay && !isLowSpecModeOn;
+  const isStartPlanned =
+    task.status === "not-started" && !task.notStartedLateAt && startClockBusinessIds.has(task.businessId);
   const scheduledDate = task.followUpDate ?? task.revisitDate;
   const scheduledDateLabel = task.followUpDate ? "Follow up" : "Revisit";
 
@@ -130,6 +133,23 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
         >
           <ClockAlert aria-hidden className="size-3" />
           Update missed
+        </p>
+      )}
+
+      {task.status === "not-started" && task.notStartedLateAt && (
+        <p
+          title="Not started within 2 working hours. Start it, defer it, or explain the delay."
+          className="flex w-fit items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
+        >
+          <Hourglass aria-hidden className="size-3" />
+          {task.lateStartExplanation ? "Late to start, explained" : "Late to start"}
+        </p>
+      )}
+
+      {isStartPlanned && task.startDate && (
+        <p className="flex w-fit items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
+          <CalendarClock aria-hidden className="size-3" />
+          Planned start: {formatKanbanDate(task.startDate)}
         </p>
       )}
 

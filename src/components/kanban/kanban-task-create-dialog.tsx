@@ -28,6 +28,8 @@ type KanbanTaskCreateDialogProps = {
   parentTask: KanbanTask | null;
   teamMembers: TeamMember[];
   mentionables: Mentionable[];
+  /** Whether this business's Not Started clock is on, so cards can have a start date. */
+  canSetStartDate: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
   onSubmit: (values: KanbanTaskFormValues) => void | Promise<void>;
@@ -37,6 +39,7 @@ export default function KanbanTaskCreateDialog({
   parentTask,
   teamMembers,
   mentionables,
+  canSetStartDate,
   isOpen,
   onOpenChange,
   onSubmit,
@@ -55,6 +58,7 @@ export default function KanbanTaskCreateDialog({
 
         <KanbanTaskForm
           mode="create"
+          canSetStartDate={canSetStartDate}
           initialValues={EMPTY_TASK_FORM_VALUES}
           teamMembers={teamMembers}
           submitLabel={parentTask ? "Create subtask" : "Create task"}
