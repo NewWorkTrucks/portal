@@ -159,7 +159,7 @@ export type MeetingRowProps = MeetingActions & AttendanceActions & {
   occurrence: MeetingOccurrence;
   timing: MeetingTiming;
   isDateShown: boolean;
-  /** Everyone in the meeting, organizer first. */
+  /** Who organized the meeting, then everyone else in it. */
   peopleText: string;
   /** Who marked that they attended, as far as this person can see: themselves, or everyone if they organize it. */
   attendedNames: string[];

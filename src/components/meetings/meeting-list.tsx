@@ -25,10 +25,13 @@ export default function MeetingList({
       : (teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone");
   }
 
+  /** "Organized by Avery · Everyone in NWT, Sam", or only the organizer when there's no one else. */
   function getPeopleText(meeting: Meeting): string {
     const organizerName = getPersonName(meeting.organizerId);
     const audienceText = describeMeetingAudience(meeting, organizerName, availableBusinesses);
-    return [organizerName, ...(audienceText ? [audienceText] : []), ...meeting.guestIds.map(getPersonName)].join(", ");
+    const otherPeopleText = [...(audienceText ? [audienceText] : []), ...meeting.guestIds.map(getPersonName)].join(", ");
+    const organizerText = `Organized by ${organizerName === "You" ? "you" : organizerName}`;
+    return otherPeopleText ? `${organizerText} · ${otherPeopleText}` : organizerText;
   }
 
   function hasAttended(occurrence: MeetingOccurrence, personId: string): boolean {
