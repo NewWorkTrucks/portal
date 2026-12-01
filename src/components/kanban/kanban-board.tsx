@@ -16,7 +16,7 @@ import {
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { BellRing, History, Lock, Plus } from "lucide-react";
+import { BellRing, Command, History, Lock, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
@@ -30,12 +30,19 @@ import KanbanOpenTaskFromUrl from "@/components/kanban/kanban-open-task-from-url
 import KanbanOperationNoteDialog from "@/components/kanban/kanban-operation-note-dialog";
 import KanbanStageTransitionDialog from "@/components/kanban/kanban-stage-transition-dialog";
 import KanbanCardActionsDialog from "@/components/kanban/kanban-card-actions-dialog";
+import KanbanCommandPalette from "@/components/kanban/kanban-command-palette";
 import KanbanTaskCreateDialog from "@/components/kanban/kanban-task-create-dialog";
 import KanbanTaskDetailsPanel from "@/components/kanban/kanban-task-details-panel";
 import KanbanTaskEditDialog from "@/components/kanban/kanban-task-edit-dialog";
 import KanbanTaskList from "@/components/kanban/kanban-task-list";
 import KanbanTaskRenameDialog from "@/components/kanban/kanban-task-rename-dialog";
+import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
+import HintTooltip from "@/components/hint-tooltip";
+import KeyboardShortcutsDialog from "@/components/keyboard-shortcuts-dialog";
 import { buttonVariants, Button } from "@/components/ui/button";
+import { Empty, EmptyTitle } from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useKeyboardShortcut } from "@/hooks/use-keyboard-shortcut";
 import { DEFAULT_KANBAN_BOARD_VIEW } from "@/constants/kanban-board-views";
 import { KANBAN_BOARD_NAME, KANBAN_COLUMN_COUNT, KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { EMPTY_KANBAN_TASK_FILTERS } from "@/constants/kanban-filters";
@@ -50,7 +57,7 @@ import {
 } from "@/lib/kanban";
 import { isSameRecurrence } from "@/lib/kanban-recurrence";
 import { celebrateCardDone } from "@/lib/confetti";
-import { filterKanbanTasksByStatus } from "@/lib/kanban-filters";
+import { countActiveKanbanTaskFilters, filterKanbanTasksByStatus } from "@/lib/kanban-filters";
 import { getTaskReviewerName, isTaskPartOfUsersWork } from "@/lib/kanban-permissions";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanTaskFilters } from "@/types/kanban-filters";
@@ -83,6 +90,8 @@ const SCREEN_READER_INSTRUCTIONS = {
     "Press Enter to open this card's details. To move it, press Space, use the arrow keys, then press Space again to drop it or Escape to cancel.",
 };
 
+const LOADING_ROW_KEYS = ["first", "second", "third", "fourth"];
+
 export default function KanbanBoard() {
   const {
     teamMembers,
@@ -106,6 +115,8 @@ export default function KanbanBoard() {
     assignableTeamMembers,
     getTaskPermissions,
     getMoveDeniedReason,
+    loadState,
+    reloadBoard,
   } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
   const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope } = useDevicePreferences();
@@ -126,6 +137,8 @@ export default function KanbanBoard() {
   const [tasksBeforeDrag, setTasksBeforeDrag] = useState<KanbanTasksByStatus | null>(null);
   const [blockedMoveNotice, setBlockedMoveNotice] = useState<string | null>(null);
   const [taskFilters, setTaskFilters] = useState<KanbanTaskFilters>(EMPTY_KANBAN_TASK_FILTERS);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isShortcutListOpen, setIsShortcutListOpen] = useState(false);
   const [openDialogKind, setOpenDialogKind] = useState<KanbanTaskDialogKind | null>(null);
   // Kept after a dialog closes so its content doesn't vanish during the exit animation.
   const [dialogTask, setDialogTask] = useState<KanbanTask | null>(null);
@@ -139,6 +152,7 @@ export default function KanbanBoard() {
   // Kept after the note dialog closes, for the same exit-animation reason as dialogTask.
   const [pendingNoteOperation, setPendingNoteOperation] =
     useState<KanbanPendingNoteOperation | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const lastDragOverIdRef = useRef<UniqueIdentifier | null>(null);
   const isColumnMoveSettlingRef = useRef(false);
   const columnMoveSettleFrameRef = useRef<number | null>(null);
@@ -616,6 +630,18 @@ export default function KanbanBoard() {
       assignableTeamMembers.includes(teamMember) || teamMember.name === dialogTask?.ownerName,
   );
   const canCreateTasks = KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canCreateTasks;
+  const activeFilterCount = countActiveKanbanTaskFilters(taskFilters);
+  const isLoading = loadState.status === "loading";
+  // Not mid-drag: the columns must stay put while a card is over them.
+  const isEveryCardFilteredOut =
+    activeFilterCount > 0 && visibleListTasks.length === 0 && activeTaskId === null;
+  // No shortcuts while a card is picked up, so they can't interrupt the move.
+  const areShortcutsEnabled = activeTaskId === null;
+  useKeyboardShortcut("command-palette", () => setIsCommandPaletteOpen(true), areShortcutsEnabled);
+  useKeyboardShortcut("shortcut-list", () => setIsShortcutListOpen(true), areShortcutsEnabled);
+  useKeyboardShortcut("search", () => searchInputRef.current?.focus(), areShortcutsEnabled);
+  useKeyboardShortcut("new-task", () => openTaskDialog("create", null), areShortcutsEnabled && canCreateTasks);
+
   const stageOperation: KanbanStageOperation | null =
     pendingNoteOperation?.kind === "move" || pendingNoteOperation?.kind === "daily-update"
       ? pendingNoteOperation
@@ -673,10 +699,12 @@ export default function KanbanBoard() {
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-4 sm:px-6">
         {canCreateTasks && (
-          <Button data-tour="new-task" onClick={() => openTaskDialog("create", null)}>
-            <Plus aria-hidden />
-            New task
-          </Button>
+          <HintTooltip label="New task" shortcutId="new-task">
+            <Button data-tour="new-task" onClick={() => openTaskDialog("create", null)}>
+              <Plus aria-hidden />
+              New task
+            </Button>
+          </HintTooltip>
         )}
         {reviewsWaitingForCurrentUser > 0 && (
           <Button
@@ -699,6 +727,16 @@ export default function KanbanBoard() {
           <History aria-hidden />
           Audit log
         </Link>
+        <HintTooltip label="Command palette" shortcutId="command-palette">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Command palette"
+            onClick={() => setIsCommandPaletteOpen(true)}
+          >
+            <Command aria-hidden />
+          </Button>
+        </HintTooltip>
         <p role="status" className="ml-2 flex items-center gap-1.5 text-xs text-muted-foreground">
           {blockedMoveNotice && (
             <>
@@ -710,6 +748,7 @@ export default function KanbanBoard() {
       </div>
 
       <KanbanBoardFilters
+        searchInputRef={searchInputRef}
         filters={taskFilters}
         onChangeFilters={setTaskFilters}
         teamMembers={teamMembers}
@@ -717,7 +756,23 @@ export default function KanbanBoard() {
         onSelectView={handleSelectView}
       />
 
-      {selectedView === "board" ? (
+      <p role="status" className="sr-only">
+        {isLoading ? "Loading cards" : ""}
+      </p>
+
+      {loadState.status === "error" ? (
+        <div className="px-4 sm:px-6">
+          <DashboardLoadErrorPanel error={loadState.error} onRetry={reloadBoard} />
+        </div>
+      ) : isEveryCardFilteredOut && !isLoading ? (
+        <Empty className="mx-4 sm:mx-6">
+          <EmptyTitle>No cards match your filters</EmptyTitle>
+          <Button variant="outline" onClick={() => setTaskFilters(EMPTY_KANBAN_TASK_FILTERS)}>
+            <X aria-hidden />
+            Clear filters
+          </Button>
+        </Empty>
+      ) : selectedView === "board" ? (
         <div data-tour="board-columns" className="flex min-h-0 flex-1 scroll-px-4 gap-4 overflow-x-auto px-4 pb-6 max-md:snap-x max-md:snap-proximity sm:px-6">
           {visibleColumns.map((column, columnIndex) => (
             <KanbanColumn
@@ -727,17 +782,22 @@ export default function KanbanBoard() {
               tasks={visibleTasksByStatus[column.status]}
               totalTaskCount={tasksByStatus[column.status].length}
               taskActions={kanbanTaskActions}
+              isLoading={isLoading}
+              isFiltering={activeFilterCount > 0}
+              canDropHere={activeTaskId !== null && !getDropBlockedReason(column.status)}
               dropBlockedReason={getDropBlockedReason(column.status)}
               reviewQueueTasks={column.status === "working-on-it" ? tasksWaitingForCurrentUsersReview : undefined}
             />
           ))}
         </div>
+      ) : isLoading ? (
+        <div aria-hidden className="flex flex-col gap-2 px-4 sm:px-6">
+          {LOADING_ROW_KEYS.map((loadingRowKey) => (
+            <Skeleton key={loadingRowKey} className="h-10 w-full" />
+          ))}
+        </div>
       ) : (
-        <KanbanTaskList
-          tasks={visibleListTasks}
-          totalTaskCount={totalTaskCount}
-          taskActions={kanbanTaskActions}
-        />
+        <KanbanTaskList tasks={visibleListTasks} taskActions={kanbanTaskActions} />
       )}
 
       <DragOverlay>{activeTask ? <KanbanCardContent task={activeTask} isOverlay /> : null}</DragOverlay>
@@ -747,6 +807,23 @@ export default function KanbanBoard() {
       <Suspense fallback={null}>
         <KanbanOpenTaskFromUrl tasksByStatus={tasksByStatus} onOpenTask={openDetailsPanel} />
       </Suspense>
+
+      <KanbanCommandPalette
+        isOpen={isCommandPaletteOpen}
+        onOpenChange={setIsCommandPaletteOpen}
+        tasks={Object.values(myWorkTasksByStatus).flat()}
+        canCreateTasks={canCreateTasks}
+        activeFilterCount={activeFilterCount}
+        onOpenTask={openDetailsPanel}
+        onClickNewTask={() => openTaskDialog("create", null)}
+        onClearFilters={() => setTaskFilters(EMPTY_KANBAN_TASK_FILTERS)}
+        onShowShortcuts={() => setIsShortcutListOpen(true)}
+      />
+      <KeyboardShortcutsDialog
+        isOpen={isShortcutListOpen}
+        onOpenChange={setIsShortcutListOpen}
+        canCreateTasks={canCreateTasks}
+      />
 
       <KanbanCardActionsDialog
         task={cardActionsTask}

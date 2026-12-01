@@ -7,6 +7,7 @@ import StarterKit from "@tiptap/starter-kit";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 import { Bold, Italic, Link2, Link2Off, List, ListOrdered, type LucideIcon, Users } from "lucide-react";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import UserAvatar from "@/components/user-avatar";
@@ -274,21 +275,21 @@ export default function RichNoteEditor({
       >
         <div role="toolbar" aria-label="Formatting" className="flex items-center gap-0.5 border-b px-1 py-1">
           {toolbarButtons.map((toolbarButton) => (
-            <Button
-              key={toolbarButton.label}
-              type="button"
-              variant="ghost"
-              size="icon"
-              className={cn("size-7", toolbarButton.isActive && "bg-accent text-accent-foreground")}
-              aria-label={toolbarButton.label}
-              aria-pressed={toolbarButton.isActive}
-              title={toolbarButton.label}
-              // Keep the editor's selection when clicking the toolbar.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={toolbarButton.onClick}
-            >
-              <toolbarButton.Icon aria-hidden />
-            </Button>
+            <HintTooltip key={toolbarButton.label} label={toolbarButton.label}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className={cn("size-7", toolbarButton.isActive && "bg-accent text-accent-foreground")}
+                aria-label={toolbarButton.label}
+                aria-pressed={toolbarButton.isActive}
+                // Keep the editor's selection when clicking the toolbar.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={toolbarButton.onClick}
+              >
+                <toolbarButton.Icon aria-hidden />
+              </Button>
+            </HintTooltip>
           ))}
         </div>
         <EditorContent editor={editor} className="px-3 py-2 text-sm" />

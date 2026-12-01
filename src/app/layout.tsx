@@ -6,6 +6,7 @@ import { DevicePreferencesProvider } from "@/components/device-preferences-provi
 import { OnboardingTourProvider } from "@/components/onboarding-tour-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import ToastHost from "@/components/toast-host";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { buildThemeInitScript } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +52,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <DevicePreferencesProvider>
             <DataModeProvider>
-              <OnboardingTourProvider>{children}</OnboardingTourProvider>
+              <OnboardingTourProvider>
+                <TooltipProvider>{children}</TooltipProvider>
+              </OnboardingTourProvider>
             </DataModeProvider>
           </DevicePreferencesProvider>
         </ThemeProvider>

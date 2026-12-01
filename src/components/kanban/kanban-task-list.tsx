@@ -6,7 +6,9 @@ import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import KanbanTaskContextMenuContent from "@/components/kanban/kanban-task-context-menu-content";
 import MentionText from "@/components/mention-text";
+import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
+import { Empty } from "@/components/ui/empty";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
@@ -96,14 +98,16 @@ function KanbanTaskListRow({ task, taskActions }: KanbanTaskMenuProps) {
           )}
         </td>
         <td className="sticky right-0 bg-popover px-2 py-1 text-right backdrop-blur-xl">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Actions for ${task.title}`}
-            onClick={handleClickActions}
-          >
-            <MoreHorizontal aria-hidden />
-          </Button>
+          <HintTooltip label="More actions" side="left">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Actions for ${task.title}`}
+              onClick={handleClickActions}
+            >
+              <MoreHorizontal aria-hidden />
+            </Button>
+          </HintTooltip>
         </td>
       </ContextMenuTrigger>
       <KanbanTaskContextMenuContent task={task} taskActions={taskActions} />
@@ -112,13 +116,11 @@ function KanbanTaskListRow({ task, taskActions }: KanbanTaskMenuProps) {
 }
 
 /** Every visible task as a table, in stage order. Uses the board's filters, permissions and dialogs. */
-export default function KanbanTaskList({ tasks, totalTaskCount, taskActions }: KanbanTaskListProps) {
+export default function KanbanTaskList({ tasks, taskActions }: KanbanTaskListProps) {
   if (tasks.length === 0) {
     return (
       <div className="px-4 pb-6 sm:px-6">
-        <p className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
-          {totalTaskCount > 0 ? "No matching tasks" : "No tasks yet"}
-        </p>
+        <Empty>No cards yet</Empty>
       </div>
     );
   }

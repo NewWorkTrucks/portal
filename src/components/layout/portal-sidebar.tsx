@@ -3,9 +3,11 @@
 import { LayoutDashboard, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import HintTooltip from "@/components/hint-tooltip";
 import PortalNavigationLinks from "@/components/layout/portal-navigation-links";
 import { Button } from "@/components/ui/button";
 import { PORTAL_SIDEBAR_COLLAPSED_STORAGE_KEY } from "@/constants/portal-navigation";
+import { useKeyboardShortcut } from "@/hooks/use-keyboard-shortcut";
 import { readStoredValue, writeStoredValue } from "@/lib/browser-storage";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +16,8 @@ import { cn } from "@/lib/utils";
  * Phones use the header's menu button instead.
  */
 export default function PortalSidebar() {
+  useKeyboardShortcut("sidebar", handleClickCollapseToggle);
+
   // Expanded on the server; the stored choice is read after hydration.
   const [isCollapsed, setIsCollapsed] = useState(false);
 
@@ -26,17 +30,18 @@ export default function PortalSidebar() {
   }
 
   const collapseToggle = (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={collapseToggleLabel}
-      aria-expanded={!isCollapsed}
-      title={collapseToggleLabel}
-      onClick={handleClickCollapseToggle}
-      className="shrink-0"
-    >
-      {isCollapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-    </Button>
+    <HintTooltip label={collapseToggleLabel} shortcutId="sidebar" side="right">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={collapseToggleLabel}
+        aria-expanded={!isCollapsed}
+        onClick={handleClickCollapseToggle}
+        className="shrink-0"
+      >
+        {isCollapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+      </Button>
+    </HintTooltip>
   );
 
   useEffect(() => {

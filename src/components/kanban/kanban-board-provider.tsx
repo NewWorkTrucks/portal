@@ -496,6 +496,9 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
   return (
     <KanbanBoardContext.Provider
       value={{
+        // Sample cards are there from the start.
+        loadState: { status: "ready" },
+        reloadBoard: () => undefined,
         teamMembers,
         assignableTeamMembers,
         mentionables,

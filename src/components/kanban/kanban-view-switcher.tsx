@@ -1,24 +1,25 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { KANBAN_BOARD_VIEW_OPTIONS } from "@/constants/kanban-board-views";
-import type { KanbanViewSwitcherProps } from "@/types/kanban";
+import type { KanbanBoardView, KanbanViewSwitcherProps } from "@/types/kanban";
 
 export default function KanbanViewSwitcher({ selectedView, onSelectView }: KanbanViewSwitcherProps) {
+  // Clicking the current view would clear the group, but one view is always on.
+  function handleChangeView(selectedViews: KanbanBoardView[]) {
+    if (selectedViews.length > 0) {
+      onSelectView(selectedViews[0]);
+    }
+  }
+
   return (
-    <div role="group" aria-label="Task view" className="flex shrink-0 gap-1 rounded-lg border bg-muted/50 p-1">
+    <ToggleGroup aria-label="Task view" value={[selectedView]} onValueChange={handleChangeView}>
       {KANBAN_BOARD_VIEW_OPTIONS.map((viewOption) => (
-        <Button
-          key={viewOption.value}
-          size="sm"
-          variant={selectedView === viewOption.value ? "secondary" : "ghost"}
-          aria-pressed={selectedView === viewOption.value}
-          onClick={() => onSelectView(viewOption.value)}
-        >
+        <ToggleGroupItem key={viewOption.value} value={viewOption.value}>
           <viewOption.Icon aria-hidden />
           {viewOption.label}
-        </Button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }

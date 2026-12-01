@@ -21,12 +21,14 @@ import {
 } from "@/lib/live/kanban-rows";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import { buildMentionables, resolveMentionedNames } from "@/lib/mentions";
+import { describeRequestError } from "@/lib/request-error";
 import { showErrorToast, showRequestErrorToast } from "@/lib/toast";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanAuditLogEntry } from "@/types/audit-log";
 import type {
   ArchivedKanbanTask,
+  KanbanBoardLoadState,
   KanbanStatus,
   KanbanTask,
   KanbanTaskFormValues,
@@ -68,6 +70,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   const boardBusinesses = useBoardBusinesses();
   const supabase = getSupabaseBrowserClient();
 
+  const [loadState, setLoadState] = useState<KanbanBoardLoadState>({ status: "loading" });
+  const hasLoadedRef = useRef(false);
   const [tasksByStatus, setTasksByStatus] = useState<KanbanTasksByStatus>(() => groupTasksByStatus([]));
   const [archivedTasks, setArchivedTasks] = useState<ArchivedKanbanTask[]>([]);
   const [auditLogEntries, setAuditLogEntries] = useState<readonly KanbanAuditLogEntry[]>([]);
@@ -122,7 +126,12 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     const loadError =
       tasksResult.error ?? activityResult.error ?? attachmentsResult.error ?? groupsResult.error ?? groupMembersResult.error;
     if (loadError) {
-      showRequestErrorToast(loadError, "load the board");
+      // Cards that already loaded stay on screen, with a toast. Otherwise, the board shows the error.
+      if (hasLoadedRef.current) {
+        showRequestErrorToast(loadError, "load the board");
+      } else {
+        setLoadState({ status: "error", error: describeRequestError(loadError, "load the board") });
+      }
       return;
     }
 
@@ -152,6 +161,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     const titleByTaskId = new Map(tasks.map((task) => [task.id, task.title]));
     const groupMemberRows = groupMembersResult.data as MentionGroupMemberRow[];
 
+    hasLoadedRef.current = true;
+    setLoadState({ status: "ready" });
     setTasksByStatus(
       groupTasksByStatus(tasks.filter((_task, taskIndex) => taskRows[taskIndex].archived_at === null)),
     );
@@ -445,6 +456,11 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     });
   }
 
+  function handleReloadBoard() {
+    setLoadState({ status: "loading" });
+    void loadBoard();
+  }
+
   useEffect(() => {
     // Initial load for this business, then realtime reloads (RLS filters what arrives).
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading external data on mount
@@ -479,6 +495,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   return (
     <KanbanBoardContext.Provider
       value={{
+        loadState,
+        reloadBoard: handleReloadBoard,
         teamMembers,
         assignableTeamMembers,
         mentionables,

@@ -21,6 +21,7 @@ import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { useOnboardingTour } from "@/components/onboarding-tour-provider";
 import { useTheme } from "@/components/theme-provider";
+import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -97,9 +98,11 @@ export default function SettingsMenu() {
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Settings" data-tour="settings" />}>
-          <Settings aria-hidden />
-        </DropdownMenuTrigger>
+        <HintTooltip label="Settings" side="bottom">
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="Settings" data-tour="settings" />}>
+            <Settings aria-hidden />
+          </DropdownMenuTrigger>
+        </HintTooltip>
 
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuGroup>

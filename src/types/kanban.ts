@@ -12,6 +12,7 @@ import type {
 } from "@/types/kanban-stages";
 import type { Mentionable } from "@/types/mention";
 import type { KanbanTaskPermissions } from "@/types/roles";
+import type { RequestErrorDescription } from "@/types/request-error";
 import type { TeamMember } from "@/types/team";
 
 export type KanbanStatus =
@@ -180,12 +181,25 @@ export type KanbanTaskMenuProps = {
 
 export type KanbanTaskListProps = {
   tasks: KanbanTask[];
-  /** Cards before filtering, to tell "no matches" apart from an empty board. */
-  totalTaskCount: number;
   taskActions: KanbanTaskActions;
 };
 
+/** Only the first load counts; later reloads keep showing the cards. "error" means no cards have ever loaded. */
+export type KanbanBoardLoadState =
+  | { status: "loading" }
+  | { status: "ready" }
+  | { status: "error"; error: RequestErrorDescription };
+
+export type KanbanCardPreviewProps = {
+  task: KanbanTask;
+  /** Set when the board mixes businesses. */
+  businessName?: string;
+};
+
 export type KanbanBoardContextValue = {
+  loadState: KanbanBoardLoadState;
+  /** Tries the first load again. */
+  reloadBoard: () => void;
   teamMembers: TeamMember[];
   mentionables: Mentionable[];
   /** Cards of the current business only. */

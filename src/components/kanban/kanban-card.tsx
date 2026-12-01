@@ -1,7 +1,16 @@
 "use client";
 
 import { useSortable } from "@dnd-kit/sortable";
-import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, useEffect, useMemo, useRef } from "react";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { CSS } from "@dnd-kit/utilities";
 import { motion, type TargetAndTransition, type Transition } from "framer-motion";
 import {
@@ -18,9 +27,12 @@ import {
   Timer,
 } from "lucide-react";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
+import HintTooltip from "@/components/hint-tooltip";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
+import KanbanCardPreview from "@/components/kanban/kanban-card-preview";
 import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
 import KanbanTaskContextMenuContent from "@/components/kanban/kanban-task-context-menu-content";
 import MentionText from "@/components/mention-text";
@@ -30,6 +42,7 @@ import { KANBAN_PRIORITY_BADGE_CLASS_NAMES } from "@/constants/kanban-task-prior
 import { useBoardBusinesses } from "@/hooks/use-board-businesses";
 import { cn } from "@/lib/utils";
 import { findSubtasksOf, formatEstimatedTurnaround, formatKanbanDate, getSubtaskProgress } from "@/lib/kanban";
+import { formatWorkday } from "@/lib/dashboard";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 import type { KanbanEntrance } from "@/types/kanban-entrance";
@@ -40,6 +53,9 @@ const CLICK_MOVEMENT_TOLERANCE_PX = 5;
 const LONG_PRESS_DELAY_MS = 450;
 // How long after the finger lifts a stray click can still arrive and must not dismiss the dialog.
 const RELEASE_CLICK_WINDOW_MS = 350;
+// Long enough that moving across the board doesn't open previews along the way.
+const PREVIEW_OPEN_DELAY_MS = 500;
+const PREVIEW_CLOSE_DELAY_MS = 100;
 
 type KanbanCardProps = {
   task: KanbanTask;
@@ -62,7 +78,7 @@ type KanbanCardContentProps = {
 export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanCardContentProps) {
   const { mentionables, tasksByStatus } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
-  const { isLowSpecModeOn } = useDevicePreferences();
+  const { isLowSpecModeOn, boardCardDetail } = useDevicePreferences();
   const boardBusinesses = useBoardBusinesses();
 
   // Tagged only when the board mixes businesses ("All businesses", G13).
@@ -75,6 +91,9 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
     [task.id, task.parentTaskId, tasksByStatus],
   );
 
+  const isFullCard = boardCardDetail === "full";
+  // Calm cards have a preview instead, so two popups never compete.
+  const areTooltipsOff = !isFullCard || isOverlay;
   // The drag overlay and low spec mode get no hover animation.
   const hasHoverEffect = !isOverlay && !isLowSpecModeOn;
   const scheduledDate = task.followUpDate ?? task.revisitDate;
@@ -100,13 +119,12 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
       )}
     >
       {taskBusiness && (
-        <span
-          title={taskBusiness.name}
-          className="absolute -top-2.5 left-3 rounded-full border bg-card px-2 text-[10px] leading-4 font-semibold tracking-wide text-muted-foreground uppercase"
-        >
-          <span className="sr-only">Business: </span>
-          {taskBusiness.shortName}
-        </span>
+        <HintTooltip label={taskBusiness.name} isDisabled={areTooltipsOff}>
+          <span className="absolute -top-2.5 left-3 rounded-full border bg-card px-2 text-[10px] leading-4 font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="sr-only">Business: </span>
+            {taskBusiness.shortName}
+          </span>
+        </HintTooltip>
       )}
 
       <header className="flex items-start justify-between gap-2">
@@ -121,13 +139,10 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
         </span>
       </header>
 
-      <p className="line-clamp-2 text-xs text-muted-foreground">{task.description}</p>
+      {isFullCard && <p className="line-clamp-2 text-xs text-muted-foreground">{task.description}</p>}
 
       {task.status === "working-on-it" && task.dailyUpdateMissedOn && (
-        <p
-          title="No daily update by 6:00 PM Central. Post a daily update to clear this."
-          className="flex w-fit items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300"
-        >
+        <p className="flex w-fit items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
           <ClockAlert aria-hidden className="size-3" />
           Update missed
         </p>
@@ -150,7 +165,7 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
         </p>
       )}
 
-      {task.latestNote && task.latestNote !== task.revisionNotes && (
+      {isFullCard && task.latestNote && task.latestNote !== task.revisionNotes && (
         <p className="flex gap-1.5 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground">
           <MessageSquareText aria-hidden className="mt-0.5 size-3 shrink-0" />
           <span className="line-clamp-2">
@@ -165,7 +180,7 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
 
       {subtaskProgress && subtaskProgress.totalCount > 0 && <KanbanSubtaskProgress subtaskProgress={subtaskProgress} />}
 
-      {(task.reviewerName || task.deferralCount > 0 || task.attachments.length > 0 || task.recurrence) && (
+      {isFullCard && (task.reviewerName || task.deferralCount > 0 || task.attachments.length > 0 || task.recurrence) && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {task.status === "needs-review" && task.reviewerName && (
             <span className="flex items-center gap-1">
@@ -174,26 +189,31 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
             </span>
           )}
           {task.recurrence && (
-            <span
-              className="flex items-center gap-1"
-              title={`Repeats ${describeRecurrence(task.recurrence.rule, task.recurrence.time)} (US Central)`}
-            >
-              <Repeat2 aria-hidden className="size-3" />
-              Repeats
-            </span>
+            <HintTooltip label={describeRecurrence(task.recurrence.rule, task.recurrence.time)} isDisabled={areTooltipsOff}>
+              <span
+                className="flex items-center gap-1"
+              >
+                <Repeat2 aria-hidden className="size-3" />
+                Repeats
+              </span>
+            </HintTooltip>
           )}
           {task.deferralCount > 0 && (
-            <span className="flex items-center gap-1" title="Times deferred">
-              <Repeat aria-hidden className="size-3" />
-              Deferred {task.deferralCount}×
-            </span>
+            <HintTooltip label="Times deferred" isDisabled={areTooltipsOff}>
+              <span className="flex items-center gap-1">
+                <Repeat aria-hidden className="size-3" />
+                Deferred {task.deferralCount}×
+              </span>
+            </HintTooltip>
           )}
           {task.attachments.length > 0 && (
-            <span className="flex items-center gap-1" title="Attachments">
-              <Paperclip aria-hidden className="size-3" />
-              <span className="sr-only">Attachments:</span>
-              {task.attachments.length}
-            </span>
+            <HintTooltip label="Attachments" isDisabled={areTooltipsOff}>
+              <span className="flex items-center gap-1">
+                <Paperclip aria-hidden className="size-3" />
+                <span className="sr-only">Attachments:</span>
+                {task.attachments.length}
+              </span>
+            </HintTooltip>
           )}
         </p>
       )}
@@ -205,26 +225,32 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
         </span>
 
         <span className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
-          {task.estimatedTurnaround && (
-            <span className="flex items-center gap-1" title="Estimated turnaround">
-              <Timer aria-hidden className="size-3" />
-              <span className="sr-only">Estimated turnaround</span>
-              {formatEstimatedTurnaround(task.estimatedTurnaround)}
-            </span>
+          {isFullCard && task.estimatedTurnaround && (
+            <HintTooltip label="Estimated turnaround" isDisabled={areTooltipsOff}>
+              <span className="flex items-center gap-1">
+                <Timer aria-hidden className="size-3" />
+                <span className="sr-only">Estimated turnaround</span>
+                {formatEstimatedTurnaround(task.estimatedTurnaround)}
+              </span>
+            </HintTooltip>
           )}
-          {scheduledDate && (
-            <span className="flex items-center gap-1" title={scheduledDateLabel}>
-              <CalendarClock aria-hidden className="size-3" />
-              <span className="sr-only">{scheduledDateLabel}</span>
-              {formatKanbanDate(scheduledDate)}
-            </span>
+          {isFullCard && scheduledDate && (
+            <HintTooltip label={`${scheduledDateLabel} ${formatWorkday(scheduledDate)}`} isDisabled={areTooltipsOff}>
+              <span className="flex items-center gap-1">
+                <CalendarClock aria-hidden className="size-3" />
+                <span className="sr-only">{scheduledDateLabel}</span>
+                {formatKanbanDate(scheduledDate)}
+              </span>
+            </HintTooltip>
           )}
           {task.dueDate && (
-            <span className="flex items-center gap-1" title="Due date">
-              <CalendarDays aria-hidden className="size-3" />
-              <span className="sr-only">Due</span>
-              {formatKanbanDate(task.dueDate)}
-            </span>
+            <HintTooltip label={`Due ${formatWorkday(task.dueDate)}`} isDisabled={areTooltipsOff}>
+              <span className="flex items-center gap-1">
+                <CalendarDays aria-hidden className="size-3" />
+                <span className="sr-only">Due</span>
+                {formatKanbanDate(task.dueDate)}
+              </span>
+            </HintTooltip>
           )}
         </span>
       </footer>
@@ -234,8 +260,10 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
 
 export default function KanbanCard({ task, taskActions, entrance }: KanbanCardProps) {
   const { getTaskPermissions } = useKanbanBoard();
+  const { boardCardDetail } = useDevicePreferences();
+  const boardBusinesses = useBoardBusinesses();
   const taskPermissions = getTaskPermissions(task);
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+  const { attributes, listeners, setNodeRef, transform, transition, active, isDragging } = useSortable({
     id: task.id,
     disabled: !taskPermissions.canMove,
   });
@@ -244,6 +272,19 @@ export default function KanbanCard({ task, taskActions, entrance }: KanbanCardPr
   const isTouchPressActiveRef = useRef(false);
   const wasLongPressedRef = useRef(false);
   const stopBlockingReleaseClickRef = useRef<(() => void) | null>(null);
+
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  // Never while any card is being dragged, or over this card's menu.
+  const canShowPreview = boardCardDetail === "calm" && active === null && !isMenuOpen;
+
+  function handleMenuOpenChange(isOpen: boolean) {
+    setIsMenuOpen(isOpen);
+    if (isOpen) {
+      setIsPreviewOpen(false);
+    }
+  }
 
   function cancelLongPress() {
     if (longPressTimerRef.current) {
@@ -279,6 +320,7 @@ export default function KanbanCard({ task, taskActions, entrance }: KanbanCardPr
   function handlePointerDownCard(event: PointerEvent<HTMLElement>) {
     pointerDownPositionRef.current = { x: event.clientX, y: event.clientY };
     wasLongPressedRef.current = false;
+    setIsPreviewOpen(false);
     cancelLongPress();
 
     // Touch never drags: a swipe scrolls the board, and holding opens the card's actions.
@@ -327,6 +369,9 @@ export default function KanbanCard({ task, taskActions, entrance }: KanbanCardPr
   }
 
   function handleKeyDownCard(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Enter" || event.key === " ") {
+      setIsPreviewOpen(false);
+    }
     listeners?.onKeyDown?.(event);
 
     // Space picks the card up for a keyboard drag; Enter opens its details.
@@ -345,47 +390,61 @@ export default function KanbanCard({ task, taskActions, entrance }: KanbanCardPr
   );
 
   return (
-    <ContextMenu>
-      {/* Click or Enter opens details; right-click (or the context-menu key) opens the menu; dragging moves the card.
-          On touch, tap opens details, swipe scrolls, and holding opens the actions dialog instead of this menu. */}
-      <ContextMenuTrigger
-        ref={setNodeRef}
-        render={<li />}
-        style={{ transform: CSS.Translate.toString(transform), transition }}
-        className={cn(
-          "kanban-card-press-target touch-manipulation rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          taskPermissions.canMove ? "cursor-grab" : "cursor-default",
-          isDragging && "opacity-40",
-        )}
-        aria-label={task.title}
-        data-tour="card"
-        data-task-id={task.id}
-        {...attributes}
-        {...listeners}
-        onPointerDown={handlePointerDownCard}
-        onPointerMove={handlePointerMoveCard}
-        onPointerUp={handleEndPointerPress}
-        onPointerCancel={handleEndPointerPress}
-        onTouchStart={(event) => event.preventBaseUIHandler()}
-        // Stops the browser's own image and link drag; card moves use dnd-kit.
-        onDragStart={(event) => event.preventDefault()}
-        onContextMenu={(event) => {
-          const isTouchContextMenu =
-            isTouchPressActiveRef.current ||
-            wasLongPressedRef.current ||
-            (event.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
-          if (isTouchContextMenu) {
-            event.preventDefault();
-            event.preventBaseUIHandler();
+    <HoverCard open={isPreviewOpen && canShowPreview} onOpenChange={setIsPreviewOpen}>
+      <ContextMenu onOpenChange={handleMenuOpenChange}>
+        {/* Click or Enter opens details; right-click (or the context-menu key) opens the menu; dragging moves the card.
+            On touch, tap opens details, swipe scrolls, and holding opens the actions dialog instead of this menu. */}
+        <ContextMenuTrigger
+          ref={setNodeRef}
+          render={
+            <HoverCardTrigger delay={PREVIEW_OPEN_DELAY_MS} closeDelay={PREVIEW_CLOSE_DELAY_MS} render={<li />} />
           }
-        }}
-        onKeyDown={handleKeyDownCard}
-        onClick={handleClickCard}
-      >
-        <KanbanCardContent task={task} entrance={entrance} />
-      </ContextMenuTrigger>
+          style={{ transform: CSS.Translate.toString(transform), transition }}
+          className={cn(
+            "kanban-card-press-target touch-manipulation rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            taskPermissions.canMove ? "cursor-grab" : "cursor-default",
+            isDragging && "opacity-40",
+          )}
+          aria-label={task.title}
+          data-tour="card"
+          data-task-id={task.id}
+          {...attributes}
+          {...listeners}
+          onPointerDown={handlePointerDownCard}
+          onPointerMove={handlePointerMoveCard}
+          onPointerUp={handleEndPointerPress}
+          onPointerCancel={handleEndPointerPress}
+          onTouchStart={(event) => event.preventBaseUIHandler()}
+          // Stops the browser's own image and link drag; card moves use dnd-kit.
+          onDragStart={(event) => event.preventDefault()}
+          onContextMenu={(event) => {
+            const isTouchContextMenu =
+              isTouchPressActiveRef.current ||
+              wasLongPressedRef.current ||
+              (event.nativeEvent as globalThis.PointerEvent).pointerType === "touch";
+            if (isTouchContextMenu) {
+              event.preventDefault();
+              event.preventBaseUIHandler();
+            }
+          }}
+          onKeyDown={handleKeyDownCard}
+          onClick={handleClickCard}
+        >
+          <KanbanCardContent task={task} entrance={entrance} />
+        </ContextMenuTrigger>
 
-      <KanbanTaskContextMenuContent task={task} taskActions={taskActions} />
-    </ContextMenu>
+        <KanbanTaskContextMenuContent task={task} taskActions={taskActions} />
+      </ContextMenu>
+      <HoverCardContent>
+        <KanbanCardPreview
+          task={task}
+          businessName={
+            boardBusinesses.length > 1
+              ? boardBusinesses.find((boardBusiness) => boardBusiness.id === task.businessId)?.name
+              : undefined
+          }
+        />
+      </HoverCardContent>
+    </HoverCard>
   );
 }

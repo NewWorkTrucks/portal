@@ -4,6 +4,7 @@ import { Bell, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { usePortalNotifications } from "@/components/notifications/use-portal-notifications";
+import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -57,31 +58,33 @@ export default function NotificationsMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            className="relative"
-            aria-label={
-              unreadCount > 0
-                ? `Notifications, ${unreadCount} unread`
-                : "Notifications"
-            }
-            data-tour="notifications"
-          />
-        }
-      >
-        <Bell aria-hidden />
-        {unreadCount > 0 && (
-          <span
-            aria-hidden
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-white"
-          >
-            {badgeLabel}
-          </span>
-        )}
-      </DropdownMenuTrigger>
+      <HintTooltip label="Notifications" side="bottom">
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              aria-label={
+                unreadCount > 0
+                  ? `Notifications, ${unreadCount} unread`
+                  : "Notifications"
+              }
+              data-tour="notifications"
+            />
+          }
+        >
+          <Bell aria-hidden />
+          {unreadCount > 0 && (
+            <span
+              aria-hidden
+              className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] leading-none font-semibold text-white"
+            >
+              {badgeLabel}
+            </span>
+          )}
+        </DropdownMenuTrigger>
+      </HintTooltip>
 
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>

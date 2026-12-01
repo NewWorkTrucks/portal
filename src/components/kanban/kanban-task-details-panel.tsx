@@ -23,6 +23,7 @@ import {
   Timer,
   UserRoundPen,
 } from "lucide-react";
+import HintTooltip from "@/components/hint-tooltip";
 import { type ReactNode, useState } from "react";
 import AttachmentPicker from "@/components/attachment-picker";
 import { useCurrentUser } from "@/components/current-user-provider";
@@ -496,23 +497,27 @@ export default function KanbanTaskDetailsPanel({
                       {formatAuditLogTimestamp(attachment.uploadedAt)}
                     </span>
                   </div>
-                  <a
-                    href={attachment.url}
-                    download={attachment.fileName}
-                    className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                    aria-label={`Download ${attachment.fileName}`}
-                  >
-                    <Download aria-hidden className="size-4" />
-                  </a>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={!taskPermissions.canManageAttachments}
-                    onClick={() => taskActions.onClickRemoveAttachment(task, attachment)}
-                    aria-label={`Remove ${attachment.fileName}`}
-                  >
-                    <FileMinus aria-hidden />
-                  </Button>
+                  <HintTooltip label="Download">
+                    <a
+                      href={attachment.url}
+                      download={attachment.fileName}
+                      className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      aria-label={`Download ${attachment.fileName}`}
+                    >
+                      <Download aria-hidden className="size-4" />
+                    </a>
+                  </HintTooltip>
+                  <HintTooltip label="Remove">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={!taskPermissions.canManageAttachments}
+                      onClick={() => taskActions.onClickRemoveAttachment(task, attachment)}
+                      aria-label={`Remove ${attachment.fileName}`}
+                    >
+                      <FileMinus aria-hidden />
+                    </Button>
+                  </HintTooltip>
                 </li>
               ))}
             </ul>

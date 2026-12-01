@@ -12,9 +12,10 @@ import SettingsSection from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { BOARD_CARD_DETAIL_OPTIONS } from "@/constants/board-card-detail";
 import { BOARD_BUSINESS_SCOPE_OPTIONS, BOARD_CARD_SCOPE_OPTIONS } from "@/constants/board-scope";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
-import type { BoardBusinessScope, BoardCardScope } from "@/types/device-preferences";
+import type { BoardBusinessScope, BoardCardDetail, BoardCardScope } from "@/types/device-preferences";
 
 const FIRST_BUSINESS_VALUE = "first";
 
@@ -25,10 +26,14 @@ export default function BoardSettingsSection() {
     defaultBusinessId,
     boardCardScope,
     boardBusinessScope,
+    boardCardDetail,
+    areSingleKeyShortcutsOn,
     setDoneColumnHidden,
     setDefaultBusinessId,
     setBoardCardScope,
     setBoardBusinessScope,
+    setBoardCardDetail,
+    setSingleKeyShortcutsOn,
   } = useDevicePreferences();
   const { dataMode } = useDataMode();
   const { requestTour } = useOnboardingTour();
@@ -60,6 +65,12 @@ export default function BoardSettingsSection() {
   function handleChangeBusinessScope(selectedValue: BoardBusinessScope | null) {
     if (selectedValue) {
       setBoardBusinessScope(selectedValue);
+    }
+  }
+
+  function handleChangeCardDetail(selectedValue: BoardCardDetail | null) {
+    if (selectedValue) {
+      setBoardCardDetail(selectedValue);
     }
   }
 
@@ -141,6 +152,26 @@ export default function BoardSettingsSection() {
         )}
 
         <SettingsRow
+          controlId="settings-board-card-detail"
+          label="Card detail"
+          description="Calm shows the essentials. Pause on a card to preview the rest."
+        >
+          <Select items={BOARD_CARD_DETAIL_OPTIONS} value={boardCardDetail} onValueChange={handleChangeCardDetail}>
+            <SelectTrigger id="settings-board-card-detail" className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {BOARD_CARD_DETAIL_OPTIONS.map((cardDetailOption) => (
+                <SelectItem key={cardDetailOption.value} value={cardDetailOption.value}>
+                  <cardDetailOption.Icon aria-hidden />
+                  {cardDetailOption.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+
+        <SettingsRow
           controlId="settings-hide-done-column"
           label="Hide the Done column"
           description="Keeps finished work out of the way. Filtering by Done still shows it."
@@ -151,6 +182,20 @@ export default function BoardSettingsSection() {
             aria-describedby="settings-hide-done-column-description"
             checked={isDoneColumnHidden}
             onCheckedChange={setDoneColumnHidden}
+          />
+        </SettingsRow>
+
+        <SettingsRow
+          controlId="settings-single-key-shortcuts"
+          label="Single-key shortcuts"
+          description="Use /, N and ? on the board. Turn this off if they get in the way, for example with voice control. Shortcuts with ⌘ or Ctrl still work."
+        >
+          <Switch
+            id="settings-single-key-shortcuts"
+            aria-labelledby="settings-single-key-shortcuts-label"
+            aria-describedby="settings-single-key-shortcuts-description"
+            checked={areSingleKeyShortcutsOn}
+            onCheckedChange={setSingleKeyShortcutsOn}
           />
         </SettingsRow>
 

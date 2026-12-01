@@ -1,8 +1,9 @@
 "use client";
 
 import { ChevronDown, Flag, ListFilter, Search, UserRound, X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import KanbanViewSwitcher from "@/components/kanban/kanban-view-switcher";
+import ShortcutKeys from "@/components/shortcut-keys";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,6 +27,8 @@ import type { KanbanDueDateFilter, KanbanTaskFilters } from "@/types/kanban-filt
 import type { TeamMember } from "@/types/team";
 
 type KanbanBoardFiltersProps = {
+  /** Lets the search shortcut focus the field. */
+  searchInputRef: RefObject<HTMLInputElement | null>;
   filters: KanbanTaskFilters;
   onChangeFilters: (filters: KanbanTaskFilters) => void;
   teamMembers: TeamMember[];
@@ -78,6 +81,7 @@ function summarizeSelection(selectedLabels: string[]): string | null {
 
 /** E1-6: search and filter the board by owner, stage, priority and due date. */
 export default function KanbanBoardFilters({
+  searchInputRef,
   filters,
   onChangeFilters,
   teamMembers,
@@ -105,13 +109,17 @@ export default function KanbanBoardFilters({
           className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
         />
         <Input
+          ref={searchInputRef}
           type="search"
           value={filters.searchText}
           onChange={(event) => updateFilters({ searchText: event.target.value })}
           placeholder="Search cards"
           aria-label="Search cards by title, description or note"
-          className="pl-8"
+          className="pr-9 pl-8"
         />
+        {!filters.searchText && (
+          <ShortcutKeys shortcutId="search" className="absolute top-1/2 right-2 -translate-y-1/2" />
+        )}
       </div>
 
       <FilterDropdown

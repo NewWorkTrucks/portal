@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { type CSSProperties, useMemo } from "react";
 import KanbanCard from "@/components/kanban/kanban-card";
 import KanbanReviewQueue from "@/components/kanban/kanban-review-queue";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { KanbanColumnDefinition, KanbanTask, KanbanTaskActions } from "@/types/kanban";
 
@@ -15,6 +16,12 @@ type KanbanColumnProps = {
   /** Cards in this column before filtering, to show "2 of 5" while filters are on. */
   totalTaskCount: number;
   taskActions: KanbanTaskActions;
+  /** Before the first load finishes, the column shows placeholders. */
+  isLoading: boolean;
+  /** Whether the search or any filter is on. */
+  isFiltering: boolean;
+  /** A card that may be dropped here is being dragged. */
+  canDropHere: boolean;
   /** Set while dragging a card the current user may not move into this column. */
   dropBlockedReason?: string | null;
   /** This column's place in the board's first-load entrance. Undefined once the entrance is over. */
@@ -26,11 +33,16 @@ type KanbanColumnProps = {
 /** Long columns shouldn't make the last cards wait; they all join in after this many. */
 const MAX_ENTRANCE_CARD_INDEX = 12;
 
+const LOADING_CARD_KEYS = ["first", "second"];
+
 export default function KanbanColumn({
   column,
   tasks,
   totalTaskCount,
   taskActions,
+  isLoading,
+  isFiltering,
+  canDropHere,
   dropBlockedReason,
   entranceColumnIndex,
   reviewQueueTasks = [],
@@ -39,6 +51,11 @@ export default function KanbanColumn({
 
   const taskIds = useMemo(() => tasks.map((task) => task.id), [tasks]);
   const isEntering = entranceColumnIndex !== undefined;
+  const emptyColumnText = canDropHere
+    ? "Drop here"
+    : isFiltering
+      ? "No matching cards"
+      : `No cards in ${column.title}`;
 
   return (
     <section
@@ -61,9 +78,11 @@ export default function KanbanColumn({
           </h2>
           <p className="truncate text-xs text-muted-foreground">{column.description}</p>
         </div>
-        <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
-          {tasks.length === totalTaskCount ? tasks.length : `${tasks.length} of ${totalTaskCount}`}
-        </span>
+        {!isLoading && (
+          <span className="rounded-full bg-background px-2 py-0.5 text-xs font-medium text-muted-foreground tabular-nums">
+            {tasks.length === totalTaskCount ? tasks.length : `${tasks.length} of ${totalTaskCount}`}
+          </span>
+        )}
       </header>
 
       {dropBlockedReason && (
@@ -91,9 +110,17 @@ export default function KanbanColumn({
               }
             />
           ))}
-          {tasks.length === 0 && (
+          {isLoading &&
+            LOADING_CARD_KEYS.map((loadingCardKey) => (
+              <li key={loadingCardKey} aria-hidden className="flex flex-col gap-3 rounded-lg border bg-card p-3">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-5 w-full" />
+              </li>
+            ))}
+          {!isLoading && tasks.length === 0 && (
             <li className="flex flex-1 items-center justify-center rounded-lg border border-dashed text-xs text-muted-foreground">
-              {totalTaskCount > 0 ? "No matching cards" : "Drop tasks here"}
+              {emptyColumnText}
             </li>
           )}
         </ul>

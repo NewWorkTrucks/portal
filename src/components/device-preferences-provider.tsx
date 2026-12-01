@@ -3,16 +3,19 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import {
   BOARD_BUSINESS_SCOPE_STORAGE_KEY,
+  BOARD_CARD_DETAIL_STORAGE_KEY,
   BOARD_CARD_SCOPE_STORAGE_KEY,
   DEFAULT_BUSINESS_STORAGE_KEY,
   DONE_COLUMN_HIDDEN_STORAGE_KEY,
   LOW_SPEC_MODE_ATTRIBUTE,
   LOW_SPEC_MODE_STORAGE_KEY,
   REDUCED_MOTION_QUERY,
+  SINGLE_KEY_SHORTCUTS_STORAGE_KEY,
 } from "@/constants/device-preferences";
 import { readStoredValue, writeStoredValue } from "@/lib/browser-storage";
 import type {
   BoardBusinessScope,
+  BoardCardDetail,
   BoardCardScope,
   DevicePreferences,
   DevicePreferencesContextValue,
@@ -26,6 +29,8 @@ const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
   defaultBusinessId: null,
   boardCardScope: "all",
   boardBusinessScope: "current",
+  boardCardDetail: "calm",
+  areSingleKeyShortcutsOn: true,
 };
 
 function readStoredBoolean(storageKey: string, fallback: boolean): boolean {
@@ -76,6 +81,14 @@ export function DevicePreferencesProvider({ children }: DevicePreferencesProvide
     updateDevicePreference("boardBusinessScope", boardBusinessScope, BOARD_BUSINESS_SCOPE_STORAGE_KEY);
   }
 
+  function setBoardCardDetail(boardCardDetail: BoardCardDetail) {
+    updateDevicePreference("boardCardDetail", boardCardDetail, BOARD_CARD_DETAIL_STORAGE_KEY);
+  }
+
+  function setSingleKeyShortcutsOn(areSingleKeyShortcutsOn: boolean) {
+    updateDevicePreference("areSingleKeyShortcutsOn", areSingleKeyShortcutsOn, SINGLE_KEY_SHORTCUTS_STORAGE_KEY);
+  }
+
   useEffect(() => {
     // One-time read of browser-only storage. Low spec mode starts on when the system asks for
     // reduced motion, until the person picks for themselves.
@@ -91,6 +104,8 @@ export function DevicePreferencesProvider({ children }: DevicePreferencesProvide
       defaultBusinessId: readStoredValue(DEFAULT_BUSINESS_STORAGE_KEY) || null,
       boardCardScope: readStoredValue(BOARD_CARD_SCOPE_STORAGE_KEY) === "mine" ? "mine" : "all",
       boardBusinessScope: readStoredValue(BOARD_BUSINESS_SCOPE_STORAGE_KEY) === "all" ? "all" : "current",
+      boardCardDetail: readStoredValue(BOARD_CARD_DETAIL_STORAGE_KEY) === "full" ? "full" : "calm",
+      areSingleKeyShortcutsOn: readStoredBoolean(SINGLE_KEY_SHORTCUTS_STORAGE_KEY, true),
     });
   }, []);
 
@@ -103,6 +118,8 @@ export function DevicePreferencesProvider({ children }: DevicePreferencesProvide
         setDefaultBusinessId,
         setBoardCardScope,
         setBoardBusinessScope,
+        setBoardCardDetail,
+        setSingleKeyShortcutsOn,
       }}
     >
       {children}

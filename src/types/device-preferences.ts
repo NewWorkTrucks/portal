@@ -4,6 +4,9 @@ export type BoardCardScope = "mine" | "all";
 /** Whether the board shows the business picked in the header, or every business you belong to. */
 export type BoardBusinessScope = "current" | "all";
 
+/** How much each card shows. Calm moves the less urgent details to a preview. */
+export type BoardCardDetail = "calm" | "full";
+
 /** Preferences saved in this browser only, because they depend on the device (or are personal habits per device). */
 export type DevicePreferences = {
   /** Turns off animations, transitions and blur for slower devices. */
@@ -16,6 +19,9 @@ export type DevicePreferences = {
   boardCardScope: BoardCardScope;
   /** Heads and admins only; members always see the current business. */
   boardBusinessScope: BoardBusinessScope;
+  boardCardDetail: BoardCardDetail;
+  /** Shortcuts without ⌘ or Ctrl. These can misfire with voice control, so people can turn them off. */
+  areSingleKeyShortcutsOn: boolean;
 };
 
 export type DevicePreferencesContextValue = DevicePreferences & {
@@ -24,4 +30,6 @@ export type DevicePreferencesContextValue = DevicePreferences & {
   setDefaultBusinessId: (defaultBusinessId: string | null) => void;
   setBoardCardScope: (boardCardScope: BoardCardScope) => void;
   setBoardBusinessScope: (boardBusinessScope: BoardBusinessScope) => void;
+  setBoardCardDetail: (boardCardDetail: BoardCardDetail) => void;
+  setSingleKeyShortcutsOn: (areSingleKeyShortcutsOn: boolean) => void;
 };
