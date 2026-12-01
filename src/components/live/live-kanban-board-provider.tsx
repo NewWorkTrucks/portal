@@ -3,7 +3,11 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { KanbanBoardContext } from "@/components/kanban/kanban-board-provider";
-import { MAX_ATTACHMENT_SIZE_BYTES } from "@/constants/attachments";
+import {
+  ATTACHMENT_BUCKET,
+  ATTACHMENT_URL_LIFETIME_SECONDS,
+  MAX_ATTACHMENT_SIZE_BYTES,
+} from "@/constants/attachments";
 import { useBoardBusinesses } from "@/hooks/use-board-businesses";
 import { findStatusOfDraggable, findTaskById, groupTasksByStatus } from "@/lib/kanban";
 import {
@@ -45,8 +49,6 @@ import type {
 } from "@/types/live/rows";
 import type { MentionGroup } from "@/types/mention";
 
-const ATTACHMENT_BUCKET = "kanban-attachments";
-const ATTACHMENT_URL_LIFETIME_SECONDS = 60 * 60;
 /** Per business on the board, so "All businesses" keeps the same history depth. */
 const ACTIVITY_LOAD_LIMIT = 500;
 // Coalesces bursts of realtime events (one save touches the card and the activity log).

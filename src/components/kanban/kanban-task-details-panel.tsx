@@ -10,8 +10,6 @@ import {
   ClipboardCheck,
   CornerLeftUp,
   CornerUpLeft,
-  Download,
-  FileMinus,
   Lock,
   ListTree,
   MessageSquarePlus,
@@ -24,9 +22,9 @@ import {
   UserRoundPen,
 } from "lucide-react";
 import PersonName from "@/components/people/person-name";
-import HintTooltip from "@/components/hint-tooltip";
 import { type ReactNode, useState } from "react";
 import AttachmentPicker from "@/components/attachment-picker";
+import AttachmentGrid from "@/components/attachments/attachment-grid";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import KanbanRecurrenceDialog from "@/components/kanban/kanban-recurrence-dialog";
@@ -63,7 +61,6 @@ import { formatEstimatedTurnaround, formatKanbanDate, getSubtaskProgress } from 
 import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import { showRequestErrorToast } from "@/lib/toast";
-import { formatFileSize } from "@/lib/kanban-stages";
 import { cn } from "@/lib/utils";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
@@ -80,8 +77,8 @@ type KanbanTaskDetailsPanelProps = {
   onOpenChange: (isOpen: boolean) => void;
 };
 
-/** Attachments listed before the rest are tucked behind "Show more". */
-const VISIBLE_ATTACHMENT_COUNT = 5;
+/** Thumbnails shown before the rest are tucked behind "Show more": two rows of three. */
+const VISIBLE_ATTACHMENT_COUNT = 6;
 
 type DetailRowProps = {
   label: string;
@@ -129,12 +126,8 @@ export default function KanbanTaskDetailsPanel({
       !taskPermissions.canArchive);
 
   const areAllAttachmentsShown = task !== null && taskIdWithAllAttachmentsShown === task.id;
-  const visibleAttachments = task
-    ? areAllAttachmentsShown
-      ? task.attachments
-      : task.attachments.slice(0, VISIBLE_ATTACHMENT_COUNT)
-    : [];
-  const hiddenAttachmentCount = task ? task.attachments.length - visibleAttachments.length : 0;
+  const visibleAttachmentCount = areAllAttachmentsShown ? task.attachments.length : VISIBLE_ATTACHMENT_COUNT;
+  const hiddenAttachmentCount = task ? task.attachments.length - visibleAttachmentCount : 0;
 
   async function handleSubmitRecurrence(values: KanbanRecurrenceFormValues) {
     if (!task) {
@@ -479,49 +472,27 @@ export default function KanbanTaskDetailsPanel({
         </section>
 
         <section aria-labelledby="task-details-attachments" className="flex flex-col gap-3">
-          <h3
-            id="task-details-attachments"
-            className="flex items-center gap-1.5 text-sm font-semibold"
-          >
-            <Paperclip aria-hidden className="size-4 text-muted-foreground" />
-            Attachments ({task.attachments.length})
-          </h3>
+          <AttachmentPicker
+            heading={
+              <h3 id="task-details-attachments" className="flex items-center gap-1.5 text-sm font-semibold">
+                <Paperclip aria-hidden className="size-4 text-muted-foreground" />
+                Attachments ({task.attachments.length})
+              </h3>
+            }
+            maxFileSizeBytes={MAX_ATTACHMENT_SIZE_BYTES}
+            disabled={!taskPermissions.canManageAttachments}
+            onSelectFiles={(files) => taskActions.onSelectAttachments(task, files)}
+          />
 
           {task.attachments.length > 0 && (
-            <ul className="flex flex-col divide-y rounded-md border">
-              {visibleAttachments.map((attachment) => (
-                <li key={attachment.id} className="flex items-center gap-2 px-3 py-2">
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium">{attachment.fileName}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatFileSize(attachment.sizeBytes)} · {attachment.uploadedByName} ·{" "}
-                      {formatAuditLogTimestamp(attachment.uploadedAt)}
-                    </span>
-                  </div>
-                  <HintTooltip label="Download">
-                    <a
-                      href={attachment.url}
-                      download={attachment.fileName}
-                      className="rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                      aria-label={`Download ${attachment.fileName}`}
-                    >
-                      <Download aria-hidden className="size-4" />
-                    </a>
-                  </HintTooltip>
-                  <HintTooltip label="Remove">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={!taskPermissions.canManageAttachments}
-                      onClick={() => taskActions.onClickRemoveAttachment(task, attachment)}
-                      aria-label={`Remove ${attachment.fileName}`}
-                    >
-                      <FileMinus aria-hidden />
-                    </Button>
-                  </HintTooltip>
-                </li>
-              ))}
-            </ul>
+            <AttachmentGrid
+              key={task.id}
+              attachments={task.attachments}
+              visibleCount={visibleAttachmentCount}
+              label="Attachments"
+              canRemove={taskPermissions.canManageAttachments}
+              onRemove={(attachment) => taskActions.onClickRemoveAttachment(task, attachment)}
+            />
           )}
 
           {task.attachments.length > VISIBLE_ATTACHMENT_COUNT && (
@@ -536,12 +507,6 @@ export default function KanbanTaskDetailsPanel({
               {areAllAttachmentsShown ? "Show fewer files" : `Show ${hiddenAttachmentCount} more`}
             </Button>
           )}
-
-          <AttachmentPicker
-            maxFileSizeBytes={MAX_ATTACHMENT_SIZE_BYTES}
-            disabled={!taskPermissions.canManageAttachments}
-            onSelectFiles={(files) => taskActions.onSelectAttachments(task, files)}
-          />
         </section>
 
         <KanbanTaskActivity key={task.id} task={task} subtasks={subtasks} isOpen={isOpen} onOpenTask={onOpenTask} />

@@ -29,6 +29,7 @@ export function toKanbanAttachment(
     uploadedAt: attachmentRow.uploaded_at,
     activityId: attachmentRow.activity_id ?? undefined,
     url: signedUrl,
+    storagePath: attachmentRow.storage_path,
   };
 }
 

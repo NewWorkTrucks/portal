@@ -4,7 +4,7 @@ import { ChevronDown, History, ListTree, MessageCircle, MessageSquareText } from
 import { useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import KanbanOperationNoteForm from "@/components/forms/kanban-operation-note-form";
-import KanbanActivityFiles from "@/components/kanban/kanban-activity-files";
+import AttachmentGrid from "@/components/attachments/attachment-grid";
 import KanbanActivityReceipt from "@/components/kanban/kanban-activity-receipt";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import PersonName from "@/components/people/person-name";
@@ -43,6 +43,7 @@ function KanbanTaskActivityEntry({
   // Set when this entry happened on a subtask and is shown in its parent's log (US-5.2).
   const entrySubtask = subtaskById.get(auditLogEntry.taskId);
   const entryTask = entrySubtask ?? task;
+  const entryAttachments = entryTask.attachments.filter((attachment) => attachment.activityId === auditLogEntry.id);
 
   return (
     <>
@@ -70,11 +71,9 @@ function KanbanTaskActivityEntry({
           className="text-sm"
         />
       </ExpandableContent>
-      <KanbanActivityFiles
-        attachments={entryTask.attachments.filter(
-          (attachment) => attachment.activityId === auditLogEntry.id,
-        )}
-      />
+      {entryAttachments.length > 0 && (
+        <AttachmentGrid attachments={entryAttachments} label="Files posted with this update" />
+      )}
       <time
         dateTime={auditLogEntry.occurredAt}
         className="text-xs text-muted-foreground tabular-nums"

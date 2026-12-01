@@ -1,11 +1,13 @@
 "use client";
 
 import { Paperclip } from "lucide-react";
-import { type ChangeEvent, useId, useRef, useState } from "react";
+import { type ChangeEvent, type ReactNode, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/kanban-stages";
 
 type AttachmentPickerProps = {
+  /** The section's title, with the button beside it. */
+  heading?: ReactNode;
   maxFileSizeBytes: number;
   disabled?: boolean;
   onSelectFiles: (files: File[]) => void;
@@ -13,6 +15,7 @@ type AttachmentPickerProps = {
 
 /** A button that picks one or more files and rejects any over the size limit (E1-4). */
 export default function AttachmentPicker({
+  heading,
   maxFileSizeBytes,
   disabled = false,
   onSelectFiles,
@@ -57,17 +60,21 @@ export default function AttachmentPicker({
         aria-hidden
         onChange={handleChangeFileInput}
       />
-      <Button
-        type="button"
-        variant="outline"
-        className="w-fit"
-        disabled={disabled}
-        onClick={() => fileInputRef.current?.click()}
-        aria-describedby={sizeError ? errorId : undefined}
-      >
-        <Paperclip aria-hidden />
-        Add files
-      </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {heading}
+        <Button
+          type="button"
+          variant="outline"
+          size={heading ? "sm" : "default"}
+          className="w-fit"
+          disabled={disabled}
+          onClick={() => fileInputRef.current?.click()}
+          aria-describedby={sizeError ? errorId : undefined}
+        >
+          <Paperclip aria-hidden />
+          Add files
+        </Button>
+      </div>
       <p className="text-xs text-muted-foreground">Up to {formatFileSize(maxFileSizeBytes)} per file.</p>
       {sizeError && (
         <p id={errorId} role="alert" className="text-xs text-destructive">
