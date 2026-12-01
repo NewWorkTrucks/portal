@@ -143,7 +143,7 @@ export default function DailyTaskHistory() {
       try {
         const history =
           dataMode === "mock"
-            ? buildMockDailyTaskHistory(range.fromWorkday, range.toWorkday)
+            ? buildMockDailyTaskHistory(viewedPersonId, range.fromWorkday, range.toWorkday)
             : isViewingOwnHistory
               ? await getMyDailyTaskHistory(range.fromWorkday, range.toWorkday)
               : await getDailyTaskHistory(viewedPersonId, range.fromWorkday, range.toWorkday);

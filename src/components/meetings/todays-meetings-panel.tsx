@@ -44,10 +44,16 @@ const CLOCK_TICK_MS = 60_000;
  * The signed-in person's own meetings (US-2.1): today's, then later ones in a collapsed list.
  * People add them here. Meetings never become cards (US-2.2).
  */
-export default function TodaysMeetingsPanel({ onChangeMeetings }: TodaysMeetingsPanelProps) {
+export default function TodaysMeetingsPanel({
+  meetingChangeCount,
+  onChangeMeetings,
+  isSavingAttendance,
+  onSetAttended,
+}: TodaysMeetingsPanelProps) {
   const { currentUser, currentBusiness, availableBusinesses, teamMembers } = useCurrentUser();
   const { isFeatureOn } = usePortalFeatures();
-  const { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting, skipMeetingDate } = useMeetings();
+  const { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting, skipMeetingDate } =
+    useMeetings(meetingChangeCount);
 
   // Read after mount: the clock can't be read while the page is prerendered.
   const [nowTimestamp, setNowTimestamp] = useState(0);
@@ -159,6 +165,8 @@ export default function TodaysMeetingsPanel({ onChangeMeetings }: TodaysMeetings
           isDateShown={false}
           onEdit={handleEditMeeting}
           onConfirm={setConfirmation}
+          isSavingAttendance={isSavingAttendance}
+          onSetAttended={onSetAttended}
         />
       )}
 
@@ -174,6 +182,8 @@ export default function TodaysMeetingsPanel({ onChangeMeetings }: TodaysMeetings
             isDateShown
             onEdit={handleEditMeeting}
             onConfirm={setConfirmation}
+            isSavingAttendance={isSavingAttendance}
+            onSetAttended={onSetAttended}
           />
         </details>
       )}

@@ -116,7 +116,22 @@ export type MeetingRecurrenceDialogProps = {
   onSubmit: (rule: KanbanRecurrenceRule | null) => void;
 };
 
-export type TodaysMeetingsPanelProps = {
+export type AttendanceActions = {
+  isSavingAttendance: boolean;
+  /** Marks or unmarks that the current person attended a meeting on a date (YYYY-MM-DD, US Central). */
+  onSetAttended: (meetingId: string, date: string, isAttended: boolean) => void;
+};
+
+export type AttendanceButtonProps = {
+  meetingTitle: string;
+  isAttended: boolean;
+  isSaving: boolean;
+  onChange: (isAttended: boolean) => void;
+};
+
+export type TodaysMeetingsPanelProps = AttendanceActions & {
+  /** Goes up when meetings or attendance change on the same page, to load the list again. */
+  meetingChangeCount: number;
   /** Called after a change that can affect Daily Tasks. */
   onChangeMeetings: () => void;
 };
@@ -132,7 +147,7 @@ export type MeetingActions = {
   onConfirm: (confirmation: MeetingConfirmation) => void;
 };
 
-export type MeetingListProps = MeetingActions & {
+export type MeetingListProps = MeetingActions & AttendanceActions & {
   occurrences: MeetingOccurrence[];
   attendance: MeetingAttendance[];
   nowTimestamp: number;
@@ -140,14 +155,17 @@ export type MeetingListProps = MeetingActions & {
   isDateShown: boolean;
 };
 
-export type MeetingRowProps = MeetingActions & {
+export type MeetingRowProps = MeetingActions & AttendanceActions & {
   occurrence: MeetingOccurrence;
   timing: MeetingTiming;
   isDateShown: boolean;
   /** Everyone in the meeting, organizer first. */
   peopleText: string;
-  /** Other people who marked that they attended. Only the organizer gets these. */
+  /** Who marked that they attended, as far as this person can see: themselves, or everyone if they organize it. */
   attendedNames: string[];
+  isAttended: boolean;
+  /** Today's meetings that have started. */
+  canSetAttended: boolean;
   /** Only the organizer can change, skip or cancel it. */
   isOrganizer: boolean;
 };

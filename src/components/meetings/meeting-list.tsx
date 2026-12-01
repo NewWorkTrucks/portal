@@ -2,6 +2,7 @@
 
 import { useCurrentUser } from "@/components/current-user-provider";
 import MeetingRow from "@/components/meetings/meeting-row";
+import { getCentralToday } from "@/lib/daily-tasks";
 import { describeMeetingAudience, getMeetingTiming } from "@/lib/meetings";
 import type { Meeting, MeetingListProps, MeetingOccurrence } from "@/types/meeting";
 
@@ -13,6 +14,8 @@ export default function MeetingList({
   isDateShown,
   onEdit,
   onConfirm,
+  isSavingAttendance,
+  onSetAttended,
 }: MeetingListProps) {
   const { currentUser, teamMembers, availableBusinesses } = useCurrentUser();
 
@@ -28,18 +31,37 @@ export default function MeetingList({
     return [organizerName, ...(audienceText ? [audienceText] : []), ...meeting.guestIds.map(getPersonName)].join(", ");
   }
 
+  function hasAttended(occurrence: MeetingOccurrence, personId: string): boolean {
+    return attendance.some(
+      (attendanceRecord) =>
+        attendanceRecord.meetingId === occurrence.meeting.id &&
+        attendanceRecord.date === occurrence.date &&
+        attendanceRecord.userId === personId,
+    );
+  }
+
+  /** "You" first. Only the organizer sees other people, as in the database. */
   function getAttendedNames(occurrence: MeetingOccurrence): string[] {
-    if (occurrence.meeting.organizerId !== currentUser.id) {
-      return [];
-    }
-    return attendance
-      .filter(
-        (attendanceRecord) =>
-          attendanceRecord.meetingId === occurrence.meeting.id &&
-          attendanceRecord.date === occurrence.date &&
-          attendanceRecord.userId !== currentUser.id,
-      )
-      .map((attendanceRecord) => getPersonName(attendanceRecord.userId));
+    const otherNames =
+      occurrence.meeting.organizerId === currentUser.id
+        ? attendance
+            .filter(
+              (attendanceRecord) =>
+                attendanceRecord.meetingId === occurrence.meeting.id &&
+                attendanceRecord.date === occurrence.date &&
+                attendanceRecord.userId !== currentUser.id,
+            )
+            .map((attendanceRecord) => getPersonName(attendanceRecord.userId))
+        : [];
+    return [...(hasAttended(occurrence, currentUser.id) ? ["You"] : []), ...otherNames];
+  }
+
+  /** Once it has started, on its own day. The database enforces the same rule. */
+  function canSetAttended(occurrence: MeetingOccurrence): boolean {
+    return (
+      occurrence.date === getCentralToday(new Date(nowTimestamp)) &&
+      getMeetingTiming(occurrence, nowTimestamp) !== "upcoming"
+    );
   }
 
   return (
@@ -52,9 +74,13 @@ export default function MeetingList({
           isDateShown={isDateShown}
           peopleText={getPeopleText(occurrence.meeting)}
           attendedNames={getAttendedNames(occurrence)}
+          isAttended={hasAttended(occurrence, currentUser.id)}
+          canSetAttended={canSetAttended(occurrence)}
           isOrganizer={occurrence.meeting.organizerId === currentUser.id}
           onEdit={onEdit}
           onConfirm={onConfirm}
+          isSavingAttendance={isSavingAttendance}
+          onSetAttended={onSetAttended}
         />
       ))}
     </ul>

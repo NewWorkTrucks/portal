@@ -1,3 +1,4 @@
+import type { AttendanceActions } from "@/types/meeting";
 import type { RequestErrorDescription } from "@/types/request-error";
 
 export type DailyTaskKind = "daily-update" | "start-work" | "follow-up" | "revisit" | "review" | "catch-up" | "meeting";
@@ -24,8 +25,8 @@ export type DailyTaskItem = {
   startsAt?: string | null;
 };
 
-export type DailyTasksPanelProps = {
-  /** Goes up when meetings change on the same page, to load the to-dos again. */
+export type DailyTasksPanelProps = AttendanceActions & {
+  /** Goes up when meetings or attendance change on the same page, to load the to-dos again. */
   meetingChangeCount: number;
 };
 
@@ -87,7 +88,7 @@ export type DailyTaskItemRowProps = {
   isToday: boolean;
   nowTimestamp: number;
   /** Marks or unmarks a meeting as attended. Left out where it can't be changed, such as history. */
-  onSetAttended?: (item: DailyTaskItem, isAttended: boolean) => void;
+  onSetAttended?: (meetingId: string, isAttended: boolean) => void;
   isSavingAttendance?: boolean;
 };
 

@@ -4,16 +4,14 @@ import { CalendarDays, CircleCheck, Coffee, Flame, Moon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getMyDailyTasks } from "@/api/daily-tasks";
-import { setMeetingAttended } from "@/api/meetings";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DailyTaskItemRow from "@/components/daily-tasks/daily-task-item-row";
 import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
 import { useDataMode } from "@/components/data-mode-provider";
 import { buttonVariants } from "@/components/ui/button";
-import { buildMockDailyTasks, setMockMeetingAttended } from "@/data/mock-daily-tasks";
+import { buildMockDailyTasks } from "@/data/mock-daily-tasks";
 import { describeRequestError } from "@/lib/request-error";
-import { showRequestErrorToast } from "@/lib/toast";
-import type { DailyTaskItem, DailyTasksLoadState, DailyTasksPanelProps } from "@/types/daily-tasks";
+import type { DailyTasksLoadState, DailyTasksPanelProps } from "@/types/daily-tasks";
 
 const CLOCK_TICK_MS = 60_000;
 
@@ -22,8 +20,12 @@ const CLOCK_TICK_MS = 60_000;
  * complete themselves when the work happens on the board; people mark the meetings they attended.
  * Their department head and admins can see the streak too.
  */
-export default function DailyTasksPanel({ meetingChangeCount }: DailyTasksPanelProps) {
-  const { availableBusinesses } = useCurrentUser();
+export default function DailyTasksPanel({
+  meetingChangeCount,
+  isSavingAttendance,
+  onSetAttended,
+}: DailyTasksPanelProps) {
+  const { currentUser, availableBusinesses } = useCurrentUser();
   const { dataMode } = useDataMode();
 
   const [loadState, setLoadState] = useState<DailyTasksLoadState>({ status: "loading" });
@@ -31,7 +33,6 @@ export default function DailyTasksPanel({ meetingChangeCount }: DailyTasksPanelP
   const [nowTimestamp, setNowTimestamp] = useState(0);
   // Bumped to load again: on Retry, and when the person comes back to the tab.
   const [reloadCount, setReloadCount] = useState(0);
-  const [isSavingAttendance, setIsSavingAttendance] = useState(false);
 
   const businessNameById = useMemo(
     () => new Map(availableBusinesses.map((business) => [business.id, business.shortName])),
@@ -43,31 +44,11 @@ export default function DailyTasksPanel({ meetingChangeCount }: DailyTasksPanelP
     setReloadCount((currentCount) => currentCount + 1);
   }
 
-  async function handleSetAttended(item: DailyTaskItem, isAttended: boolean) {
-    if (!item.meetingId || loadState.status !== "ready") {
-      return;
-    }
-    const { workday } = loadState.dailyTasks;
-    setIsSavingAttendance(true);
-    try {
-      if (dataMode === "mock") {
-        setMockMeetingAttended(item.meetingId, isAttended);
-      } else {
-        await setMeetingAttended(item.meetingId, workday, isAttended);
-      }
-      setReloadCount((currentCount) => currentCount + 1);
-    } catch (saveError) {
-      showRequestErrorToast(saveError, isAttended ? "mark this meeting as attended" : "undo this");
-    } finally {
-      setIsSavingAttendance(false);
-    }
-  }
-
   useEffect(() => {
     let isCancelled = false;
     async function loadDailyTasks() {
       try {
-        const dailyTasks = dataMode === "mock" ? buildMockDailyTasks() : await getMyDailyTasks();
+        const dailyTasks = dataMode === "mock" ? buildMockDailyTasks(currentUser.id) : await getMyDailyTasks();
         if (!isCancelled) {
           setLoadState({ status: "ready", dailyTasks });
         }
@@ -81,7 +62,7 @@ export default function DailyTasksPanel({ meetingChangeCount }: DailyTasksPanelP
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, reloadCount, meetingChangeCount]);
+  }, [dataMode, currentUser.id, reloadCount, meetingChangeCount]);
 
   useEffect(() => {
     // Coming back to the tab after posting an update shows it as done.
@@ -183,7 +164,7 @@ export default function DailyTasksPanel({ meetingChangeCount }: DailyTasksPanelP
                 businessName={hasSeveralBusinesses && item.businessId ? (businessNameById.get(item.businessId) ?? null) : null}
                 isToday
                 nowTimestamp={nowTimestamp}
-                onSetAttended={handleSetAttended}
+                onSetAttended={(meetingId, isAttended) => onSetAttended(meetingId, dailyTasks.workday, isAttended)}
                 isSavingAttendance={isSavingAttendance}
               />
             ))}

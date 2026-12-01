@@ -10,6 +10,7 @@ import {
   UserCheck,
   Video,
 } from "lucide-react";
+import AttendanceButton from "@/components/meetings/attendance-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -31,9 +32,13 @@ export default function MeetingRow({
   isDateShown,
   peopleText,
   attendedNames,
+  isAttended,
+  canSetAttended,
   isOrganizer,
   onEdit,
   onConfirm,
+  isSavingAttendance,
+  onSetAttended,
 }: MeetingRowProps) {
   const { meeting } = occurrence;
   const isEnded = timing === "ended";
@@ -52,7 +57,7 @@ export default function MeetingRow({
         {isDateShown && <span className="text-xs">{formatMeetingDate(occurrence)}</span>}
         {formatMeetingTime(occurrence)}
       </time>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
         <span className={cn("font-medium break-words", isEnded && "text-muted-foreground")}>{meeting.title}</span>
         <span className="text-xs break-words text-muted-foreground">{peopleText}</span>
         {meeting.recurrence && (
@@ -68,66 +73,77 @@ export default function MeetingRow({
           </span>
         )}
       </div>
-      {meeting.audience !== "guests" && (
-        <Badge variant="secondary">
-          <Star aria-hidden />
-          Important
-        </Badge>
-      )}
-      {timing === "now" && <Badge>Now</Badge>}
-      {isEnded && <span className="text-xs text-muted-foreground">Ended</span>}
-      {meeting.joinUrl && !isEnded && (
-        <a
-          href={meeting.joinUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Join ${meeting.title} (opens in a new tab)`}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
-          <Video aria-hidden />
-          Join
-        </a>
-      )}
-      {(!isEnded || meeting.eventUrl) && (
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="ghost" size="icon-sm" aria-label={`More actions for ${meeting.title}`} />}
+      {/* Moves to its own line when there isn't room beside the title. */}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {meeting.audience !== "guests" && (
+          <Badge variant="secondary">
+            <Star aria-hidden />
+            Important
+          </Badge>
+        )}
+        {timing === "now" && <Badge>Now</Badge>}
+        {isEnded && <span className="text-xs text-muted-foreground">Ended</span>}
+        {meeting.joinUrl && !isEnded && (
+          <a
+            href={meeting.joinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Join ${meeting.title} (opens in a new tab)`}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
-            <Ellipsis aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            {meeting.eventUrl ? (
-              <DropdownMenuItem render={<a href={meeting.eventUrl} target="_blank" rel="noopener noreferrer" />}>
-                <CalendarCheck aria-hidden />
-                Open calendar event
-              </DropdownMenuItem>
-            ) : (
-              <DropdownMenuItem render={<a href={getGoogleCalendarUrl()} target="_blank" rel="noopener noreferrer" />}>
-                <CalendarPlus aria-hidden />
-                Add to Google Calendar
-              </DropdownMenuItem>
-            )}
-            {isOrganizer && !isEnded && (
-              <>
-                <DropdownMenuItem onClick={() => onEdit(meeting)}>
-                  <PencilLine aria-hidden />
-                  {meeting.recurrence ? "Edit all dates from today" : "Edit"}
+            <Video aria-hidden />
+            Join
+          </a>
+        )}
+        {canSetAttended && (
+          <AttendanceButton
+            meetingTitle={meeting.title}
+            isAttended={isAttended}
+            isSaving={isSavingAttendance}
+            onChange={(nextIsAttended) => onSetAttended(meeting.id, occurrence.date, nextIsAttended)}
+          />
+        )}
+        {(!isEnded || meeting.eventUrl) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="icon-sm" aria-label={`More actions for ${meeting.title}`} />}
+            >
+              <Ellipsis aria-hidden />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {meeting.eventUrl ? (
+                <DropdownMenuItem render={<a href={meeting.eventUrl} target="_blank" rel="noopener noreferrer" />}>
+                  <CalendarCheck aria-hidden />
+                  Open calendar event
                 </DropdownMenuItem>
-                {meeting.recurrence && (
-                  <DropdownMenuItem onClick={() => onConfirm({ kind: "skip", occurrence })}>
-                    <CalendarMinus aria-hidden />
-                    Skip {formatMeetingDate(occurrence)}
+              ) : (
+                <DropdownMenuItem render={<a href={getGoogleCalendarUrl()} target="_blank" rel="noopener noreferrer" />}>
+                  <CalendarPlus aria-hidden />
+                  Add to Google Calendar
+                </DropdownMenuItem>
+              )}
+              {isOrganizer && !isEnded && (
+                <>
+                  <DropdownMenuItem onClick={() => onEdit(meeting)}>
+                    <PencilLine aria-hidden />
+                    {meeting.recurrence ? "Edit all dates from today" : "Edit"}
                   </DropdownMenuItem>
-                )}
-                <DropdownMenuItem variant="destructive" onClick={() => onConfirm({ kind: "cancel", occurrence })}>
-                  <CalendarX2 aria-hidden />
-                  {meeting.recurrence ? "Cancel all dates" : "Cancel meeting"}
-                </DropdownMenuItem>
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+                  {meeting.recurrence && (
+                    <DropdownMenuItem onClick={() => onConfirm({ kind: "skip", occurrence })}>
+                      <CalendarMinus aria-hidden />
+                      Skip {formatMeetingDate(occurrence)}
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem variant="destructive" onClick={() => onConfirm({ kind: "cancel", occurrence })}>
+                    <CalendarX2 aria-hidden />
+                    {meeting.recurrence ? "Cancel all dates" : "Cancel meeting"}
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
     </li>
   );
 }

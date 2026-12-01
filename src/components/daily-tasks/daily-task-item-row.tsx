@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, Circle, CircleCheck, Undo2 } from "lucide-react";
+import { Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useCurrentUser } from "@/components/current-user-provider";
-import { Button } from "@/components/ui/button";
+import AttendanceButton from "@/components/meetings/attendance-button";
 import { DAILY_TASK_KIND_ICONS } from "@/constants/daily-tasks";
 import { getTaskBoardHref } from "@/lib/dashboard";
 import { describeDailyTask, formatTaskTime, formatTimeLeft } from "@/lib/daily-tasks";
@@ -27,6 +27,7 @@ export default function DailyTaskItemRow({
   const hasMeetingStarted =
     meetingStartTimestamp !== null && nowTimestamp > 0 && nowTimestamp >= meetingStartTimestamp;
   const statusText = getStatusText();
+  const { meetingId } = item;
   // US-1.2: a past daily update that never came is called out, so the record is easy to spot.
   const isMissedDailyUpdate = item.kind === "daily-update" && !item.isDone && !isToday;
   const detailText = [
@@ -102,18 +103,13 @@ export default function DailyTaskItemRow({
       ) : (
         <div className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-sm">
           {rowContent}
-          {item.kind === "meeting" && onSetAttended && (item.isDone || hasMeetingStarted) && (
-            <Button
-              variant={item.isDone ? "ghost" : "outline"}
-              size="sm"
-              className="shrink-0"
-              disabled={isSavingAttendance}
-              aria-label={item.isDone ? `Undo attended for ${item.title}` : `I attended ${item.title}`}
-              onClick={() => onSetAttended(item, !item.isDone)}
-            >
-              {item.isDone ? <Undo2 aria-hidden /> : <Check aria-hidden />}
-              {item.isDone ? "Undo" : "I attended"}
-            </Button>
+          {item.kind === "meeting" && meetingId && onSetAttended && (item.isDone || hasMeetingStarted) && (
+            <AttendanceButton
+              meetingTitle={item.title ?? "this meeting"}
+              isAttended={item.isDone}
+              isSaving={isSavingAttendance}
+              onChange={(isAttended) => onSetAttended(meetingId, isAttended)}
+            />
           )}
         </div>
       )}

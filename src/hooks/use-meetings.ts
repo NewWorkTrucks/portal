@@ -11,7 +11,8 @@ import {
 } from "@/api/meetings";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
-import { buildMockMeetingAttendance, buildMockMeetings } from "@/data/mock-meetings";
+import { getMockMeetingAttendance } from "@/data/mock-meeting-attendance";
+import { buildMockMeetings } from "@/data/mock-meetings";
 import { getCentralToday } from "@/lib/daily-tasks";
 import { getStartOfCentralToday, isInMeeting } from "@/lib/meetings";
 import { describeRequestError } from "@/lib/request-error";
@@ -19,9 +20,10 @@ import type { Meeting, MeetingFields, MeetingsLoadState, MeetingsState } from "@
 
 /**
  * The current person's meetings from today on (US-2.1). In live mode the database enforces who sees
- * and changes each one. Mock mode applies the same rule in this browser tab only.
+ * and changes each one. Mock mode applies the same rule in this browser tab only. Loads again when
+ * `meetingChangeCount` goes up.
  */
-export function useMeetings(): MeetingsState {
+export function useMeetings(meetingChangeCount: number): MeetingsState {
   const { currentUser, teamMembers } = useCurrentUser();
   const { dataMode } = useDataMode();
 
@@ -105,11 +107,11 @@ export function useMeetings(): MeetingsState {
       try {
         if (!isLiveMode) {
           // Keep changes made in this tab when the list reloads.
-          setStoredLoadState((previousLoadState) =>
-            previousLoadState.status === "ready"
-              ? previousLoadState
-              : { status: "ready", meetings: buildMockMeetings(), attendance: buildMockMeetingAttendance() },
-          );
+          setStoredLoadState((previousLoadState) => ({
+            status: "ready",
+            meetings: previousLoadState.status === "ready" ? previousLoadState.meetings : buildMockMeetings(),
+            attendance: getMockMeetingAttendance(),
+          }));
           return;
         }
         const [meetings, attendance] = await Promise.all([
@@ -129,7 +131,7 @@ export function useMeetings(): MeetingsState {
     return () => {
       isCancelled = true;
     };
-  }, [isLiveMode, reloadCount]);
+  }, [isLiveMode, reloadCount, meetingChangeCount]);
 
   return { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting, skipMeetingDate };
 }
