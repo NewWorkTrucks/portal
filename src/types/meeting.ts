@@ -12,12 +12,8 @@ export type Meeting = {
 
 export type TodaysMeetingsResult =
   | { status: "ready"; meetings: Meeting[] }
-  /** The portal has no meeting source set up, so nobody can connect yet. */
-  | { status: "not-set-up" }
-  /** This person hasn't connected their calendar, which isn't the same as having no meetings. */
-  | { status: "not-connected" }
-  /** The connection stopped working, for example because the person removed it at Google. */
-  | { status: "reconnect-needed" };
+  /** No meeting source is set up yet, which isn't the same as having no meetings. */
+  | { status: "not-connected" };
 
 export type TodaysMeetingsLoadState =
   | { status: "loading" }
@@ -25,10 +21,6 @@ export type TodaysMeetingsLoadState =
   | { status: "error"; error: RequestErrorDescription };
 
 export type MeetingTiming = "upcoming" | "now" | "ended";
-
-export type ConnectCalendarPromptProps = {
-  isReconnecting: boolean;
-};
 
 export type MeetingRowProps = {
   meeting: Meeting;

@@ -1,33 +1,12 @@
-import type { DisconnectCalendarResult } from "@/types/google-calendar";
 import type { TodaysMeetingsResult } from "@/types/meeting";
-
-const NETWORK_ERROR_MESSAGE = "Failed to fetch";
-
-/** Calls one of the portal's calendar routes. Errors keep their code, so describeRequestError can explain them. */
-async function requestCalendarRoute<Result>(path: string, method: "GET" | "DELETE"): Promise<Result> {
-  let response: Response;
-  try {
-    response = await fetch(`/api/google-calendar/${path}`, { method, cache: "no-store" });
-  } catch {
-    throw new Error(NETWORK_ERROR_MESSAGE);
-  }
-  if (!response.ok) {
-    const errorBody = (await response.json().catch(() => ({}))) as { code?: string; message?: string };
-    throw { code: errorBody.code ?? "", message: errorBody.message ?? `HTTP ${response.status}` };
-  }
-  return (await response.json()) as Result;
-}
 
 /**
  * The signed-in person's own meetings for today, US Central, earliest first (live mode).
- * This is the only place the dashboard gets meetings from. They come from Google Calendar; another
- * source such as Read AI can return the same `Meeting` objects without changing the box (US-2.3).
+ * This is the only place that knows where meetings come from. Google Calendar or Read AI plugs in
+ * here and returns `Meeting` objects, so the dashboard box doesn't change (US-2.3).
  */
-export function getMyTodaysMeetings(): Promise<TodaysMeetingsResult> {
-  return requestCalendarRoute("meetings", "GET");
-}
-
-/** Removes the portal's access to the signed-in person's calendar (live mode). */
-export function disconnectMyCalendar(): Promise<DisconnectCalendarResult> {
-  return requestCalendarRoute("connection", "DELETE");
+export async function getMyTodaysMeetings(): Promise<TodaysMeetingsResult> {
+  // TODO: Read from the meeting source once it's decided (US-2.1). It must return only the signed-in
+  // person's meetings, enforced on the server. No window.alert here: this runs on every dashboard load.
+  return { status: "not-connected" };
 }

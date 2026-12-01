@@ -8,9 +8,8 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 // Where phone visitors are shown the notice instead of the portal (US-9.1).
 const WEB_BROWSER_ONLY_PATH = "/web-browser-only";
 
-// Paths a signed-out visitor may open in live mode. The calendar routes check the sign-in themselves,
-// so a signed-out request gets an error it can show instead of the login page.
-const PUBLIC_PATH_PREFIXES = ["/login", "/auth/", "/robots.txt", WEB_BROWSER_ONLY_PATH, "/api/google-calendar/"];
+// Pages a signed-out visitor may open in live mode.
+const PUBLIC_PATH_PREFIXES = ["/login", "/auth/", "/robots.txt", WEB_BROWSER_ONLY_PATH];
 
 /**
  * Runs before every page. Phones get the web-browser notice (US-9.1) before anything else. In live
