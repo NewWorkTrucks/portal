@@ -5,12 +5,15 @@ import {
   addMeeting as addMeetingRequest,
   cancelMeeting as cancelMeetingRequest,
   changeMeeting as changeMeetingRequest,
+  getMeetingAttendance,
   getMyMeetings,
+  skipMeetingDate as skipMeetingDateRequest,
 } from "@/api/meetings";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
-import { buildMockMeetings } from "@/data/mock-meetings";
-import { getStartOfCentralToday } from "@/lib/meetings";
+import { buildMockMeetingAttendance, buildMockMeetings } from "@/data/mock-meetings";
+import { getCentralToday } from "@/lib/daily-tasks";
+import { getStartOfCentralToday, isInMeeting } from "@/lib/meetings";
 import { describeRequestError } from "@/lib/request-error";
 import type { Meeting, MeetingFields, MeetingsLoadState, MeetingsState } from "@/types/meeting";
 
@@ -19,7 +22,7 @@ import type { Meeting, MeetingFields, MeetingsLoadState, MeetingsState } from "@
  * and changes each one. Mock mode applies the same rule in this browser tab only.
  */
 export function useMeetings(): MeetingsState {
-  const { currentUser } = useCurrentUser();
+  const { currentUser, teamMembers } = useCurrentUser();
   const { dataMode } = useDataMode();
 
   const [storedLoadState, setStoredLoadState] = useState<MeetingsLoadState>({ status: "loading" });
@@ -29,15 +32,15 @@ export function useMeetings(): MeetingsState {
   const isLiveMode = dataMode === "live";
 
   const loadState = useMemo((): MeetingsLoadState => {
-    if (storedLoadState.status !== "ready") {
+    // Live mode already has only the person's own meetings. Mock mode holds everyone's.
+    if (isLiveMode || storedLoadState.status !== "ready") {
       return storedLoadState;
     }
-    // Live mode already has only the person's own meetings. Mock mode holds everyone's.
-    const ownMeetings = storedLoadState.meetings.filter(
-      (meeting) => meeting.organizerId === currentUser.id || meeting.guestIds.includes(currentUser.id),
-    );
-    return { status: "ready", meetings: ownMeetings };
-  }, [storedLoadState, currentUser.id]);
+    return {
+      ...storedLoadState,
+      meetings: storedLoadState.meetings.filter((meeting) => isInMeeting(meeting, currentUser, teamMembers)),
+    };
+  }, [storedLoadState, isLiveMode, currentUser, teamMembers]);
 
   function reloadMeetings() {
     setReloadCount((currentCount) => currentCount + 1);
@@ -46,7 +49,7 @@ export function useMeetings(): MeetingsState {
   function updateStoredMeetings(getNextMeetings: (meetings: Meeting[]) => Meeting[]) {
     setStoredLoadState((previousLoadState) =>
       previousLoadState.status === "ready"
-        ? { status: "ready", meetings: getNextMeetings(previousLoadState.meetings) }
+        ? { ...previousLoadState, meetings: getNextMeetings(previousLoadState.meetings) }
         : previousLoadState,
     );
   }
@@ -54,7 +57,7 @@ export function useMeetings(): MeetingsState {
   async function addMeeting(fields: MeetingFields) {
     const addedMeeting: Meeting = isLiveMode
       ? await addMeetingRequest(fields)
-      : { ...fields, id: crypto.randomUUID(), organizerId: currentUser.id };
+      : { ...fields, id: crypto.randomUUID(), organizerId: currentUser.id, skippedDates: [] };
     updateStoredMeetings((meetings) => [...meetings, addedMeeting]);
     if (isLiveMode) {
       // A load that started before the save could finish after it and hide the new meeting.
@@ -82,6 +85,20 @@ export function useMeetings(): MeetingsState {
     }
   }
 
+  async function skipMeetingDate(meetingId: string, date: string) {
+    if (isLiveMode) {
+      await skipMeetingDateRequest(meetingId, date);
+    }
+    updateStoredMeetings((meetings) =>
+      meetings.map((meeting) =>
+        meeting.id === meetingId ? { ...meeting, skippedDates: [...meeting.skippedDates, date] } : meeting,
+      ),
+    );
+    if (isLiveMode) {
+      reloadMeetings();
+    }
+  }
+
   useEffect(() => {
     let isCancelled = false;
     async function loadMeetings() {
@@ -89,13 +106,18 @@ export function useMeetings(): MeetingsState {
         if (!isLiveMode) {
           // Keep changes made in this tab when the list reloads.
           setStoredLoadState((previousLoadState) =>
-            previousLoadState.status === "ready" ? previousLoadState : { status: "ready", meetings: buildMockMeetings() },
+            previousLoadState.status === "ready"
+              ? previousLoadState
+              : { status: "ready", meetings: buildMockMeetings(), attendance: buildMockMeetingAttendance() },
           );
           return;
         }
-        const meetings = await getMyMeetings(getStartOfCentralToday());
+        const [meetings, attendance] = await Promise.all([
+          getMyMeetings(getStartOfCentralToday()),
+          getMeetingAttendance(getCentralToday()),
+        ]);
         if (!isCancelled) {
-          setStoredLoadState({ status: "ready", meetings });
+          setStoredLoadState({ status: "ready", meetings, attendance });
         }
       } catch (loadError) {
         if (!isCancelled) {
@@ -109,5 +131,5 @@ export function useMeetings(): MeetingsState {
     };
   }, [isLiveMode, reloadCount]);
 
-  return { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting };
+  return { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting, skipMeetingDate };
 }

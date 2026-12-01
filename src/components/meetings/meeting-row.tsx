@@ -1,4 +1,15 @@
-import { CalendarPlus, CalendarX2, Ellipsis, PencilLine, Video } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarMinus,
+  CalendarPlus,
+  CalendarX2,
+  Ellipsis,
+  PencilLine,
+  Repeat2,
+  Star,
+  UserCheck,
+  Video,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -7,32 +18,62 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { describeRecurrence } from "@/lib/kanban-recurrence";
+import { getCalendarRule, getMeetingFrom } from "@/lib/meeting-schedule";
 import { formatMeetingDate, formatMeetingTime, getAddToGoogleCalendarUrl } from "@/lib/meetings";
 import { cn } from "@/lib/utils";
 import type { MeetingRowProps } from "@/types/meeting";
 
-/** One meeting: when it is, who's in it, a link to join, and a menu of what the person can do. */
+/** One date of a meeting: when it is, who's in it, a link to join, and a menu of what the person can do. */
 export default function MeetingRow({
-  meeting,
+  occurrence,
   timing,
   isDateShown,
-  peopleNames,
+  peopleText,
+  attendedNames,
   isOrganizer,
   onEdit,
-  onCancelMeeting,
+  onConfirm,
 }: MeetingRowProps) {
+  const { meeting } = occurrence;
   const isEnded = timing === "ended";
+
+  function getGoogleCalendarUrl(): string {
+    const upcomingMeeting = getMeetingFrom(meeting, occurrence.date);
+    return getAddToGoogleCalendarUrl(
+      upcomingMeeting,
+      upcomingMeeting.recurrence ? getCalendarRule(upcomingMeeting.recurrence) : null,
+    );
+  }
 
   return (
     <li className="flex min-h-12 flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-sm">
-      <time dateTime={meeting.startsAt} className="flex w-40 shrink-0 flex-col text-muted-foreground tabular-nums">
-        {isDateShown && <span className="text-xs">{formatMeetingDate(meeting)}</span>}
-        {formatMeetingTime(meeting)}
+      <time dateTime={occurrence.startsAt} className="flex w-40 shrink-0 flex-col text-muted-foreground tabular-nums">
+        {isDateShown && <span className="text-xs">{formatMeetingDate(occurrence)}</span>}
+        {formatMeetingTime(occurrence)}
       </time>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn("font-medium break-words", isEnded && "text-muted-foreground")}>{meeting.title}</span>
-        <span className="text-xs break-words text-muted-foreground">{peopleNames.join(", ")}</span>
+        <span className="text-xs break-words text-muted-foreground">{peopleText}</span>
+        {meeting.recurrence && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Repeat2 aria-hidden className="size-3 shrink-0" />
+            Repeats {describeRecurrence(meeting.recurrence)}
+          </span>
+        )}
+        {attendedNames.length > 0 && (
+          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+            <UserCheck aria-hidden className="size-3 shrink-0" />
+            Attended: {attendedNames.join(", ")}
+          </span>
+        )}
       </div>
+      {meeting.audience !== "guests" && (
+        <Badge variant="secondary">
+          <Star aria-hidden />
+          Important
+        </Badge>
+      )}
       {timing === "now" && <Badge>Now</Badge>}
       {isEnded && <span className="text-xs text-muted-foreground">Ended</span>}
       {meeting.joinUrl && !isEnded && (
@@ -47,7 +88,7 @@ export default function MeetingRow({
           Join
         </a>
       )}
-      {!isEnded && (
+      {(!isEnded || meeting.eventUrl) && (
         <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button variant="ghost" size="icon-sm" aria-label={`More actions for ${meeting.title}`} />}
@@ -55,21 +96,32 @@ export default function MeetingRow({
             <Ellipsis aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem
-              render={<a href={getAddToGoogleCalendarUrl(meeting)} target="_blank" rel="noopener noreferrer" />}
-            >
-              <CalendarPlus aria-hidden />
-              Add to Google Calendar
-            </DropdownMenuItem>
-            {isOrganizer && (
+            {meeting.eventUrl ? (
+              <DropdownMenuItem render={<a href={meeting.eventUrl} target="_blank" rel="noopener noreferrer" />}>
+                <CalendarCheck aria-hidden />
+                Open calendar event
+              </DropdownMenuItem>
+            ) : (
+              <DropdownMenuItem render={<a href={getGoogleCalendarUrl()} target="_blank" rel="noopener noreferrer" />}>
+                <CalendarPlus aria-hidden />
+                Add to Google Calendar
+              </DropdownMenuItem>
+            )}
+            {isOrganizer && !isEnded && (
               <>
                 <DropdownMenuItem onClick={() => onEdit(meeting)}>
                   <PencilLine aria-hidden />
-                  Edit
+                  {meeting.recurrence ? "Edit all dates from today" : "Edit"}
                 </DropdownMenuItem>
-                <DropdownMenuItem variant="destructive" onClick={() => onCancelMeeting(meeting)}>
+                {meeting.recurrence && (
+                  <DropdownMenuItem onClick={() => onConfirm({ kind: "skip", occurrence })}>
+                    <CalendarMinus aria-hidden />
+                    Skip {formatMeetingDate(occurrence)}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem variant="destructive" onClick={() => onConfirm({ kind: "cancel", occurrence })}>
                   <CalendarX2 aria-hidden />
-                  Cancel meeting
+                  {meeting.recurrence ? "Cancel all dates" : "Cancel meeting"}
                 </DropdownMenuItem>
               </>
             )}

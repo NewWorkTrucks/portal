@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarX2, Plus } from "lucide-react";
+import { CalendarMinus, CalendarX2, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
@@ -21,9 +21,22 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMeetings } from "@/hooks/use-meetings";
-import { getInvitablePeople, getMeetingFormValues, splitMeetingsByDay } from "@/lib/meetings";
+import { getCentralToday } from "@/lib/daily-tasks";
+import { getMeetingFrom, getOccurrencesByDay } from "@/lib/meeting-schedule";
+import {
+  formatMeetingDate,
+  getInvitablePeople,
+  getMeetingAudienceOptions,
+  getMeetingFormValues,
+} from "@/lib/meetings";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
-import type { Meeting, MeetingDialog, MeetingFields } from "@/types/meeting";
+import type {
+  Meeting,
+  MeetingConfirmation,
+  MeetingDialog,
+  MeetingFields,
+  TodaysMeetingsPanelProps,
+} from "@/types/meeting";
 
 const CLOCK_TICK_MS = 60_000;
 
@@ -31,15 +44,15 @@ const CLOCK_TICK_MS = 60_000;
  * The signed-in person's own meetings (US-2.1): today's, then later ones in a collapsed list.
  * People add them here. Meetings never become cards (US-2.2).
  */
-export default function TodaysMeetingsPanel() {
-  const { currentUser, teamMembers } = useCurrentUser();
+export default function TodaysMeetingsPanel({ onChangeMeetings }: TodaysMeetingsPanelProps) {
+  const { currentUser, currentBusiness, availableBusinesses, teamMembers } = useCurrentUser();
   const { isFeatureOn } = usePortalFeatures();
-  const { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting } = useMeetings();
+  const { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting, skipMeetingDate } = useMeetings();
 
   // Read after mount: the clock can't be read while the page is prerendered.
   const [nowTimestamp, setNowTimestamp] = useState(0);
   const [openDialog, setOpenDialog] = useState<MeetingDialog | null>(null);
-  const [meetingToCancel, setMeetingToCancel] = useState<Meeting | null>(null);
+  const [confirmation, setConfirmation] = useState<MeetingConfirmation | null>(null);
 
   const invitablePeople = useMemo(
     () => getInvitablePeople(teamMembers, currentUser, (businessId) => isFeatureOn("meetings", businessId)),
@@ -51,7 +64,8 @@ export default function TodaysMeetingsPanel() {
   }
 
   function handleEditMeeting(meeting: Meeting) {
-    setOpenDialog({ kind: "edit", meeting });
+    // A repeating meeting is edited from today on, so earlier dates stay as they were.
+    setOpenDialog({ kind: "edit", meeting: getMeetingFrom(meeting, getCentralToday()) });
   }
 
   async function handleSubmitMeeting(fields: MeetingFields) {
@@ -67,6 +81,7 @@ export default function TodaysMeetingsPanel() {
       }
       showSuccessToast(isAdding ? "Meeting added" : "Meeting updated");
       closeDialog();
+      onChangeMeetings();
     } catch (saveError) {
       showRequestErrorToast(
         saveError,
@@ -76,17 +91,23 @@ export default function TodaysMeetingsPanel() {
     }
   }
 
-  async function handleConfirmCancelMeeting() {
-    if (!meetingToCancel) {
+  async function handleConfirm() {
+    if (!confirmation) {
       return;
     }
-    const meetingId = meetingToCancel.id;
-    setMeetingToCancel(null);
+    const { kind, occurrence } = confirmation;
+    setConfirmation(null);
     try {
-      await cancelMeeting(meetingId);
-      showSuccessToast("Meeting canceled");
-    } catch (cancelError) {
-      showRequestErrorToast(cancelError, "cancel the meeting");
+      if (kind === "skip") {
+        await skipMeetingDate(occurrence.meeting.id, occurrence.date);
+        showSuccessToast(`${formatMeetingDate(occurrence)} skipped`);
+      } else {
+        await cancelMeeting(occurrence.meeting.id);
+        showSuccessToast("Meeting canceled");
+      }
+      onChangeMeetings();
+    } catch (confirmError) {
+      showRequestErrorToast(confirmError, kind === "skip" ? "skip that date" : "cancel the meeting");
     }
   }
 
@@ -118,36 +139,41 @@ export default function TodaysMeetingsPanel() {
     );
   }
 
-  const meetingsByDay = splitMeetingsByDay(loadState.meetings, new Date(nowTimestamp));
+  const { attendance } = loadState;
+  const occurrencesByDay = getOccurrencesByDay(loadState.meetings, new Date(nowTimestamp));
+  const isSkipping = confirmation?.kind === "skip";
+  const isCancelingSeries = confirmation?.kind === "cancel" && Boolean(confirmation.occurrence.meeting.recurrence);
 
   return (
-    <DashboardPanel title="Today's meetings" description="Only meetings you organize or are invited to.">
-      {meetingsByDay.today.length === 0 ? (
+    <DashboardPanel title="Today's meetings" description="Only meetings you're in. They're also to-dos in Daily Tasks on weekdays.">
+      {occurrencesByDay.today.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarX2 aria-hidden className="size-4 shrink-0" />
           No meetings today.
         </p>
       ) : (
         <MeetingList
-          meetings={meetingsByDay.today}
+          occurrences={occurrencesByDay.today}
+          attendance={attendance}
           nowTimestamp={nowTimestamp}
           isDateShown={false}
           onEdit={handleEditMeeting}
-          onCancelMeeting={setMeetingToCancel}
+          onConfirm={setConfirmation}
         />
       )}
 
-      {meetingsByDay.later.length > 0 && (
+      {occurrencesByDay.later.length > 0 && (
         <details className="text-sm">
           <summary className="mb-2 w-fit cursor-pointer rounded text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-            Later ({meetingsByDay.later.length})
+            Later ({occurrencesByDay.later.length})
           </summary>
           <MeetingList
-            meetings={meetingsByDay.later}
+            occurrences={occurrencesByDay.later}
+            attendance={attendance}
             nowTimestamp={nowTimestamp}
             isDateShown
             onEdit={handleEditMeeting}
-            onCancelMeeting={setMeetingToCancel}
+            onConfirm={setConfirmation}
           />
         </details>
       )}
@@ -164,8 +190,11 @@ export default function TodaysMeetingsPanel() {
               <DialogHeader>
                 <DialogTitle>{openDialog.kind === "add" ? "Add a meeting" : "Edit meeting"}</DialogTitle>
                 <DialogDescription>
-                  This doesn&rsquo;t change anyone&rsquo;s Google Calendar. After you save, each person can use Add to
-                  Google Calendar in the meeting&rsquo;s menu.
+                  {openDialog.kind === "edit" && openDialog.meeting.recurrence
+                    ? "This changes every date from today on, or from a later date if you choose one. "
+                    : ""}
+                  This doesn&rsquo;t change anyone&rsquo;s Google Calendar. Unless you add a calendar event link, each
+                  person can use Add to Google Calendar in the meeting&rsquo;s menu.
                 </DialogDescription>
               </DialogHeader>
               <MeetingForm
@@ -174,6 +203,13 @@ export default function TodaysMeetingsPanel() {
                   invitablePeople,
                 )}
                 invitablePeople={invitablePeople}
+                audienceOptions={getMeetingAudienceOptions(
+                  currentUser,
+                  currentBusiness,
+                  availableBusinesses,
+                  (businessId) => isFeatureOn("meetings", businessId),
+                  openDialog.kind === "edit" ? openDialog.meeting : null,
+                )}
                 submitLabel={openDialog.kind === "add" ? "Add meeting" : "Save changes"}
                 onSubmit={handleSubmitMeeting}
                 onCancel={closeDialog}
@@ -183,25 +219,34 @@ export default function TodaysMeetingsPanel() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
-        open={meetingToCancel !== null}
-        onOpenChange={(isOpen) => !isOpen && setMeetingToCancel(null)}
-      >
+      <AlertDialog open={confirmation !== null} onOpenChange={(isOpen) => !isOpen && setConfirmation(null)}>
         <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Cancel {meetingToCancel?.title}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes it from the portal for everyone and can&rsquo;t be undone. Guests aren&rsquo;t notified, and
-              copies in Google Calendar stay there.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep meeting</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => void handleConfirmCancelMeeting()}>
-              <CalendarX2 aria-hidden />
-              Cancel meeting
-            </AlertDialogAction>
-          </AlertDialogFooter>
+          {confirmation && (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {isSkipping
+                    ? `Skip ${confirmation.occurrence.meeting.title} on ${formatMeetingDate(confirmation.occurrence)}?`
+                    : `Cancel ${isCancelingSeries ? "every date of " : ""}${confirmation.occurrence.meeting.title}?`}
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  {isSkipping
+                    ? "This removes only that date for everyone, so no one needs to mark that they attended. Other dates stay, and you can't bring the date back from the list. People aren't notified, and copies in Google Calendar stay there."
+                    : "This removes it and its attendance records for everyone, and can't be undone. Daily Tasks from earlier days stay. People aren't notified, and copies in Google Calendar stay there."}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{isSkipping ? "Keep date" : "Keep meeting"}</AlertDialogCancel>
+                <AlertDialogAction
+                  variant={isSkipping ? "default" : "destructive"}
+                  onClick={() => void handleConfirm()}
+                >
+                  {isSkipping ? <CalendarMinus aria-hidden /> : <CalendarX2 aria-hidden />}
+                  {isSkipping ? "Skip date" : isCancelingSeries ? "Cancel all dates" : "Cancel meeting"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          )}
         </AlertDialogContent>
       </AlertDialog>
     </DashboardPanel>

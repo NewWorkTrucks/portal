@@ -1,31 +1,65 @@
+import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
 import type { RequestErrorDescription } from "@/types/request-error";
 import type { TeamMember } from "@/types/team";
+
+/**
+ * Who a meeting includes besides its organizer. "business" and "team" are important meetings: they
+ * include everyone in a business, or everyone there who is below the organizer in the reporting chain.
+ */
+export type MeetingAudience = "guests" | "business" | "team";
 
 /** What the organizer fills in. Times are ISO timestamps. */
 export type MeetingFields = {
   title: string;
+  /** The first meeting. Its US Central date and time of day set the others when it repeats. */
   startsAt: string;
   endsAt: string;
   guestIds: string[];
+  audience: MeetingAudience;
+  /** Set only for an important meeting. */
+  audienceBusinessId: string | null;
   /** The video call link, when there is one. */
   joinUrl: string | null;
+  /** The meeting's event in Google Calendar or another calendar, when there is one. */
+  eventUrl: string | null;
+  /** The same rules as cards. Null when it happens once. */
+  recurrence: KanbanRecurrenceRule | null;
 };
 
-/** One meeting. Says nothing about where it's stored, so another source can supply it too (US-2.3). */
+/** A meeting, including all its dates. Says nothing about where it's stored, so another source can supply it (US-2.3). */
 export type Meeting = MeetingFields & {
   id: string;
   organizerId: string;
+  /** YYYY-MM-DD, US Central: dates of a repeating meeting that were skipped. */
+  skippedDates: string[];
 };
 
-/** Today's meetings, and the ones after today. */
-export type MeetingsByDay = {
-  today: Meeting[];
-  later: Meeting[];
+/** A meeting on one date. */
+export type MeetingOccurrence = {
+  meeting: Meeting;
+  /** YYYY-MM-DD, US Central. */
+  date: string;
+  startsAt: string;
+  endsAt: string;
+};
+
+export type MeetingOccurrencesByDay = {
+  today: MeetingOccurrence[];
+  /** Only the next date after today for each meeting. */
+  later: MeetingOccurrence[];
+};
+
+/** Someone who marked that they attended. Organizers see everyone's; other people see only their own. */
+export type MeetingAttendance = {
+  meetingId: string;
+  userId: string;
+  /** YYYY-MM-DD, US Central. */
+  date: string;
 };
 
 export type MeetingsLoadState =
   | { status: "loading" }
-  | { status: "ready"; meetings: Meeting[] }
+  | { status: "ready"; meetings: Meeting[]; attendance: MeetingAttendance[] }
   | { status: "error"; error: RequestErrorDescription };
 
 export type MeetingsState = {
@@ -33,10 +67,20 @@ export type MeetingsState = {
   reloadMeetings: () => void;
   addMeeting: (fields: MeetingFields) => Promise<void>;
   changeMeeting: (meetingId: string, fields: MeetingFields) => Promise<void>;
+  /** Cancels every date. */
   cancelMeeting: (meetingId: string) => Promise<void>;
+  skipMeetingDate: (meetingId: string, date: string) => Promise<void>;
 };
 
 export type MeetingTiming = "upcoming" | "now" | "ended";
+
+/** "guests", or an important meeting's audience and business, such as "team:<business id>". */
+export type MeetingAudienceValue = "guests" | `${"business" | "team"}:${string}`;
+
+export type MeetingAudienceOption = {
+  value: MeetingAudienceValue;
+  label: string;
+};
 
 /** Form inputs. The date and times are US Central: YYYY-MM-DD and HH:MM. */
 export type MeetingFormValues = {
@@ -44,39 +88,66 @@ export type MeetingFormValues = {
   date: string;
   startTime: string;
   endTime: string;
+  recurrence: KanbanRecurrenceRule | null;
+  audience: MeetingAudienceValue;
   guestIds: string[];
   joinUrl: string;
+  eventUrl: string;
 };
 
 export type MeetingFormProps = {
   initialValues: MeetingFormValues;
   /** People the organizer can invite. */
   invitablePeople: TeamMember[];
+  /** Who the meeting can be for. Only "guests" when the person can't create important meetings. */
+  audienceOptions: MeetingAudienceOption[];
   submitLabel: string;
   onSubmit: (fields: MeetingFields) => Promise<void>;
   onCancel: () => void;
 };
 
+export type MeetingRecurrenceDialogProps = {
+  meetingTitle: string;
+  /** YYYY-MM-DD: the first meeting, where the repeat starts. */
+  startDate: string;
+  rule: KanbanRecurrenceRule | null;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  onSubmit: (rule: KanbanRecurrenceRule | null) => void;
+};
+
+export type TodaysMeetingsPanelProps = {
+  /** Called after a change that can affect Daily Tasks. */
+  onChangeMeetings: () => void;
+};
+
 /** Which meeting form is open: a new meeting, or changes to one. */
 export type MeetingDialog = { kind: "add" } | { kind: "edit"; meeting: Meeting };
 
-export type MeetingListProps = {
-  meetings: Meeting[];
+/** What the organizer is about to confirm. */
+export type MeetingConfirmation = { kind: "cancel" | "skip"; occurrence: MeetingOccurrence };
+
+export type MeetingActions = {
+  onEdit: (meeting: Meeting) => void;
+  onConfirm: (confirmation: MeetingConfirmation) => void;
+};
+
+export type MeetingListProps = MeetingActions & {
+  occurrences: MeetingOccurrence[];
+  attendance: MeetingAttendance[];
   nowTimestamp: number;
   /** Shown for meetings after today. */
   isDateShown: boolean;
-  onEdit: (meeting: Meeting) => void;
-  onCancelMeeting: (meeting: Meeting) => void;
 };
 
-export type MeetingRowProps = {
-  meeting: Meeting;
+export type MeetingRowProps = MeetingActions & {
+  occurrence: MeetingOccurrence;
   timing: MeetingTiming;
   isDateShown: boolean;
   /** Everyone in the meeting, organizer first. */
-  peopleNames: string[];
-  /** Only the organizer can change or cancel it. */
+  peopleText: string;
+  /** Other people who marked that they attended. Only the organizer gets these. */
+  attendedNames: string[];
+  /** Only the organizer can change, skip or cancel it. */
   isOrganizer: boolean;
-  onEdit: (meeting: Meeting) => void;
-  onCancelMeeting: (meeting: Meeting) => void;
 };

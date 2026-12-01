@@ -167,6 +167,8 @@ export function describeDailyTask(item: DailyTaskItem, isToday: boolean): string
       return `Review ${cardTitle}`;
     case "catch-up":
       return "Catch up on updates that mention you";
+    case "meeting":
+      return item.title ? `Attend ${item.title}` : "Attend a private meeting";
   }
 }
 
@@ -182,6 +184,7 @@ export function formatTimeLeft(dueByIso: string, nowTimestamp: number): string {
   return `${Math.floor(minutesLeft / 60)} h left`;
 }
 
-export function formatDoneTime(doneAtIso: string): string {
-  return DONE_TIME_FORMATTER.format(new Date(doneAtIso));
+/** "9:30 AM CST". */
+export function formatTaskTime(isoTimestamp: string): string {
+  return DONE_TIME_FORMATTER.format(new Date(isoTimestamp));
 }

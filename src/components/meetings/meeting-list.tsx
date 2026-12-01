@@ -2,39 +2,59 @@
 
 import { useCurrentUser } from "@/components/current-user-provider";
 import MeetingRow from "@/components/meetings/meeting-row";
-import { getMeetingTiming } from "@/lib/meetings";
-import type { Meeting, MeetingListProps } from "@/types/meeting";
+import { describeMeetingAudience, getMeetingTiming } from "@/lib/meetings";
+import type { Meeting, MeetingListProps, MeetingOccurrence } from "@/types/meeting";
 
 /** A list of the current person's meetings. */
 export default function MeetingList({
-  meetings,
+  occurrences,
+  attendance,
   nowTimestamp,
   isDateShown,
   onEdit,
-  onCancelMeeting,
+  onConfirm,
 }: MeetingListProps) {
-  const { currentUser, teamMembers } = useCurrentUser();
+  const { currentUser, teamMembers, availableBusinesses } = useCurrentUser();
 
-  function getPeopleNames(meeting: Meeting): string[] {
-    return [meeting.organizerId, ...meeting.guestIds].map((personId) =>
-      personId === currentUser.id
-        ? "You"
-        : (teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone"),
-    );
+  function getPersonName(personId: string): string {
+    return personId === currentUser.id
+      ? "You"
+      : (teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone");
+  }
+
+  function getPeopleText(meeting: Meeting): string {
+    const organizerName = getPersonName(meeting.organizerId);
+    const audienceText = describeMeetingAudience(meeting, organizerName, availableBusinesses);
+    return [organizerName, ...(audienceText ? [audienceText] : []), ...meeting.guestIds.map(getPersonName)].join(", ");
+  }
+
+  function getAttendedNames(occurrence: MeetingOccurrence): string[] {
+    if (occurrence.meeting.organizerId !== currentUser.id) {
+      return [];
+    }
+    return attendance
+      .filter(
+        (attendanceRecord) =>
+          attendanceRecord.meetingId === occurrence.meeting.id &&
+          attendanceRecord.date === occurrence.date &&
+          attendanceRecord.userId !== currentUser.id,
+      )
+      .map((attendanceRecord) => getPersonName(attendanceRecord.userId));
   }
 
   return (
     <ul className="flex flex-col divide-y rounded-md border">
-      {meetings.map((meeting) => (
+      {occurrences.map((occurrence) => (
         <MeetingRow
-          key={meeting.id}
-          meeting={meeting}
-          timing={getMeetingTiming(meeting, nowTimestamp)}
+          key={occurrence.meeting.id}
+          occurrence={occurrence}
+          timing={getMeetingTiming(occurrence, nowTimestamp)}
           isDateShown={isDateShown}
-          peopleNames={getPeopleNames(meeting)}
-          isOrganizer={meeting.organizerId === currentUser.id}
+          peopleText={getPeopleText(occurrence.meeting)}
+          attendedNames={getAttendedNames(occurrence)}
+          isOrganizer={occurrence.meeting.organizerId === currentUser.id}
           onEdit={onEdit}
-          onCancelMeeting={onCancelMeeting}
+          onConfirm={onConfirm}
         />
       ))}
     </ul>

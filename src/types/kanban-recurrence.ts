@@ -57,8 +57,10 @@ export type KanbanRecurrenceFormValues = {
 export type KanbanRecurrenceFormProps = {
   /** The card's current repeat, or null if it doesn't repeat. */
   initialRecurrence: KanbanRecurrence | null;
-  /** Today, YYYY-MM-DD US Central: the start date for a new repeat. */
+  /** Today, YYYY-MM-DD US Central: the start date for a new repeat, and the earliest end date. */
   today: string;
+  /** Leaves out the time when it's set elsewhere, as for meetings. The submitted time is then the initial one. */
+  isTimeHidden?: boolean;
   onSubmit: (values: KanbanRecurrenceFormValues) => void | Promise<void>;
   onCancel?: () => void;
 };

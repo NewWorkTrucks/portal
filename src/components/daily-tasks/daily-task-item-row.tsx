@@ -1,32 +1,32 @@
 "use client";
 
-import { Circle, CircleCheck } from "lucide-react";
+import { Check, Circle, CircleCheck, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useCurrentUser } from "@/components/current-user-provider";
+import { Button } from "@/components/ui/button";
 import { DAILY_TASK_KIND_ICONS } from "@/constants/daily-tasks";
 import { getTaskBoardHref } from "@/lib/dashboard";
-import { describeDailyTask, formatDoneTime, formatTimeLeft } from "@/lib/daily-tasks";
+import { describeDailyTask, formatTaskTime, formatTimeLeft } from "@/lib/daily-tasks";
 import { cn } from "@/lib/utils";
 import type { DailyTaskItemRowProps } from "@/types/daily-tasks";
 
-/** One to-do: done or open, what to do, and a link to the card. */
-export default function DailyTaskItemRow({ item, businessName, isToday, nowTimestamp }: DailyTaskItemRowProps) {
+/** One to-do: done or open, what to do, and a link to the card or, for a meeting, a button to mark it attended. */
+export default function DailyTaskItemRow({
+  item,
+  businessName,
+  isToday,
+  nowTimestamp,
+  onSetAttended,
+  isSavingAttendance = false,
+}: DailyTaskItemRowProps) {
   const { currentBusiness, availableBusinesses, selectBusiness } = useCurrentUser();
 
   const KindIcon = DAILY_TASK_KIND_ICONS[item.kind];
-  const statusText = item.isDone
-    ? item.doneAt
-      ? `Done ${formatDoneTime(item.doneAt)}`
-      : "Done"
-    : item.kind === "daily-update" && isToday
-      ? nowTimestamp > 0
-        ? `Due by 6 PM · ${formatTimeLeft(item.dueBy, nowTimestamp)}`
-        : "Due by 6 PM"
-      : isToday
-        ? "Due today"
-        : item.kind === "daily-update"
-          ? "Missed: no update by 6 PM"
-          : "Not done";
+  const meetingStartTimestamp = item.kind === "meeting" && item.startsAt ? Date.parse(item.startsAt) : null;
+  // nowTimestamp is 0 where the time isn't tracked, such as history.
+  const hasMeetingStarted =
+    meetingStartTimestamp !== null && nowTimestamp > 0 && nowTimestamp >= meetingStartTimestamp;
+  const statusText = getStatusText();
   // US-1.2: a past daily update that never came is called out, so the record is easy to spot.
   const isMissedDailyUpdate = item.kind === "daily-update" && !item.isDone && !isToday;
   const detailText = [
@@ -36,6 +36,22 @@ export default function DailyTaskItemRow({ item, businessName, isToday, nowTimes
   ]
     .filter(Boolean)
     .join(" · ");
+
+  function getStatusText(): string {
+    if (item.isDone) {
+      return item.doneAt ? `Done ${formatTaskTime(item.doneAt)}` : "Done";
+    }
+    if (item.kind === "daily-update") {
+      if (!isToday) {
+        return "Missed: no update by 6 PM";
+      }
+      return nowTimestamp > 0 ? `Due by 6 PM · ${formatTimeLeft(item.dueBy, nowTimestamp)}` : "Due by 6 PM";
+    }
+    if (item.kind === "meeting" && item.startsAt && isToday && nowTimestamp > 0 && !hasMeetingStarted) {
+      return `Starts ${formatTaskTime(item.startsAt)}`;
+    }
+    return isToday ? "Due today" : "Not done";
+  }
 
   // The card may belong to another business; switch to it first, as notifications do.
   function handleClickCardLink() {
@@ -84,7 +100,22 @@ export default function DailyTaskItemRow({ item, businessName, isToday, nowTimes
           {rowContent}
         </Link>
       ) : (
-        <div className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-sm">{rowContent}</div>
+        <div className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-sm">
+          {rowContent}
+          {item.kind === "meeting" && onSetAttended && (item.isDone || hasMeetingStarted) && (
+            <Button
+              variant={item.isDone ? "ghost" : "outline"}
+              size="sm"
+              className="shrink-0"
+              disabled={isSavingAttendance}
+              aria-label={item.isDone ? `Undo attended for ${item.title}` : `I attended ${item.title}`}
+              onClick={() => onSetAttended(item, !item.isDone)}
+            >
+              {item.isDone ? <Undo2 aria-hidden /> : <Check aria-hidden />}
+              {item.isDone ? "Undo" : "I attended"}
+            </Button>
+          )}
+        </div>
       )}
     </li>
   );

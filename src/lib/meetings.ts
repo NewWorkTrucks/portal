@@ -1,11 +1,21 @@
 import { WORKDAY_TIME_ZONE } from "@/constants/time-zone";
 import { getCentralToday } from "@/lib/daily-tasks";
-import type { Meeting, MeetingFields, MeetingFormValues, MeetingsByDay, MeetingTiming } from "@/types/meeting";
+import { isInReportingLine } from "@/lib/kanban-permissions";
+import type { Business } from "@/types/business";
+import type {
+  Meeting,
+  MeetingAudienceOption,
+  MeetingAudienceValue,
+  MeetingFields,
+  MeetingFormValues,
+  MeetingOccurrence,
+  MeetingTiming,
+} from "@/types/meeting";
 import type { TeamMember } from "@/types/team";
 
 const GOOGLE_CALENDAR_EVENT_URL = "https://calendar.google.com/calendar/render";
-// Daylight time first: when clocks go back, a repeated time means its first occurrence.
-const CENTRAL_UTC_OFFSETS = ["-05:00", "-06:00"];
+// Standard time first: when clocks go back, a repeated time means its second occurrence, as in the database.
+const CENTRAL_UTC_OFFSETS = ["-06:00", "-05:00"];
 
 const MEETING_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
@@ -28,20 +38,20 @@ const TIME_INPUT_FORMATTER = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** "9:30 – 10:00 AM", US Central. */
-export function formatMeetingTime(meeting: Meeting): string {
-  return MEETING_TIME_FORMATTER.formatRange(new Date(meeting.startsAt), new Date(meeting.endsAt));
+export function formatMeetingTime(occurrence: MeetingOccurrence): string {
+  return MEETING_TIME_FORMATTER.formatRange(new Date(occurrence.startsAt), new Date(occurrence.endsAt));
 }
 
 /** "Thu, Dec 3", US Central. */
-export function formatMeetingDate(meeting: Meeting): string {
-  return MEETING_DATE_FORMATTER.format(new Date(meeting.startsAt));
+export function formatMeetingDate(occurrence: MeetingOccurrence): string {
+  return MEETING_DATE_FORMATTER.format(new Date(occurrence.startsAt));
 }
 
-export function getMeetingTiming(meeting: Meeting, nowTimestamp: number): MeetingTiming {
-  if (nowTimestamp >= new Date(meeting.endsAt).getTime()) {
+export function getMeetingTiming(occurrence: MeetingOccurrence, nowTimestamp: number): MeetingTiming {
+  if (nowTimestamp >= new Date(occurrence.endsAt).getTime()) {
     return "ended";
   }
-  return nowTimestamp >= new Date(meeting.startsAt).getTime() ? "now" : "upcoming";
+  return nowTimestamp >= new Date(occurrence.startsAt).getTime() ? "now" : "upcoming";
 }
 
 /**
@@ -67,17 +77,9 @@ export function getStartOfCentralToday(now: Date = new Date()): string {
   return getCentralTimestamp(getCentralToday(now), "00:00") ?? now.toISOString();
 }
 
-/** Splits meetings into today's and later ones, earliest first, leaving out those that ended before today. */
-export function splitMeetingsByDay(meetings: readonly Meeting[], now: Date): MeetingsByDay {
-  const today = getCentralToday(now);
-  const startOfToday = new Date(getStartOfCentralToday(now)).getTime();
-  const currentMeetings = meetings
-    .filter((meeting) => new Date(meeting.endsAt).getTime() > startOfToday)
-    .sort((firstMeeting, secondMeeting) => Date.parse(firstMeeting.startsAt) - Date.parse(secondMeeting.startsAt));
-  return {
-    today: currentMeetings.filter((meeting) => getCentralToday(new Date(meeting.startsAt)) <= today),
-    later: currentMeetings.filter((meeting) => getCentralToday(new Date(meeting.startsAt)) > today),
-  };
+/** The US Central time of day, "14:30". */
+export function getCentralTimeOfDay(isoTimestamp: string): string {
+  return TIME_INPUT_FORMATTER.format(new Date(isoTimestamp));
 }
 
 /**
@@ -97,21 +99,109 @@ export function getInvitablePeople(
   );
 }
 
-/** Starting values for the form. Guests who can no longer be invited are left out, so saving removes them. */
+/**
+ * Whether a person is in a meeting. Mirrors kanban_private.is_in_meeting except for feature flags;
+ * mock mode uses it, and live mode gets only the person's meetings from the database.
+ */
+export function isInMeeting(meeting: Meeting, person: TeamMember, teamMembers: TeamMember[]): boolean {
+  if (meeting.organizerId === person.id || meeting.guestIds.includes(person.id)) {
+    return true;
+  }
+  if (!meeting.audienceBusinessId || !person.businessIds.includes(meeting.audienceBusinessId)) {
+    return false;
+  }
+  const organizer = teamMembers.find((teamMember) => teamMember.id === meeting.organizerId);
+  return meeting.audience === "business" || Boolean(organizer && isInReportingLine(organizer, person, teamMembers));
+}
+
+/** Who an important meeting includes, e.g. "Everyone in NWT" or "Your team in NWT". Null when it's only guests. */
+export function describeMeetingAudience(meeting: Meeting, organizerName: string, businesses: Business[]): string | null {
+  if (meeting.audience === "guests") {
+    return null;
+  }
+  const businessName =
+    businesses.find((business) => business.id === meeting.audienceBusinessId)?.shortName ?? "the business";
+  if (meeting.audience === "business") {
+    return `Everyone in ${businessName}`;
+  }
+  return `${organizerName === "You" ? "Your" : `${organizerName}'s`} team in ${businessName}`;
+}
+
+/**
+ * Who the meeting can be for. Department heads and admins can also choose the current business or
+ * their team in it. A meeting being edited keeps its own choice, which may be another business.
+ * The database enforces who can save each one.
+ */
+export function getMeetingAudienceOptions(
+  currentUser: TeamMember,
+  currentBusiness: Business,
+  businesses: Business[],
+  isMeetingsOn: (businessId: string) => boolean,
+  meeting: Meeting | null,
+): MeetingAudienceOption[] {
+  const importantBusinessIds = new Set<string>();
+  if (currentUser.role !== "member" && isMeetingsOn(currentBusiness.id)) {
+    importantBusinessIds.add(currentBusiness.id);
+  }
+  if (meeting?.audienceBusinessId) {
+    importantBusinessIds.add(meeting.audienceBusinessId);
+  }
+  return [
+    { value: "guests", label: "Only the guests I choose" },
+    ...[...importantBusinessIds].flatMap((businessId): MeetingAudienceOption[] => {
+      const businessName = businesses.find((business) => business.id === businessId)?.shortName ?? "that business";
+      return [
+        { value: `business:${businessId}`, label: `Important: everyone in ${businessName}` },
+        { value: `team:${businessId}`, label: `Important: my team in ${businessName}` },
+      ];
+    }),
+  ];
+}
+
+export function getMeetingAudienceValue(meeting: Meeting): MeetingAudienceValue {
+  return meeting.audience === "guests" ? "guests" : `${meeting.audience}:${meeting.audienceBusinessId}`;
+}
+
+export function parseMeetingAudienceValue(
+  audienceValue: MeetingAudienceValue,
+): Pick<MeetingFields, "audience" | "audienceBusinessId"> {
+  const [audience, audienceBusinessId] = audienceValue.split(":");
+  return audience === "business" || audience === "team"
+    ? { audience, audienceBusinessId }
+    : { audience: "guests", audienceBusinessId: null };
+}
+
+/**
+ * Starting values for the form. For a repeating meeting, pass it as it continues from today
+ * (getMeetingFrom). Guests who can no longer be invited are left out, so saving removes them.
+ */
 export function getMeetingFormValues(
   meeting: Meeting | null,
   invitablePeople: readonly TeamMember[],
 ): MeetingFormValues {
   if (!meeting) {
-    return { title: "", date: getCentralToday(), startTime: "", endTime: "", guestIds: [], joinUrl: "" };
+    return {
+      title: "",
+      date: getCentralToday(),
+      startTime: "",
+      endTime: "",
+      recurrence: null,
+      audience: "guests",
+      guestIds: [],
+      joinUrl: "",
+      eventUrl: "",
+    };
   }
   return {
     title: meeting.title,
     date: getCentralToday(new Date(meeting.startsAt)),
-    startTime: TIME_INPUT_FORMATTER.format(new Date(meeting.startsAt)),
-    endTime: TIME_INPUT_FORMATTER.format(new Date(meeting.endsAt)),
+    startTime: getCentralTimeOfDay(meeting.startsAt),
+    endTime: getCentralTimeOfDay(meeting.endsAt),
+    recurrence: meeting.recurrence,
+    audience: getMeetingAudienceValue(meeting),
     guestIds: meeting.guestIds.filter((guestId) => invitablePeople.some((person) => person.id === guestId)),
     joinUrl: meeting.joinUrl ?? "",
+    eventUrl: meeting.eventUrl ?? "",
   };
 }
 
@@ -123,7 +213,7 @@ export function isHttpsUrl(url: string): boolean {
  * A link that opens Google Calendar with the meeting filled in, for the person to save. The portal
  * gets no access to their calendar. Guests are left out, so no one's email address is put in the link.
  */
-export function getAddToGoogleCalendarUrl(meeting: MeetingFields): string {
+export function getAddToGoogleCalendarUrl(meeting: MeetingFields, calendarRule: string | null): string {
   const googleCalendarUrl = new URL(GOOGLE_CALENDAR_EVENT_URL);
   googleCalendarUrl.search = new URLSearchParams({
     action: "TEMPLATE",
@@ -131,6 +221,7 @@ export function getAddToGoogleCalendarUrl(meeting: MeetingFields): string {
     dates: `${toGoogleCalendarTime(meeting.startsAt)}/${toGoogleCalendarTime(meeting.endsAt)}`,
     ctz: WORKDAY_TIME_ZONE,
     ...(meeting.joinUrl && { location: meeting.joinUrl }),
+    ...(calendarRule && { recur: calendarRule }),
   }).toString();
   return googleCalendarUrl.toString();
 }

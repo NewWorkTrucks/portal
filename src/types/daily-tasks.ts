@@ -1,11 +1,11 @@
 import type { RequestErrorDescription } from "@/types/request-error";
 
-export type DailyTaskKind = "daily-update" | "start-work" | "follow-up" | "revisit" | "review" | "catch-up";
+export type DailyTaskKind = "daily-update" | "start-work" | "follow-up" | "revisit" | "review" | "catch-up" | "meeting";
 
 /** One to-do on a person's Daily Tasks, as kanban_get_my_daily_tasks returns it. */
 export type DailyTaskItem = {
   kind: DailyTaskKind;
-  /** Null for catch-up, which spans every business. */
+  /** Null for catch-up, which spans every business, and for meetings that aren't for one business. */
   businessId: string | null;
   taskId: string | null;
   title: string | null;
@@ -16,6 +16,17 @@ export type DailyTaskItem = {
   /** Catch-up only: notifications to see, and how many are seen. */
   totalCount: number | null;
   doneCount: number | null;
+  /**
+   * Meetings only. These and the title are null when the viewer isn't in the meeting, or it was
+   * canceled and this is someone else's history.
+   */
+  meetingId?: string | null;
+  startsAt?: string | null;
+};
+
+export type DailyTasksPanelProps = {
+  /** Goes up when meetings change on the same page, to load the to-dos again. */
+  meetingChangeCount: number;
 };
 
 export type DailyTaskStreaks = {
@@ -75,6 +86,9 @@ export type DailyTaskItemRowProps = {
   /** Today's list shows time left; past days show only when each was done. */
   isToday: boolean;
   nowTimestamp: number;
+  /** Marks or unmarks a meeting as attended. Left out where it can't be changed, such as history. */
+  onSetAttended?: (item: DailyTaskItem, isAttended: boolean) => void;
+  isSavingAttendance?: boolean;
 };
 
 export type DailyTaskCalendarProps = {

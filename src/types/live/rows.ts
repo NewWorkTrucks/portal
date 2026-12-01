@@ -1,6 +1,7 @@
 import type { GoogleChatUpdateKind } from "@/types/google-chat-updates";
 import type { KanbanTaskPriority, KanbanTurnaroundUnit } from "@/types/kanban";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
+import type { MeetingAudience } from "@/types/meeting";
 import type { PortalFeature } from "@/types/portal-features";
 import type { ProposalEventAction, ProposalEventDetails, ProposalStatus } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
@@ -42,7 +43,18 @@ export type MeetingRow = {
   starts_at: string;
   ends_at: string;
   guest_ids: string[];
+  audience: MeetingAudience;
+  audience_business_id: string | null;
   join_url: string | null;
+  event_url: string | null;
+  recurrence: KanbanRecurrenceRule | null;
+  skipped_dates: string[];
+};
+
+export type MeetingAttendanceRow = {
+  meeting_id: string;
+  user_id: string;
+  meeting_date: string;
 };
 
 export type KanbanTaskRow = {

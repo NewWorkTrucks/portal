@@ -56,9 +56,10 @@ export default function DailyTaskDayList({ workday, today, day, isSavingDayOff, 
 
       {items.length > 0 && !isDayOff && (
         <ul className="flex flex-col divide-y rounded-md border">
-          {items.map((item) => (
+          {items.map((item, itemIndex) => (
             <DailyTaskItemRow
-              key={`${item.kind}-${item.taskId ?? "all"}`}
+              // Private meetings have no id, and saved lists never change order.
+              key={`${item.kind}-${item.taskId ?? item.meetingId ?? itemIndex}`}
               item={item}
               businessName={
                 hasSeveralBusinesses && item.businessId

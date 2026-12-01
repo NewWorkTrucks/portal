@@ -54,10 +54,16 @@ const ENDS_OPTIONS: { value: KanbanRecurrenceEndsKind; label: string }[] = [
 ];
 
 /**
- * Sets how a card repeats (US-1.3 to 1.5), like Google Calendar: quick choices or a custom rule,
- * an end, and the time it comes back (US Central). Not tied to a dialog, so it can be reused.
+ * Sets how a card or meeting repeats (US-1.3 to 1.5), like Google Calendar: quick choices or a custom
+ * rule, an end, and the time a card comes back (US Central). Not tied to a dialog, so it can be reused.
  */
-export default function KanbanRecurrenceForm({ initialRecurrence, today, onSubmit, onCancel }: KanbanRecurrenceFormProps) {
+export default function KanbanRecurrenceForm({
+  initialRecurrence,
+  today,
+  isTimeHidden = false,
+  onSubmit,
+  onCancel,
+}: KanbanRecurrenceFormProps) {
   const initialRule = initialRecurrence?.rule;
   // Changing an existing repeat keeps its start date, so intervals keep their rhythm (US-1.5).
   const startDate = initialRule?.startDate ?? today;
@@ -110,7 +116,7 @@ export default function KanbanRecurrenceForm({ initialRecurrence, today, onSubmi
   /** The rule the form describes right now, or a plain-language reason it isn't complete. */
   function buildRule(): KanbanRecurrenceRule | string {
     if (!isCustom) {
-      return buildPresetRule(presetId, startDate) ?? "Pick how often the card repeats.";
+      return buildPresetRule(presetId, startDate) ?? "Pick how often it repeats.";
     }
     if (!Number.isInteger(interval) || interval < 1 || interval > MAX_INTERVAL) {
       return `Repeat every 1 to ${MAX_INTERVAL} ${FREQUENCY_OPTIONS.find((option) => option.value === frequency)?.plural}.`;
@@ -360,7 +366,7 @@ export default function KanbanRecurrenceForm({ initialRecurrence, today, onSubmi
         </fieldset>
       )}
 
-      {presetId !== "none" && (
+      {presetId !== "none" && !isTimeHidden && (
         <Field>
           <FieldLabel htmlFor="kanban-recurrence-time">
             <Clock aria-hidden className="size-3.5" />
@@ -384,7 +390,7 @@ export default function KanbanRecurrenceForm({ initialRecurrence, today, onSubmi
 
       {previewRule && typeof previewRule !== "string" && (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">
-          Repeats {describeRecurrence(previewRule, time || DEFAULT_TIME)}.
+          Repeats {describeRecurrence(previewRule, isTimeHidden ? undefined : time || DEFAULT_TIME)}.
         </p>
       )}
       <FieldError>{formError}</FieldError>

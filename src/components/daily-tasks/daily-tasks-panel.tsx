@@ -4,22 +4,25 @@ import { CalendarDays, CircleCheck, Coffee, Flame, Moon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { getMyDailyTasks } from "@/api/daily-tasks";
+import { setMeetingAttended } from "@/api/meetings";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DailyTaskItemRow from "@/components/daily-tasks/daily-task-item-row";
 import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
 import { useDataMode } from "@/components/data-mode-provider";
 import { buttonVariants } from "@/components/ui/button";
-import { buildMockDailyTasks } from "@/data/mock-daily-tasks";
+import { buildMockDailyTasks, setMockMeetingAttended } from "@/data/mock-daily-tasks";
 import { describeRequestError } from "@/lib/request-error";
-import type { DailyTasksLoadState } from "@/types/daily-tasks";
+import { showRequestErrorToast } from "@/lib/toast";
+import type { DailyTaskItem, DailyTasksLoadState, DailyTasksPanelProps } from "@/types/daily-tasks";
 
 const CLOCK_TICK_MS = 60_000;
 
 /**
- * The signed-in person's Daily Tasks for today, built from their own cards. Each to-do completes
- * itself when the work happens on the board. The streak is private to this person.
+ * The signed-in person's Daily Tasks for today, built from their own cards and meetings. Card to-dos
+ * complete themselves when the work happens on the board; people mark the meetings they attended.
+ * Their department head and admins can see the streak too.
  */
-export default function DailyTasksPanel() {
+export default function DailyTasksPanel({ meetingChangeCount }: DailyTasksPanelProps) {
   const { availableBusinesses } = useCurrentUser();
   const { dataMode } = useDataMode();
 
@@ -28,6 +31,7 @@ export default function DailyTasksPanel() {
   const [nowTimestamp, setNowTimestamp] = useState(0);
   // Bumped to load again: on Retry, and when the person comes back to the tab.
   const [reloadCount, setReloadCount] = useState(0);
+  const [isSavingAttendance, setIsSavingAttendance] = useState(false);
 
   const businessNameById = useMemo(
     () => new Map(availableBusinesses.map((business) => [business.id, business.shortName])),
@@ -37,6 +41,26 @@ export default function DailyTasksPanel() {
 
   function handleClickRetry() {
     setReloadCount((currentCount) => currentCount + 1);
+  }
+
+  async function handleSetAttended(item: DailyTaskItem, isAttended: boolean) {
+    if (!item.meetingId || loadState.status !== "ready") {
+      return;
+    }
+    const { workday } = loadState.dailyTasks;
+    setIsSavingAttendance(true);
+    try {
+      if (dataMode === "mock") {
+        setMockMeetingAttended(item.meetingId, isAttended);
+      } else {
+        await setMeetingAttended(item.meetingId, workday, isAttended);
+      }
+      setReloadCount((currentCount) => currentCount + 1);
+    } catch (saveError) {
+      showRequestErrorToast(saveError, isAttended ? "mark this meeting as attended" : "undo this");
+    } finally {
+      setIsSavingAttendance(false);
+    }
   }
 
   useEffect(() => {
@@ -57,7 +81,7 @@ export default function DailyTasksPanel() {
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, reloadCount]);
+  }, [dataMode, reloadCount, meetingChangeCount]);
 
   useEffect(() => {
     // Coming back to the tab after posting an update shows it as done.
@@ -98,8 +122,8 @@ export default function DailyTasksPanel() {
           </h2>
           <p className="text-sm text-muted-foreground">
             {dailyTasks.isWorkday && !dailyTasks.isDayOff && dailyTasks.totalCount > 0
-              ? `${dailyTasks.doneCount} of ${dailyTasks.totalCount} done today. Each one ticks itself off when the work happens on the board.`
-              : "Your to-dos for today, built from your cards."}
+              ? `${dailyTasks.doneCount} of ${dailyTasks.totalCount} done today. Cards tick themselves off when the work happens on the board. Mark the meetings you attend.`
+              : "Your to-dos for today, built from your cards and meetings."}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -154,11 +178,13 @@ export default function DailyTasksPanel() {
           <ul className="flex flex-col divide-y rounded-md border">
             {dailyTasks.items.map((item) => (
               <DailyTaskItemRow
-                key={`${item.kind}-${item.taskId ?? "all"}`}
+                key={`${item.kind}-${item.taskId ?? item.meetingId ?? "all"}`}
                 item={item}
                 businessName={hasSeveralBusinesses && item.businessId ? (businessNameById.get(item.businessId) ?? null) : null}
                 isToday
                 nowTimestamp={nowTimestamp}
+                onSetAttended={handleSetAttended}
+                isSavingAttendance={isSavingAttendance}
               />
             ))}
           </ul>

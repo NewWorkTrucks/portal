@@ -56,8 +56,8 @@ function describeWeekdays(weekdays: KanbanIsoWeekday[]): string {
     .join(", ");
 }
 
-/** The repeat in plain words, e.g. "every weekday at 9:00 AM" or "every 2 weeks on Mon, Wed, until Dec 31, 2026". */
-export function describeRecurrence(rule: KanbanRecurrenceRule, time: string): string {
+/** The repeat in plain words, e.g. "every weekday at 9:00 AM" or "every 2 weeks on Mon, Wed, until Dec 31, 2026". Leave out the time when it's shown elsewhere. */
+export function describeRecurrence(rule: KanbanRecurrenceRule, time?: string): string {
   const { frequency, interval } = rule;
   const unitByFrequency = { daily: "day", weekly: "week", monthly: "month", yearly: "year" } as const;
   const every = interval === 1 ? `every ${unitByFrequency[frequency]}` : `every ${interval} ${unitByFrequency[frequency]}s`;
@@ -84,7 +84,7 @@ export function describeRecurrence(rule: KanbanRecurrenceRule, time: string): st
     : rule.endsAfterCount
       ? `, ${rule.endsAfterCount} ${rule.endsAfterCount === 1 ? "time" : "times"}`
       : "";
-  return `${pattern} at ${formatRecurrenceTime(time)}${ending}`;
+  return `${pattern}${time ? ` at ${formatRecurrenceTime(time)}` : ""}${ending}`;
 }
 
 /** Whether two repeats are the same rule and time, so an unchanged repeat isn't saved again. */

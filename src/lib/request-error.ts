@@ -4,8 +4,8 @@ import type { RequestErrorDescription } from "@/types/request-error";
 // A function or table the database doesn't have yet.
 const MISSING_DATABASE_OBJECT_CODES = new Set(["PGRST202", "42883", "PGRST205", "42P01"]);
 const SESSION_EXPIRED_CODES = new Set(["PGRST301", "PGRST302", "PGRST303"]);
-// A single row was expected, but none came back.
-const ROW_NOT_FOUND_CODE = "PGRST116";
+// A single row was expected but none came back, or a function couldn't find what it was asked for.
+const NOT_FOUND_CODES = new Set(["PGRST116", "P0002"]);
 // The portal's own code, from functions that check a feature flag.
 const FEATURE_OFF_CODE = "FFL01";
 const PERMISSION_DENIED_CODE = "42501";
@@ -68,7 +68,7 @@ export function describeRequestError(requestError: unknown, failedAction: string
       technicalDetails,
     };
   }
-  if (errorCode === ROW_NOT_FOUND_CODE) {
+  if (NOT_FOUND_CODES.has(errorCode)) {
     return {
       title: "That's no longer there",
       description: "It may have been removed, or you may no longer have access. Reload the page to see what's current.",

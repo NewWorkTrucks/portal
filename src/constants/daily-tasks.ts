@@ -1,4 +1,4 @@
-import { AtSign, CalendarClock, ClipboardCheck, Eye, Play, RotateCcw, type LucideIcon } from "lucide-react";
+import { AtSign, CalendarClock, ClipboardCheck, Eye, Play, RotateCcw, type LucideIcon, Users } from "lucide-react";
 import type { DailyTaskKind } from "@/types/daily-tasks";
 
 export const DAILY_TASK_KIND_ICONS: Record<DailyTaskKind, LucideIcon> = {
@@ -8,6 +8,7 @@ export const DAILY_TASK_KIND_ICONS: Record<DailyTaskKind, LucideIcon> = {
   revisit: RotateCcw,
   review: Eye,
   "catch-up": AtSign,
+  meeting: Users,
 };
 
 /** Days off can be marked this far back and ahead, matching kanban_set_day_off. */
