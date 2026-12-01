@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/components/current-user-provider";
 import ExpandableContent from "@/components/expandable-content";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import RichNoteText from "@/components/rich-note-text";
+import PersonName from "@/components/people/person-name";
 import UserAvatar from "@/components/user-avatar";
 import { AUDIT_LOG_ACTION_DISPLAY } from "@/constants/audit-log-actions";
 import { getTodayIsoDate, getWorkdayIsoDate } from "@/lib/kanban";
@@ -49,7 +50,7 @@ export default function KanbanSubtaskToday({ subtasks, onOpenTask }: KanbanSubta
             <li key={auditLogEntry.id} className="flex flex-col gap-1 rounded-md border px-3 py-2">
               <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                 <UserAvatar name={auditLogEntry.actorName} className="size-4 shrink-0" />
-                <span className="font-medium">{auditLogEntry.actorName}</span>
+                <PersonName name={auditLogEntry.actorName} className="font-medium" />
                 <span className="text-muted-foreground">
                   {AUDIT_LOG_ACTION_DISPLAY[auditLogEntry.action].label.toLowerCase()} on
                 </span>

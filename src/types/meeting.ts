@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
 import type { RequestErrorDescription } from "@/types/request-error";
 import type { TeamMember } from "@/types/team";
@@ -160,7 +161,7 @@ export type MeetingRowProps = MeetingActions & AttendanceActions & {
   timing: MeetingTiming;
   isDateShown: boolean;
   /** Who organized the meeting, then everyone else in it. */
-  peopleText: string;
+  people: ReactNode;
   /** Who marked that they attended, as far as this person can see: themselves, or everyone if they organize it. */
   attendedNames: string[];
   isAttended: boolean;

@@ -1,5 +1,6 @@
 import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, Undo2 } from "lucide-react";
 import Link from "next/link";
+import PersonName from "@/components/people/person-name";
 import ProposalHistory from "@/components/proposals/proposal-history";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
       <section aria-label="Approval chain" className="flex flex-wrap items-center gap-2 text-sm">
         <span className="flex items-center gap-1.5 rounded-md border px-2 py-1">
           <UserAvatar name={getPersonName(proposal.proposedById)} className="size-5" />
-          {getPersonName(proposal.proposedById)}
+          <PersonName name={getPersonName(proposal.proposedById)} personId={proposal.proposedById} />
         </span>
         {proposal.approverIds.map((approverId, approverIndex) => {
           const approverState = getApproverState(approverIndex);
@@ -70,7 +71,7 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
                 ) : (
                   <Clock aria-hidden className="size-4" />
                 )}
-                {getPersonName(approverId)}
+                <PersonName name={getPersonName(approverId)} personId={approverId} />
                 <span className="sr-only">
                   {approverState === "approved" ? "approved" : approverState === "current" ? "to approve now" : "approves later"}
                 </span>

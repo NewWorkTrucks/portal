@@ -1,6 +1,9 @@
 import { CalendarClock, CalendarDays, CalendarRange, CalendarX2, type LucideIcon } from "lucide-react";
 import type { KanbanDueDateFilter, KanbanTaskFilters } from "@/types/kanban-filters";
 
+/** The URL parameter that filters the board to one person's cards, by id. */
+export const KANBAN_OWNER_PARAM = "owner";
+
 export const EMPTY_KANBAN_TASK_FILTERS: KanbanTaskFilters = {
   searchText: "",
   ownerNames: [],
