@@ -139,6 +139,8 @@ export type DashboardLoadState =
 export type DashboardPanelProps = {
   title: string;
   description?: string;
+  /** The section's main action, beside its title. Every section keeps its action here, not at the bottom. */
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 };

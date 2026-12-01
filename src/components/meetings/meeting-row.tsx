@@ -7,9 +7,10 @@ import {
   PencilLine,
   Repeat2,
   Star,
-  UserCheck,
+  Users,
   Video,
 } from "lucide-react";
+import HintTooltip from "@/components/hint-tooltip";
 import AttendanceButton from "@/components/meetings/attendance-button";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -31,12 +32,13 @@ export default function MeetingRow({
   timing,
   isDateShown,
   people,
-  attendedNames,
+  peopleCount,
   isAttended,
   canSetAttended,
   isOrganizer,
   onEdit,
   onConfirm,
+  onShowPeople,
   isSavingAttendance,
   onSetAttended,
 }: MeetingRowProps) {
@@ -58,18 +60,26 @@ export default function MeetingRow({
         {formatMeetingTime(occurrence)}
       </time>
       <div className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
-        <span className={cn("font-medium break-words", isEnded && "text-muted-foreground")}>{meeting.title}</span>
+        <div className="flex flex-wrap items-center gap-x-1.5">
+          <span className={cn("font-medium break-words", isEnded && "text-muted-foreground")}>{meeting.title}</span>
+          <HintTooltip label="Who's in this meeting">
+            <Button
+              variant="ghost"
+              size="xs"
+              className="text-muted-foreground"
+              aria-label={`Who's in ${meeting.title}: ${peopleCount} ${peopleCount === 1 ? "person" : "people"}`}
+              onClick={() => onShowPeople(occurrence)}
+            >
+              <Users aria-hidden />
+              {peopleCount}
+            </Button>
+          </HintTooltip>
+        </div>
         <span className="text-xs break-words text-muted-foreground">{people}</span>
         {meeting.recurrence && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Repeat2 aria-hidden className="size-3 shrink-0" />
             Repeats {describeRecurrence(meeting.recurrence)}
-          </span>
-        )}
-        {attendedNames.length > 0 && (
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <UserCheck aria-hidden className="size-3 shrink-0" />
-            Attended: {attendedNames.join(", ")}
           </span>
         )}
       </div>

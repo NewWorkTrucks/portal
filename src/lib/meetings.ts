@@ -114,6 +114,18 @@ export function isInMeeting(meeting: Meeting, person: TeamMember, teamMembers: T
   return meeting.audience === "business" || Boolean(organizer && isInReportingLine(organizer, person, teamMembers));
 }
 
+/** Everyone in a meeting: the organizer first, then the rest alphabetically. */
+export function getMeetingPeople(meeting: Meeting, teamMembers: TeamMember[]): TeamMember[] {
+  return teamMembers
+    .filter((teamMember) => isInMeeting(meeting, teamMember, teamMembers))
+    .sort((firstPerson, secondPerson) => {
+      if (firstPerson.id === meeting.organizerId || secondPerson.id === meeting.organizerId) {
+        return firstPerson.id === meeting.organizerId ? -1 : 1;
+      }
+      return firstPerson.name.localeCompare(secondPerson.name);
+    });
+}
+
 /** Who an important meeting includes, e.g. "Everyone in NWT" or "Your team in NWT". Null when it's only guests. */
 export function describeMeetingAudience(meeting: Meeting, organizerName: string, businesses: Business[]): string | null {
   if (meeting.audience === "guests") {

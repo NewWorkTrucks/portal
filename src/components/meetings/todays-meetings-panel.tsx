@@ -23,9 +23,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useMeetings } from "@/hooks/use-meetings";
 import { getCentralToday } from "@/lib/daily-tasks";
 import { getMeetingFrom, getOccurrencesByDay } from "@/lib/meeting-schedule";
+import MeetingPeopleDialog from "@/components/meetings/meeting-people-dialog";
 import {
   formatMeetingDate,
   getInvitablePeople,
+  getMeetingPeople,
   getMeetingAudienceOptions,
   getMeetingFormValues,
 } from "@/lib/meetings";
@@ -35,6 +37,7 @@ import type {
   MeetingConfirmation,
   MeetingDialog,
   MeetingFields,
+  MeetingOccurrence,
   TodaysMeetingsPanelProps,
 } from "@/types/meeting";
 
@@ -59,11 +62,19 @@ export default function TodaysMeetingsPanel({
   const [nowTimestamp, setNowTimestamp] = useState(0);
   const [openDialog, setOpenDialog] = useState<MeetingDialog | null>(null);
   const [confirmation, setConfirmation] = useState<MeetingConfirmation | null>(null);
+  // Kept after the dialog closes, so its content stays during the exit animation.
+  const [peopleOccurrence, setPeopleOccurrence] = useState<MeetingOccurrence | null>(null);
+  const [isPeopleDialogOpen, setIsPeopleDialogOpen] = useState(false);
 
   const invitablePeople = useMemo(
     () => getInvitablePeople(teamMembers, currentUser, (businessId) => isFeatureOn("meetings", businessId)),
     [teamMembers, currentUser, isFeatureOn],
   );
+
+  function handleShowPeople(occurrence: MeetingOccurrence) {
+    setPeopleOccurrence(occurrence);
+    setIsPeopleDialogOpen(true);
+  }
 
   function closeDialog() {
     setOpenDialog(null);
@@ -151,7 +162,16 @@ export default function TodaysMeetingsPanel({
   const isCancelingSeries = confirmation?.kind === "cancel" && Boolean(confirmation.occurrence.meeting.recurrence);
 
   return (
-    <DashboardPanel title="Today's meetings" description="Only meetings you're in. They're also to-dos in Daily Tasks on weekdays.">
+    <DashboardPanel
+      title="Today's meetings"
+      description="Only meetings you're in. They're also to-dos in Daily Tasks on weekdays."
+      action={
+        <Button variant="outline" size="sm" onClick={() => setOpenDialog({ kind: "add" })}>
+          <Plus aria-hidden />
+          Add meeting
+        </Button>
+      }
+    >
       {occurrencesByDay.today.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarX2 aria-hidden className="size-4 shrink-0" />
@@ -165,6 +185,7 @@ export default function TodaysMeetingsPanel({
           isDateShown={false}
           onEdit={handleEditMeeting}
           onConfirm={setConfirmation}
+          onShowPeople={handleShowPeople}
           isSavingAttendance={isSavingAttendance}
           onSetAttended={onSetAttended}
         />
@@ -182,16 +203,13 @@ export default function TodaysMeetingsPanel({
             isDateShown
             onEdit={handleEditMeeting}
             onConfirm={setConfirmation}
+            onShowPeople={handleShowPeople}
             isSavingAttendance={isSavingAttendance}
             onSetAttended={onSetAttended}
           />
         </details>
       )}
 
-      <Button variant="outline" className="w-fit" onClick={() => setOpenDialog({ kind: "add" })}>
-        <Plus aria-hidden />
-        Add meeting
-      </Button>
 
       <Dialog open={openDialog !== null} onOpenChange={(isOpen) => !isOpen && closeDialog()}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
@@ -228,6 +246,15 @@ export default function TodaysMeetingsPanel({
           )}
         </DialogContent>
       </Dialog>
+
+      <MeetingPeopleDialog
+        occurrence={peopleOccurrence}
+        people={peopleOccurrence ? getMeetingPeople(peopleOccurrence.meeting, teamMembers) : []}
+        attendance={attendance}
+        nowTimestamp={nowTimestamp}
+        isOpen={isPeopleDialogOpen}
+        onOpenChange={setIsPeopleDialogOpen}
+      />
 
       <AlertDialog open={confirmation !== null} onOpenChange={(isOpen) => !isOpen && setConfirmation(null)}>
         <AlertDialogContent>

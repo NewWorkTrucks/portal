@@ -5,7 +5,7 @@ import { useCurrentUser } from "@/components/current-user-provider";
 import MeetingRow from "@/components/meetings/meeting-row";
 import PersonName from "@/components/people/person-name";
 import { getCentralToday } from "@/lib/daily-tasks";
-import { describeMeetingAudience, getMeetingTiming } from "@/lib/meetings";
+import { describeMeetingAudience, getMeetingPeople, getMeetingTiming } from "@/lib/meetings";
 import type { Meeting, MeetingListProps, MeetingOccurrence } from "@/types/meeting";
 
 /** A list of the current person's meetings. */
@@ -16,6 +16,7 @@ export default function MeetingList({
   isDateShown,
   onEdit,
   onConfirm,
+  onShowPeople,
   isSavingAttendance,
   onSetAttended,
 }: MeetingListProps) {
@@ -64,22 +65,6 @@ export default function MeetingList({
     );
   }
 
-  /** "You" first. Only the organizer sees other people, as in the database. */
-  function getAttendedNames(occurrence: MeetingOccurrence): string[] {
-    const otherNames =
-      occurrence.meeting.organizerId === currentUser.id
-        ? attendance
-            .filter(
-              (attendanceRecord) =>
-                attendanceRecord.meetingId === occurrence.meeting.id &&
-                attendanceRecord.date === occurrence.date &&
-                attendanceRecord.userId !== currentUser.id,
-            )
-            .map((attendanceRecord) => getPersonName(attendanceRecord.userId))
-        : [];
-    return [...(hasAttended(occurrence, currentUser.id) ? ["You"] : []), ...otherNames];
-  }
-
   /** Once it has started, on its own day. The database enforces the same rule. */
   function canSetAttended(occurrence: MeetingOccurrence): boolean {
     return (
@@ -97,12 +82,13 @@ export default function MeetingList({
           timing={getMeetingTiming(occurrence, nowTimestamp)}
           isDateShown={isDateShown}
           people={renderPeople(occurrence.meeting)}
-          attendedNames={getAttendedNames(occurrence)}
+          peopleCount={getMeetingPeople(occurrence.meeting, teamMembers).length}
           isAttended={hasAttended(occurrence, currentUser.id)}
           canSetAttended={canSetAttended(occurrence)}
           isOrganizer={occurrence.meeting.organizerId === currentUser.id}
           onEdit={onEdit}
           onConfirm={onConfirm}
+          onShowPeople={onShowPeople}
           isSavingAttendance={isSavingAttendance}
           onSetAttended={onSetAttended}
         />

@@ -1,13 +1,16 @@
 import { cn } from "@/lib/utils";
 import type { DashboardPanelProps, DashboardStatTileProps } from "@/types/dashboard";
 
-/** One dashboard widget: a titled card. */
-export default function DashboardPanel({ title, description, className, children }: DashboardPanelProps) {
+/** One dashboard widget: a titled card, with its main action beside the title. */
+export default function DashboardPanel({ title, description, action, className, children }: DashboardPanelProps) {
   return (
     <section className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-5", className)}>
-      <header>
-        <h2 className="font-heading text-base font-semibold">{title}</h2>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="font-heading text-base font-semibold">{title}</h2>
+          {description && <p className="text-sm text-muted-foreground">{description}</p>}
+        </div>
+        {action}
       </header>
       {children}
     </section>

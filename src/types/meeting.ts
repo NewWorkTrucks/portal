@@ -144,6 +144,8 @@ export type MeetingDialog = { kind: "add" } | { kind: "edit"; meeting: Meeting }
 export type MeetingConfirmation = { kind: "cancel" | "skip"; occurrence: MeetingOccurrence };
 
 export type MeetingActions = {
+  /** Opens the list of people in the meeting. */
+  onShowPeople: (occurrence: MeetingOccurrence) => void;
   onEdit: (meeting: Meeting) => void;
   onConfirm: (confirmation: MeetingConfirmation) => void;
 };
@@ -156,14 +158,30 @@ export type MeetingListProps = MeetingActions & AttendanceActions & {
   isDateShown: boolean;
 };
 
+export type AttendedAvatarProps = {
+  name: string;
+  isAttended: boolean;
+};
+
+export type MeetingPeopleDialogProps = {
+  /** Kept after the dialog closes, so its content stays during the exit animation. */
+  occurrence: MeetingOccurrence | null;
+  /** The organizer first, then everyone else in the meeting. */
+  people: TeamMember[];
+  attendance: MeetingAttendance[];
+  nowTimestamp: number;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+};
+
 export type MeetingRowProps = MeetingActions & AttendanceActions & {
   occurrence: MeetingOccurrence;
   timing: MeetingTiming;
   isDateShown: boolean;
   /** Who organized the meeting, then everyone else in it. */
   people: ReactNode;
-  /** Who marked that they attended, as far as this person can see: themselves, or everyone if they organize it. */
-  attendedNames: string[];
+  /** How many people are in the meeting, shown beside its title. */
+  peopleCount: number;
   isAttended: boolean;
   /** Today's meetings that have started. */
   canSetAttended: boolean;
