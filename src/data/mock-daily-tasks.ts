@@ -8,7 +8,7 @@ const MOCK_STREAK_LOOKBACK_DAYS = 62;
 // Days off marked in mock mode, kept in this browser tab only.
 const mockDaysOff = new Set<string>();
 
-function centralTimeOn(workday: string, hour: number, minute = 0): string {
+export function centralTimeOn(workday: string, hour: number, minute = 0): string {
   const [year, month, day] = workday.split("-").map(Number);
   // Central is UTC-6 in winter; close enough for sample data. Date.UTC rolls 29:00 into the next day.
   return new Date(Date.UTC(year, month - 1, day, hour + 6, minute)).toISOString();

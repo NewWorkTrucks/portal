@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import DailyTasksPanel from "@/components/daily-tasks/daily-tasks-panel";
 import LeadershipDashboard from "@/components/dashboard/leadership-dashboard";
+import TodaysMeetingsPanel from "@/components/meetings/todays-meetings-panel";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -16,6 +17,7 @@ export default function DashboardPage() {
         </p>
       </header>
 
+      <TodaysMeetingsPanel />
       <DailyTasksPanel />
       <LeadershipDashboard />
     </main>
