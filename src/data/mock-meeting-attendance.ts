@@ -23,11 +23,12 @@ export function getMockAttendedAt(meetingId: string, userId: string, date: strin
   );
 }
 
-export function setMockMeetingAttended(meetingId: string, userId: string, date: string, isAttended: boolean) {
-  const otherRecords = mockAttendanceRecords.filter(
-    (record) => record.meetingId !== meetingId || record.userId !== userId || record.date !== date,
-  );
-  mockAttendanceRecords = isAttended
-    ? [...otherRecords, { meetingId, userId, date, attendedAt: new Date().toISOString() }]
-    : otherRecords;
+/** Keeps the first record, like the database, so marking it again changes nothing. */
+export function markMockMeetingAttended(meetingId: string, userId: string, date: string) {
+  if (getMockAttendedAt(meetingId, userId, date) === null) {
+    mockAttendanceRecords = [
+      ...mockAttendanceRecords,
+      { meetingId, userId, date, attendedAt: new Date().toISOString() },
+    ];
+  }
 }

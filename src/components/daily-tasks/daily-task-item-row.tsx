@@ -16,7 +16,7 @@ export default function DailyTaskItemRow({
   businessName,
   isToday,
   nowTimestamp,
-  onSetAttended,
+  onMarkAttended,
   isSavingAttendance = false,
 }: DailyTaskItemRowProps) {
   const { currentBusiness, availableBusinesses, selectBusiness } = useCurrentUser();
@@ -103,12 +103,12 @@ export default function DailyTaskItemRow({
       ) : (
         <div className="flex min-h-11 items-start gap-2.5 px-3 py-2 text-sm">
           {rowContent}
-          {item.kind === "meeting" && meetingId && onSetAttended && (item.isDone || hasMeetingStarted) && (
+          {item.kind === "meeting" && meetingId && onMarkAttended && (item.isDone || hasMeetingStarted) && (
             <AttendanceButton
               meetingTitle={item.title ?? "this meeting"}
               isAttended={item.isDone}
               isSaving={isSavingAttendance}
-              onChange={(isAttended) => onSetAttended(meetingId, isAttended)}
+              onConfirm={() => onMarkAttended(meetingId)}
             />
           )}
         </div>

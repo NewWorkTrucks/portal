@@ -18,7 +18,7 @@ export default function MeetingList({
   onConfirm,
   onShowPeople,
   isSavingAttendance,
-  onSetAttended,
+  onMarkAttended,
 }: MeetingListProps) {
   const { currentUser, teamMembers, availableBusinesses } = useCurrentUser();
 
@@ -66,7 +66,7 @@ export default function MeetingList({
   }
 
   /** Once it has started, on its own day. The database enforces the same rule. */
-  function canSetAttended(occurrence: MeetingOccurrence): boolean {
+  function canMarkAttended(occurrence: MeetingOccurrence): boolean {
     return (
       occurrence.date === getCentralToday(new Date(nowTimestamp)) &&
       getMeetingTiming(occurrence, nowTimestamp) !== "upcoming"
@@ -84,13 +84,13 @@ export default function MeetingList({
           people={renderPeople(occurrence.meeting)}
           peopleCount={getMeetingPeople(occurrence.meeting, teamMembers).length}
           isAttended={hasAttended(occurrence, currentUser.id)}
-          canSetAttended={canSetAttended(occurrence)}
+          canMarkAttended={canMarkAttended(occurrence)}
           isOrganizer={occurrence.meeting.organizerId === currentUser.id}
           onEdit={onEdit}
           onConfirm={onConfirm}
           onShowPeople={onShowPeople}
           isSavingAttendance={isSavingAttendance}
-          onSetAttended={onSetAttended}
+          onMarkAttended={onMarkAttended}
         />
       ))}
     </ul>

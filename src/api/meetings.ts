@@ -109,12 +109,12 @@ export async function getMeetingAttendance(date: string): Promise<MeetingAttenda
   }));
 }
 
-/** Marks or unmarks that the signed-in person attended today's meeting, once it has started. */
-export async function setMeetingAttended(meetingId: string, date: string, isAttended: boolean): Promise<void> {
+/** Marks that the signed-in person attended today's meeting, once it has started. The database refuses to undo it. */
+export async function markMeetingAttended(meetingId: string, date: string): Promise<void> {
   const { error } = await getSupabase().rpc("meeting_set_attended", {
     p_meeting_id: meetingId,
     p_date: date,
-    p_is_attended: isAttended,
+    p_is_attended: true,
   });
   if (error) {
     throw error;

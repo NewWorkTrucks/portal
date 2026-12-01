@@ -119,15 +119,16 @@ export type MeetingRecurrenceDialogProps = {
 
 export type AttendanceActions = {
   isSavingAttendance: boolean;
-  /** Marks or unmarks that the current person attended a meeting on a date (YYYY-MM-DD, US Central). */
-  onSetAttended: (meetingId: string, date: string, isAttended: boolean) => void;
+  /** Marks that the current person attended a meeting on a date (YYYY-MM-DD, US Central). Can't be undone. */
+  onMarkAttended: (meetingId: string, date: string) => void;
 };
 
 export type AttendanceButtonProps = {
   meetingTitle: string;
   isAttended: boolean;
   isSaving: boolean;
-  onChange: (isAttended: boolean) => void;
+  /** Called after the person confirms that they attended. */
+  onConfirm: () => void;
 };
 
 export type TodaysMeetingsPanelProps = AttendanceActions & {
@@ -184,7 +185,7 @@ export type MeetingRowProps = MeetingActions & AttendanceActions & {
   peopleCount: number;
   isAttended: boolean;
   /** Today's meetings that have started. */
-  canSetAttended: boolean;
+  canMarkAttended: boolean;
   /** Only the organizer can change, skip or cancel it. */
   isOrganizer: boolean;
 };

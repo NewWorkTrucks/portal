@@ -87,8 +87,8 @@ export type DailyTaskItemRowProps = {
   /** Today's list shows time left; past days show only when each was done. */
   isToday: boolean;
   nowTimestamp: number;
-  /** Marks or unmarks a meeting as attended. Left out where it can't be changed, such as history. */
-  onSetAttended?: (meetingId: string, isAttended: boolean) => void;
+  /** Marks a meeting as attended, which can't be undone. Left out where it can't be marked, such as history. */
+  onMarkAttended?: (meetingId: string) => void;
   isSavingAttendance?: boolean;
 };
 

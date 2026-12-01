@@ -23,7 +23,7 @@ const CLOCK_TICK_MS = 60_000;
 export default function DailyTasksPanel({
   meetingChangeCount,
   isSavingAttendance,
-  onSetAttended,
+  onMarkAttended,
 }: DailyTasksPanelProps) {
   const { currentUser, availableBusinesses } = useCurrentUser();
   const { dataMode } = useDataMode();
@@ -164,7 +164,7 @@ export default function DailyTasksPanel({
                 businessName={hasSeveralBusinesses && item.businessId ? (businessNameById.get(item.businessId) ?? null) : null}
                 isToday
                 nowTimestamp={nowTimestamp}
-                onSetAttended={(meetingId, isAttended) => onSetAttended(meetingId, dailyTasks.workday, isAttended)}
+                onMarkAttended={(meetingId) => onMarkAttended(meetingId, dailyTasks.workday)}
                 isSavingAttendance={isSavingAttendance}
               />
             ))}

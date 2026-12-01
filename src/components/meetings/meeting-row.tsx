@@ -34,13 +34,13 @@ export default function MeetingRow({
   people,
   peopleCount,
   isAttended,
-  canSetAttended,
+  canMarkAttended,
   isOrganizer,
   onEdit,
   onConfirm,
   onShowPeople,
   isSavingAttendance,
-  onSetAttended,
+  onMarkAttended,
 }: MeetingRowProps) {
   const { meeting } = occurrence;
   const isEnded = timing === "ended";
@@ -105,12 +105,12 @@ export default function MeetingRow({
             Join
           </a>
         )}
-        {canSetAttended && (
+        {canMarkAttended && (
           <AttendanceButton
             meetingTitle={meeting.title}
             isAttended={isAttended}
             isSaving={isSavingAttendance}
-            onChange={(nextIsAttended) => onSetAttended(meeting.id, occurrence.date, nextIsAttended)}
+            onConfirm={() => onMarkAttended(meeting.id, occurrence.date)}
           />
         )}
         {(!isEnded || meeting.eventUrl) && (

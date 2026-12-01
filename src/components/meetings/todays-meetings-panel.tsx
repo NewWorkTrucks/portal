@@ -51,7 +51,7 @@ export default function TodaysMeetingsPanel({
   meetingChangeCount,
   onChangeMeetings,
   isSavingAttendance,
-  onSetAttended,
+  onMarkAttended,
 }: TodaysMeetingsPanelProps) {
   const { currentUser, currentBusiness, availableBusinesses, teamMembers } = useCurrentUser();
   const { isFeatureOn } = usePortalFeatures();
@@ -187,7 +187,7 @@ export default function TodaysMeetingsPanel({
           onConfirm={setConfirmation}
           onShowPeople={handleShowPeople}
           isSavingAttendance={isSavingAttendance}
-          onSetAttended={onSetAttended}
+          onMarkAttended={onMarkAttended}
         />
       )}
 
@@ -205,7 +205,7 @@ export default function TodaysMeetingsPanel({
             onConfirm={setConfirmation}
             onShowPeople={handleShowPeople}
             isSavingAttendance={isSavingAttendance}
-            onSetAttended={onSetAttended}
+            onMarkAttended={onMarkAttended}
           />
         </details>
       )}
