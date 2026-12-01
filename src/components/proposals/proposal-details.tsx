@@ -1,0 +1,156 @@
+import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, Undo2 } from "lucide-react";
+import Link from "next/link";
+import ProposalHistory from "@/components/proposals/proposal-history";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import UserAvatar from "@/components/user-avatar";
+import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
+import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
+import { formatEstimatedTurnaround, formatKanbanDate } from "@/lib/kanban";
+import { cn } from "@/lib/utils";
+import type { ProposalDetailsProps } from "@/types/proposal";
+
+/** One proposal: its fields, where it is in the approval chain, what you can do, and its history. */
+export default function ProposalDetails({ proposal, events, teamMembers, permissions, onOpenDialog }: ProposalDetailsProps) {
+  function getPersonName(personId: string): string {
+    return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
+  }
+
+  function getApproverState(approverIndex: number): "approved" | "current" | "later" {
+    if (proposal.status === "approved" || approverIndex < proposal.currentStep) {
+      return "approved";
+    }
+    return approverIndex === proposal.currentStep && proposal.status === "pending" ? "current" : "later";
+  }
+
+  const priorityLabel =
+    KANBAN_TASK_PRIORITY_OPTIONS.find((priorityOption) => priorityOption.value === proposal.priority)?.label ??
+    proposal.priority;
+  const hasActions =
+    permissions.canApprove ||
+    permissions.canRequestChanges ||
+    permissions.canEdit ||
+    permissions.canDecline ||
+    permissions.canWithdraw;
+
+  return (
+    <article className="flex flex-col gap-5 rounded-lg border bg-card p-4">
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="text-lg font-semibold">{proposal.title}</h2>
+          <Badge variant={proposal.status === "declined" ? "destructive" : "secondary"}>
+            {PROPOSAL_STATUS_LABELS[proposal.status]}
+          </Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Proposed by {getPersonName(proposal.proposedById)} · version {proposal.version}
+        </p>
+      </header>
+
+      <section aria-label="Approval chain" className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="flex items-center gap-1.5 rounded-md border px-2 py-1">
+          <UserAvatar name={getPersonName(proposal.proposedById)} className="size-5" />
+          {getPersonName(proposal.proposedById)}
+        </span>
+        {proposal.approverIds.map((approverId, approverIndex) => {
+          const approverState = getApproverState(approverIndex);
+          return (
+            <span key={approverId} className="flex items-center gap-2">
+              <ArrowRight aria-hidden className="size-4 text-muted-foreground" />
+              <span
+                className={cn(
+                  "flex items-center gap-1.5 rounded-md border px-2 py-1",
+                  approverState === "approved" && "border-emerald-500/50 text-emerald-700 dark:text-emerald-400",
+                  approverState === "current" && "border-amber-500/60",
+                  approverState === "later" && "text-muted-foreground",
+                )}
+              >
+                {approverState === "approved" ? (
+                  <Check aria-hidden className="size-4" />
+                ) : (
+                  <Clock aria-hidden className="size-4" />
+                )}
+                {getPersonName(approverId)}
+                <span className="sr-only">
+                  {approverState === "approved" ? "approved" : approverState === "current" ? "to approve now" : "approves later"}
+                </span>
+              </span>
+            </span>
+          );
+        })}
+      </section>
+      {proposal.status === "changes-requested" && (
+        <p className="text-sm text-amber-700 dark:text-amber-400">
+          Changes were asked for. Saving an edit sends it back to {getPersonName(proposal.approverIds[0])} to approve again.
+        </p>
+      )}
+
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-muted-foreground">Priority</dt>
+          <dd>{priorityLabel}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Due date</dt>
+          <dd>{proposal.dueDate ? formatKanbanDate(proposal.dueDate) : "None"}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Turnaround</dt>
+          <dd>{proposal.estimatedTurnaround ? formatEstimatedTurnaround(proposal.estimatedTurnaround) : "None"}</dd>
+        </div>
+        {proposal.description && (
+          <div className="sm:col-span-3">
+            <dt className="text-muted-foreground">Description</dt>
+            <dd className="whitespace-pre-wrap">{proposal.description}</dd>
+          </div>
+        )}
+      </dl>
+
+      {(hasActions || proposal.taskId) && (
+        <div className="flex flex-wrap gap-2">
+          {permissions.canApprove && (
+            <Button onClick={() => onOpenDialog({ kind: "approve", proposal })}>
+              <Check aria-hidden />
+              {permissions.isFinalApproval ? "Approve and add to board" : "Approve"}
+            </Button>
+          )}
+          {permissions.canRequestChanges && (
+            <Button variant="outline" onClick={() => onOpenDialog({ kind: "request-changes", proposal })}>
+              <MessageSquareWarning aria-hidden />
+              Ask for changes
+            </Button>
+          )}
+          {permissions.canEdit && (
+            <Button variant="outline" onClick={() => onOpenDialog({ kind: "edit", proposal })}>
+              <PencilLine aria-hidden />
+              Edit
+            </Button>
+          )}
+          {permissions.canDecline && (
+            <Button variant="outline" onClick={() => onOpenDialog({ kind: "decline", proposal })}>
+              <Ban aria-hidden />
+              Decline
+            </Button>
+          )}
+          {permissions.canWithdraw && (
+            <Button variant="outline" onClick={() => onOpenDialog({ kind: "withdraw", proposal })}>
+              <Undo2 aria-hidden />
+              Withdraw
+            </Button>
+          )}
+          {proposal.taskId && (
+            <Link href={`/kanban?task=${proposal.taskId}`} className={buttonVariants({ variant: "outline" })}>
+              <ExternalLink aria-hidden />
+              Open the card
+            </Link>
+          )}
+        </div>
+      )}
+
+      <section aria-label="History" className="flex flex-col gap-1">
+        <h3 className="text-sm font-medium">History</h3>
+        <ProposalHistory events={events} teamMembers={teamMembers} />
+      </section>
+    </article>
+  );
+}

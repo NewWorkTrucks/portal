@@ -1,0 +1,90 @@
+import { OPEN_PROPOSAL_STATUSES } from "@/constants/proposals";
+import type {
+  Proposal,
+  ProposalEventDetails,
+  ProposalFields,
+  ProposalPermissions,
+} from "@/types/proposal";
+import type { TeamMember } from "@/types/team";
+
+// Same guard as the database, in case a reporting chain is ever bad data.
+const MAX_CHAIN_LENGTH = 50;
+
+/**
+ * The person's managers who belong to the business, nearest first, up to the top (US-3.9). Mirrors
+ * kanban_private.proposal_approvers; mock mode uses it, live mode gets the list from the database.
+ */
+export function getProposalApproverIds(teamMembers: TeamMember[], businessId: string, proposerId: string): string[] {
+  const approverIds: string[] = [];
+  let managerId = teamMembers.find((teamMember) => teamMember.id === proposerId)?.reportsToId;
+
+  while (managerId && approverIds.length < MAX_CHAIN_LENGTH && !approverIds.includes(managerId)) {
+    const manager = teamMembers.find((teamMember) => teamMember.id === managerId);
+    if (!manager) {
+      break;
+    }
+    if (manager.businessIds.includes(businessId)) {
+      approverIds.push(manager.id);
+    }
+    managerId = manager.reportsToId;
+  }
+
+  return approverIds;
+}
+
+export function isProposalOpen(proposal: Proposal): boolean {
+  return OPEN_PROPOSAL_STATUSES.includes(proposal.status);
+}
+
+/** The manager whose turn it is, while the proposal waits for approval. */
+export function getCurrentApproverId(proposal: Proposal): string | null {
+  return proposal.status === "pending" ? proposal.approverIds[proposal.currentStep] ?? null : null;
+}
+
+/** Mirrors the database rules, so only allowed actions are shown. The database still decides. */
+export function getProposalPermissions(proposal: Proposal, currentUserId: string): ProposalPermissions {
+  const isOpen = isProposalOpen(proposal);
+  const isProposer = proposal.proposedById === currentUserId;
+  const isApprover = proposal.approverIds.includes(currentUserId);
+  const isMyTurn = getCurrentApproverId(proposal) === currentUserId;
+
+  return {
+    canEdit: isOpen && (isProposer || isApprover),
+    canApprove: isMyTurn,
+    isFinalApproval: isMyTurn && proposal.currentStep === proposal.approverIds.length - 1,
+    canRequestChanges: isOpen && isApprover && proposal.status === "pending",
+    canDecline: isOpen && isApprover,
+    canWithdraw: isOpen && isProposer,
+  };
+}
+
+function areFieldValuesEqual(firstValue: unknown, secondValue: unknown): boolean {
+  return JSON.stringify(firstValue ?? null) === JSON.stringify(secondValue ?? null);
+}
+
+/** Each field that differs, with its before and after, as the database logs it. */
+export function getProposalFieldChanges(
+  proposal: ProposalFields,
+  nextFields: ProposalFields,
+): NonNullable<ProposalEventDetails["changes"]> {
+  const fieldNames: (keyof ProposalFields)[] = ["title", "description", "priority", "dueDate", "estimatedTurnaround"];
+  const changes: NonNullable<ProposalEventDetails["changes"]> = {};
+
+  for (const fieldName of fieldNames) {
+    if (!areFieldValuesEqual(proposal[fieldName], nextFields[fieldName])) {
+      changes[fieldName] = { from: proposal[fieldName] ?? null, to: nextFields[fieldName] ?? null };
+    }
+  }
+
+  return changes;
+}
+
+export function pickProposalFields(fields: ProposalFields): ProposalFields {
+  return {
+    title: fields.title.trim(),
+    description: fields.description.trim(),
+    priority: fields.priority,
+    dueDate: fields.dueDate || null,
+    estimatedTurnaround: fields.estimatedTurnaround,
+  };
+}
