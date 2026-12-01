@@ -1,6 +1,7 @@
 import type { GoogleChatUpdateKind } from "@/types/google-chat-updates";
 import type { KanbanTaskPriority, KanbanTurnaroundUnit } from "@/types/kanban";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
+import type { PortalFeature } from "@/types/portal-features";
 import type { ProposalEventAction, ProposalEventDetails, ProposalStatus } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
 
@@ -27,6 +28,11 @@ export type BusinessMembershipRow = {
   business_id: string;
   user_id: string;
   role: PortalRole;
+};
+
+export type PortalFeatureFlagRow = {
+  business_id: string;
+  feature: PortalFeature;
 };
 
 export type MeetingRow = {

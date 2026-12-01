@@ -1,4 +1,5 @@
 import AccessLogVisitRecorder from "@/components/access-log/access-log-visit-recorder";
+import { PortalFeaturesProvider } from "@/components/portal-features-provider";
 import { PortalCurrentUserProvider } from "@/components/portal-current-user-provider";
 import AppHeader from "@/components/layout/app-header";
 import PortalSidebar from "@/components/layout/portal-sidebar";
@@ -10,15 +11,17 @@ import PortalSidebar from "@/components/layout/portal-sidebar";
 export default function PortalLayout({ children }: LayoutProps<"/">) {
   return (
     <PortalCurrentUserProvider>
-      <AccessLogVisitRecorder />
-      <div className="flex min-h-0 flex-1">
-        <PortalSidebar />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <AppHeader />
-          {/* "relative" keeps hidden screen-reader text inside this scroll area, so it can't make the page taller. */}
-          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+      <PortalFeaturesProvider>
+        <AccessLogVisitRecorder />
+        <div className="flex min-h-0 flex-1">
+          <PortalSidebar />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <AppHeader />
+            {/* "relative" keeps hidden screen-reader text inside this scroll area, so it can't make the page taller. */}
+            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+          </div>
         </div>
-      </div>
+      </PortalFeaturesProvider>
     </PortalCurrentUserProvider>
   );
 }

@@ -7,6 +7,7 @@ import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error
 import DashboardPanel from "@/components/dashboard/dashboard-panel";
 import MeetingForm from "@/components/forms/meeting-form";
 import MeetingList from "@/components/meetings/meeting-list";
+import { usePortalFeatures } from "@/components/portal-features-provider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +33,7 @@ const CLOCK_TICK_MS = 60_000;
  */
 export default function TodaysMeetingsPanel() {
   const { currentUser, teamMembers } = useCurrentUser();
+  const { isFeatureOn } = usePortalFeatures();
   const { loadState, reloadMeetings, addMeeting, changeMeeting, cancelMeeting } = useMeetings();
 
   // Read after mount: the clock can't be read while the page is prerendered.
@@ -39,7 +41,10 @@ export default function TodaysMeetingsPanel() {
   const [openDialog, setOpenDialog] = useState<MeetingDialog | null>(null);
   const [meetingToCancel, setMeetingToCancel] = useState<Meeting | null>(null);
 
-  const invitablePeople = useMemo(() => getInvitablePeople(teamMembers, currentUser), [teamMembers, currentUser]);
+  const invitablePeople = useMemo(
+    () => getInvitablePeople(teamMembers, currentUser, (businessId) => isFeatureOn("meetings", businessId)),
+    [teamMembers, currentUser, isFeatureOn],
+  );
 
   function closeDialog() {
     setOpenDialog(null);

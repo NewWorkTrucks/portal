@@ -6,6 +6,8 @@ const MISSING_DATABASE_OBJECT_CODES = new Set(["PGRST202", "42883", "PGRST205", 
 const SESSION_EXPIRED_CODES = new Set(["PGRST301", "PGRST302", "PGRST303"]);
 // A single row was expected, but none came back.
 const ROW_NOT_FOUND_CODE = "PGRST116";
+// The portal's own code, from functions that check a feature flag.
+const FEATURE_OFF_CODE = "FFL01";
 const PERMISSION_DENIED_CODE = "42501";
 const STATEMENT_TIMEOUT_CODE = "57014";
 const NETWORK_FAILURE_PATTERN = /failed to fetch|networkerror|load failed|network request failed/i;
@@ -56,6 +58,13 @@ export function describeRequestError(requestError: unknown, failedAction: string
     return {
       title: `You can't ${failedAction}`,
       description: "Your role doesn't allow this. Ask an admin if you think it should.",
+      technicalDetails,
+    };
+  }
+  if (errorCode === FEATURE_OFF_CODE) {
+    return {
+      title: "This feature is turned off",
+      description: "It's off for this business. Reload the page, and ask an admin if you need it.",
       technicalDetails,
     };
   }

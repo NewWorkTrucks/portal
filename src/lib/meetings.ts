@@ -80,12 +80,20 @@ export function splitMeetingsByDay(meetings: readonly Meeting[], now: Date): Mee
   };
 }
 
-/** Everyone else who shares a business with the person (E4-2). The database enforces the same rule. */
-export function getInvitablePeople(teamMembers: readonly TeamMember[], organizer: TeamMember): TeamMember[] {
+/**
+ * Everyone else who shares a business that has meetings on with the person (E4-2). The database
+ * enforces the same rule.
+ */
+export function getInvitablePeople(
+  teamMembers: readonly TeamMember[],
+  organizer: TeamMember,
+  isMeetingsOn: (businessId: string) => boolean,
+): TeamMember[] {
+  const meetingBusinessIds = organizer.businessIds.filter(isMeetingsOn);
   return teamMembers.filter(
     (teamMember) =>
       teamMember.id !== organizer.id &&
-      teamMember.businessIds.some((businessId) => organizer.businessIds.includes(businessId)),
+      teamMember.businessIds.some((businessId) => meetingBusinessIds.includes(businessId)),
   );
 }
 

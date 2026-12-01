@@ -1,9 +1,12 @@
 import type { LucideIcon } from "lucide-react";
+import type { PortalFeature } from "@/types/portal-features";
 
 export type PortalNavigationItem = {
   label: string;
   href: string;
   Icon: LucideIcon;
+  /** Hides the link while this feature is off. */
+  feature?: PortalFeature;
 };
 
 export type PortalNavigationGroup = {

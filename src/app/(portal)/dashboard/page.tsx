@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import DailyTasksPanel from "@/components/daily-tasks/daily-tasks-panel";
 import LeadershipDashboard from "@/components/dashboard/leadership-dashboard";
 import TodaysMeetingsPanel from "@/components/meetings/todays-meetings-panel";
+import PortalFeatureGate from "@/components/portal-feature-gate";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -17,7 +18,9 @@ export default function DashboardPage() {
         </p>
       </header>
 
-      <TodaysMeetingsPanel />
+      <PortalFeatureGate feature="meetings">
+        <TodaysMeetingsPanel />
+      </PortalFeatureGate>
       <DailyTasksPanel />
       <LeadershipDashboard />
     </main>
