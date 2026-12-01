@@ -4,6 +4,8 @@ import type { RequestErrorDescription } from "@/types/request-error";
 // A function or table the database doesn't have yet.
 const MISSING_DATABASE_OBJECT_CODES = new Set(["PGRST202", "42883", "PGRST205", "42P01"]);
 const SESSION_EXPIRED_CODES = new Set(["PGRST301", "PGRST302", "PGRST303"]);
+// A single row was expected, but none came back.
+const ROW_NOT_FOUND_CODE = "PGRST116";
 const PERMISSION_DENIED_CODE = "42501";
 const STATEMENT_TIMEOUT_CODE = "57014";
 const NETWORK_FAILURE_PATTERN = /failed to fetch|networkerror|load failed|network request failed/i;
@@ -54,6 +56,13 @@ export function describeRequestError(requestError: unknown, failedAction: string
     return {
       title: `You can't ${failedAction}`,
       description: "Your role doesn't allow this. Ask an admin if you think it should.",
+      technicalDetails,
+    };
+  }
+  if (errorCode === ROW_NOT_FOUND_CODE) {
+    return {
+      title: "That's no longer there",
+      description: "It may have been removed, or you may no longer have access. Reload the page to see what's current.",
       technicalDetails,
     };
   }

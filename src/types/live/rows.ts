@@ -29,6 +29,16 @@ export type BusinessMembershipRow = {
   role: PortalRole;
 };
 
+export type MeetingRow = {
+  id: string;
+  organizer_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  guest_ids: string[];
+  join_url: string | null;
+};
+
 export type KanbanTaskRow = {
   id: string;
   business_id: string;

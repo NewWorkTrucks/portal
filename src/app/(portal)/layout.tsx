@@ -15,7 +15,8 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
         <PortalSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <AppHeader />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+          {/* "relative" keeps hidden screen-reader text inside this scroll area, so it can't make the page taller. */}
+          <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
         </div>
       </div>
     </PortalCurrentUserProvider>
