@@ -1,9 +1,9 @@
+import { PROPOSAL_PARAM } from "@/constants/proposals";
+import { getTaskBoardHref } from "@/lib/dashboard";
 import { getColumnTitle } from "@/lib/kanban";
-import type { PortalNotification } from "@/types/notification";
+import type { CardNotification, PortalNotification, ProposalNotification } from "@/types/notification";
 
-/** One line saying what happened, e.g. "Sam asked you to review “Weekly report”". */
-export function describeNotification(notification: PortalNotification): string {
-  const actorName = notification.actorName ?? "Someone";
+function describeCardNotification(notification: CardNotification, actorName: string): string {
   const taskTitle = `“${notification.taskTitle}”`;
 
   switch (notification.toStatus) {
@@ -15,4 +15,40 @@ export function describeNotification(notification: PortalNotification): string {
     default:
       return `${actorName} mentioned you on ${taskTitle}`;
   }
+}
+
+function describeProposalNotification(notification: ProposalNotification, actorName: string): string {
+  const proposalTitle = `“${notification.proposalTitle}”`;
+
+  switch (notification.reason) {
+    case "approval-needed":
+      return `${actorName} needs your approval for ${proposalTitle}`;
+    case "changes-requested":
+      return `${actorName} asked for changes to ${proposalTitle}`;
+    case "edited":
+      return `${actorName} edited your proposal ${proposalTitle}`;
+    case "declined":
+      return `${actorName} declined ${proposalTitle}`;
+    case "added-to-board":
+      return `${actorName} added ${proposalTitle} to the board`;
+  }
+}
+
+/** One line saying what happened, e.g. "Sam asked you to review “Weekly report”". */
+export function describeNotification(notification: PortalNotification): string {
+  const actorName = notification.actorName ?? "Someone";
+  return notification.kind === "card"
+    ? describeCardNotification(notification, actorName)
+    : describeProposalNotification(notification, actorName);
+}
+
+/** The card or proposal it's about. A proposal on the board opens its card, if this person can see it. */
+export function getNotificationHref(notification: PortalNotification): string {
+  if (notification.kind === "card") {
+    return getTaskBoardHref(notification.taskId);
+  }
+  if (notification.reason === "added-to-board" && notification.taskId) {
+    return getTaskBoardHref(notification.taskId);
+  }
+  return `/proposals?${PROPOSAL_PARAM}=${encodeURIComponent(notification.proposalId)}`;
 }

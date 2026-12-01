@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   approveProposal as approveProposalRequest,
   declineProposal as declineProposalRequest,
@@ -13,7 +13,16 @@ import {
 } from "@/api/proposals";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
-import { getProposalApproverIds, getProposalFieldChanges, pickProposalFields } from "@/lib/proposals";
+import { usePortalFeatures } from "@/components/portal-features-provider";
+import { MOCK_PROPOSAL_EVENTS, MOCK_PROPOSALS } from "@/data/mock-proposals";
+import {
+  canSeeProposal,
+  getCurrentApproverId,
+  getProposalApproverIds,
+  getProposalFieldChanges,
+  pickProposalFields,
+} from "@/lib/proposals";
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { showRequestErrorToast } from "@/lib/toast";
 import type {
   Proposal,
@@ -26,46 +35,40 @@ import type {
 } from "@/types/proposal";
 
 /**
- * Proposals for the current business (US-3.9). Live mode reads and writes through the database,
- * which enforces every rule. Mock mode applies the same rules in this browser tab only, and the
- * last approval doesn't add a card to the sample board.
+ * Proposals for the current business (US-3.9), used through ProposalsProvider. Live mode reads and
+ * writes through the database, which enforces every rule. While proposals are on, it loads again when
+ * one changes, or when the person comes back to this tab. Mock mode applies the same rules in this
+ * browser tab only, and the last approval doesn't add a card to the sample board.
  */
-export function useProposals(): ProposalsState {
+export function useProposalsState(): ProposalsState {
   const { dataMode } = useDataMode();
   const { currentUser, currentBusiness, teamMembers } = useCurrentUser();
-
-  const [proposals, setProposals] = useState<Proposal[]>([]);
-  const [eventsByProposalId, setEventsByProposalId] = useState<Record<string, ProposalEvent[]>>({});
-  const [isLoading, setIsLoading] = useState(dataMode === "live");
+  const { status: featuresStatus, isFeatureAvailable } = usePortalFeatures();
 
   const isLiveMode = dataMode === "live";
   const businessId = currentBusiness.id;
+  const isLoadingOn = isLiveMode && featuresStatus === "ready" && isFeatureAvailable("proposals");
+  // Ignores a slower, older load that finishes after a newer one.
+  const latestLoadNumberRef = useRef(0);
 
-  useEffect(() => {
-    if (!isLiveMode) {
-      return;
-    }
-    let isCancelled = false;
-    getProposals(businessId)
-      .then((loadedProposals) => {
-        if (!isCancelled) {
-          setProposals(loadedProposals);
-        }
-      })
-      .catch((loadError: unknown) => {
-        if (!isCancelled) {
-          showRequestErrorToast(loadError, "load proposals");
-        }
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
-      });
-    return () => {
-      isCancelled = true;
-    };
-  }, [isLiveMode, businessId]);
+  const [allProposals, setProposals] = useState<Proposal[]>(isLiveMode ? [] : MOCK_PROPOSALS);
+  const [eventsByProposalId, setEventsByProposalId] = useState<Record<string, ProposalEvent[]>>(
+    isLiveMode ? {} : MOCK_PROPOSAL_EVENTS,
+  );
+  // Which business the list was last loaded for, even if that load failed.
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null);
+
+  const proposals = useMemo(
+    () =>
+      allProposals.filter(
+        (proposal) => proposal.businessId === businessId && (isLiveMode || canSeeProposal(proposal, currentUser.id)),
+      ),
+    [allProposals, businessId, isLiveMode, currentUser.id],
+  );
+  const waitingForYou = useMemo(
+    () => proposals.filter((proposal) => getCurrentApproverId(proposal) === currentUser.id),
+    [proposals, currentUser.id],
+  );
 
   function addMockEvent(proposal: Proposal, action: ProposalEventAction, note: string, details: ProposalEventDetails = {}) {
     setEventsByProposalId((previousEvents) => {
@@ -200,6 +203,32 @@ export function useProposals(): ProposalsState {
     addMockEvent(withdrawnProposal, "withdrawn", note);
   }
 
+  const loadProposals = useCallback(async (): Promise<Proposal[] | null> => {
+    latestLoadNumberRef.current += 1;
+    const loadNumber = latestLoadNumberRef.current;
+    try {
+      const loadedProposals = await getProposals(businessId);
+      if (loadNumber === latestLoadNumberRef.current) {
+        setProposals(loadedProposals);
+        setLoadedBusinessId(businessId);
+      }
+      return loadedProposals;
+    } catch (loadError) {
+      if (loadNumber === latestLoadNumberRef.current) {
+        setLoadedBusinessId(businessId);
+        showRequestErrorToast(loadError, "load proposals");
+      }
+      return null;
+    }
+  }, [businessId]);
+
+  const reloadProposals = useCallback(async () => {
+    if (!isLiveMode) {
+      return proposals;
+    }
+    return loadProposals();
+  }, [isLiveMode, proposals, loadProposals]);
+
   const loadProposalEvents = useCallback(
     async (proposalId: string) => {
       if (!isLiveMode) {
@@ -215,10 +244,43 @@ export function useProposals(): ProposalsState {
     [isLiveMode],
   );
 
+  useEffect(() => {
+    const supabase = isLoadingOn ? getSupabaseBrowserClient() : null;
+    if (!supabase) {
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading external data on mount
+    void loadProposals();
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void loadProposals();
+      }
+    }
+
+    // RLS limits Realtime to proposals this person can see. Their own saves also arrive here.
+    const realtimeChannel = supabase
+      .channel(`kanban-proposals-${businessId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "kanban_proposals", filter: `business_id=eq.${businessId}` },
+        () => void loadProposals(),
+      )
+      .subscribe();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      void supabase.removeChannel(realtimeChannel);
+    };
+  }, [isLoadingOn, businessId, loadProposals]);
+
   return {
-    proposals: proposals.filter((proposal) => proposal.businessId === businessId),
+    proposals,
+    waitingForYou,
     eventsByProposalId,
-    isLoading: isLiveMode && isLoading,
+    isLoading: isLoadingOn && loadedBusinessId !== businessId,
+    reloadProposals,
     loadProposalEvents,
     propose,
     editProposal,

@@ -32,6 +32,11 @@ export function getProposalApproverIds(teamMembers: TeamMember[], businessId: st
   return approverIds;
 }
 
+/** The proposer and their approvers see a proposal. Mock mode uses this; in live mode the database decides. */
+export function canSeeProposal(proposal: Proposal, personId: string): boolean {
+  return proposal.proposedById === personId || proposal.approverIds.includes(personId);
+}
+
 export function isProposalOpen(proposal: Proposal): boolean {
   return OPEN_PROPOSAL_STATUSES.includes(proposal.status);
 }

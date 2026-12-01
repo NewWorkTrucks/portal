@@ -1,5 +1,8 @@
 import type { ProposalEventAction, ProposalFields, ProposalStatus } from "@/types/proposal";
 
+/** The URL parameter that opens one proposal. */
+export const PROPOSAL_PARAM = "proposal";
+
 export const PROPOSAL_STATUS_LABELS: Record<ProposalStatus, string> = {
   pending: "Waiting for approval",
   "changes-requested": "Changes asked for",

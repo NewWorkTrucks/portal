@@ -4,6 +4,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   isMentionOn: true,
   isReviewRequestOn: true,
   isLeadershipAlertOn: true,
+  isProposalOn: true,
 };
 
 export const NOTIFICATION_PREFERENCE_OPTIONS: {
@@ -25,5 +26,11 @@ export const NOTIFICATION_PREFERENCE_OPTIONS: {
     preferenceName: "isLeadershipAlertOn",
     label: "Leadership alerts",
     description: "A card moves to Stuck or can't start. Only sent to the Leadership group.",
+  },
+  {
+    preferenceName: "isProposalOn",
+    label: "Proposals",
+    description:
+      "One needs your approval, or yours is sent back, edited, declined or added to the board. Bell only, no email.",
   },
 ];

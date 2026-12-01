@@ -13,6 +13,7 @@ function toNotificationPreferences(row: NotificationPreferencesRow | null): Noti
     isMentionOn: row.notify_on_mention,
     isReviewRequestOn: row.notify_on_review_request,
     isLeadershipAlertOn: row.notify_on_leadership_alert,
+    isProposalOn: row.notify_on_proposal,
   };
 }
 
@@ -24,7 +25,7 @@ export async function getMyNotificationPreferences(): Promise<NotificationPrefer
   }
   const { data, error } = await supabase
     .from("notification_preferences")
-    .select("notify_on_mention, notify_on_review_request, notify_on_leadership_alert")
+    .select("notify_on_mention, notify_on_review_request, notify_on_leadership_alert, notify_on_proposal")
     .maybeSingle();
   if (error) {
     throw error;
@@ -44,6 +45,7 @@ export async function saveMyNotificationPreferences(
     p_notify_on_mention: notificationPreferences.isMentionOn,
     p_notify_on_review_request: notificationPreferences.isReviewRequestOn,
     p_notify_on_leadership_alert: notificationPreferences.isLeadershipAlertOn,
+    p_notify_on_proposal: notificationPreferences.isProposalOn,
   });
   return error ? error.message : null;
 }

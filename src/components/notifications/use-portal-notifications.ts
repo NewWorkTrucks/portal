@@ -12,23 +12,23 @@ import type { PortalNotification } from "@/types/notification";
 type PortalNotificationsHookValue = {
   notifications: PortalNotification[];
   unreadCount: number;
-  /** Marks the given notifications read, or all of them when notificationIds is null. */
-  markRead: (notificationIds: string[] | null) => Promise<void>;
+  /** Marks one notification read, or all of them when it's null. */
+  markRead: (notification: PortalNotification | null) => Promise<void>;
 };
 
 function markListRead(
   notifications: PortalNotification[],
-  notificationIds: string[] | null,
+  readNotification: PortalNotification | null,
 ) {
   return notifications.map((notification) =>
-    notificationIds === null || notificationIds.includes(notification.id)
+    readNotification === null || readNotification.id === notification.id
       ? { ...notification, isRead: true }
       : notification,
   );
 }
 
 /**
- * The signed-in person's notifications (E3-3). Mock mode uses sample data in memory; live mode
+ * The signed-in person's card and proposal notifications (E3-3, US-3.9). Mock mode uses sample data in memory; live mode
  * loads from Supabase and reloads whenever a notification of theirs arrives or changes.
  */
 export function usePortalNotifications(): PortalNotificationsHookValue {
@@ -58,15 +58,15 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
   }, []);
 
   const markRead = useCallback(
-    async (notificationIds: string[] | null) => {
+    async (notification: PortalNotification | null) => {
       setNotifications((currentNotifications) =>
-        markListRead(currentNotifications, notificationIds),
+        markListRead(currentNotifications, notification),
       );
       if (dataMode === "mock") {
         return;
       }
       try {
-        await markNotificationsRead(notificationIds);
+        await markNotificationsRead(notification);
       } catch (error) {
         showRequestErrorToast(error, "mark notifications read");
       }
@@ -91,6 +91,16 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
           event: "*",
           schema: "public",
           table: "kanban_notifications",
+          filter: `recipient_id=eq.${signedInUser.id}`,
+        },
+        () => void loadNotifications(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "kanban_proposal_notifications",
           filter: `recipient_id=eq.${signedInUser.id}`,
         },
         () => void loadNotifications(),

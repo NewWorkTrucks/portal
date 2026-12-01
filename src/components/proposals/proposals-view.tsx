@@ -1,17 +1,18 @@
 "use client";
 
 import { Lightbulb, Plus } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
 import ProposalForm from "@/components/forms/proposal-form";
 import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import ProposalDetails from "@/components/proposals/proposal-details";
+import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
+import { useProposals } from "@/components/proposals/proposals-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
-import { useProposals } from "@/hooks/use-proposals";
 import { getCurrentApproverId, getProposalApproverIds, getProposalPermissions, isProposalOpen } from "@/lib/proposals";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -47,8 +48,10 @@ const DIALOG_TITLES: Record<ProposalDialog["kind"], string> = {
 export default function ProposalsView() {
   const {
     proposals,
+    waitingForYou,
     eventsByProposalId,
     isLoading,
+    reloadProposals,
     loadProposalEvents,
     propose,
     editProposal,
@@ -62,10 +65,6 @@ export default function ProposalsView() {
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [openDialog, setOpenDialog] = useState<ProposalDialog | null>(null);
 
-  const waitingForYou = useMemo(
-    () => proposals.filter((proposal) => getCurrentApproverId(proposal) === currentUser.id),
-    [proposals, currentUser.id],
-  );
   const yourProposals = useMemo(
     () => proposals.filter((proposal) => proposal.proposedById === currentUser.id),
     [proposals, currentUser.id],
@@ -78,13 +77,17 @@ export default function ProposalsView() {
     [proposals, currentUser.id],
   );
   const selectedProposal = proposals.find((proposal) => proposal.id === selectedProposalId) ?? null;
+  // Changes with every step in its history, whoever made it.
+  const selectedProposalStep = selectedProposal
+    ? `${selectedProposal.version}-${selectedProposal.status}-${selectedProposal.currentStep}`
+    : null;
   const canPropose = getProposalApproverIds(teamMembers, currentBusiness.id, currentUser.id).length > 0;
 
   useEffect(() => {
-    if (selectedProposalId && !eventsByProposalId[selectedProposalId]) {
+    if (selectedProposalId && selectedProposalStep) {
       void loadProposalEvents(selectedProposalId);
     }
-  }, [selectedProposalId, eventsByProposalId, loadProposalEvents]);
+  }, [selectedProposalId, selectedProposalStep, loadProposalEvents]);
 
   function getPersonName(personId: string): string {
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
@@ -275,6 +278,14 @@ export default function ProposalsView() {
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4">
+      <Suspense fallback={null}>
+        <ProposalOpenFromUrl
+          proposals={proposals}
+          isLoading={isLoading}
+          onReloadProposals={reloadProposals}
+          onOpenProposal={setSelectedProposalId}
+        />
+      </Suspense>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold">

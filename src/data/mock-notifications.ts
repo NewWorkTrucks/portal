@@ -3,6 +3,20 @@ import type { PortalNotification } from "@/types/notification";
 // Sample notifications for the mock signed-in user. Live mode loads them from Supabase (E3-3).
 export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   {
+    kind: "proposal",
+    reason: "approval-needed",
+    id: "notification-4",
+    businessId: "business-nwt",
+    proposalId: "proposal-1",
+    proposalTitle: "New intake form",
+    taskId: null,
+    actorName: "Sam",
+    note: "",
+    createdAt: "2026-11-20T16:00:00Z",
+    isRead: false,
+  },
+  {
+    kind: "card",
     id: "notification-1",
     businessId: "business-nwt",
     taskId: "task-5",
@@ -14,6 +28,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
     isRead: false,
   },
   {
+    kind: "card",
     id: "notification-2",
     businessId: "business-nwt",
     taskId: "task-7",
@@ -25,6 +40,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
     isRead: false,
   },
   {
+    kind: "card",
     id: "notification-3",
     businessId: "business-nwt",
     taskId: "task-9",

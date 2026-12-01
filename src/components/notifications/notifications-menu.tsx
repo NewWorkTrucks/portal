@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import UserAvatar from "@/components/user-avatar";
 import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
-import { describeNotification } from "@/lib/notifications";
+import { describeNotification, getNotificationHref } from "@/lib/notifications";
 import { toPlainNoteText } from "@/lib/rich-note";
 import { cn } from "@/lib/utils";
 import type { PortalNotification } from "@/types/notification";
@@ -25,7 +25,7 @@ import type { PortalNotification } from "@/types/notification";
 // Shown on the badge; anything above reads "9+".
 const MAX_BADGE_COUNT = 9;
 
-/** The header bell: unread count, recent notifications, and a link to each card (E3-3). */
+/** The header bell: unread count, recent notifications, and a link to each card or proposal (E3-3, US-3.9). */
 export default function NotificationsMenu() {
   const { notifications, unreadCount, markRead } = usePortalNotifications();
   const { currentBusiness, availableBusinesses, selectBusiness } =
@@ -37,7 +37,7 @@ export default function NotificationsMenu() {
 
   function handleClickNotification(notification: PortalNotification) {
     if (!notification.isRead) {
-      void markRead([notification.id]);
+      void markRead(notification);
     }
     const isInAnotherBusiness = notification.businessId !== currentBusiness.id;
     if (
@@ -48,8 +48,8 @@ export default function NotificationsMenu() {
     ) {
       selectBusiness(notification.businessId);
     }
-    // KanbanBoard opens the card's details from ?task= once the card has loaded.
-    router.push(`/kanban?task=${encodeURIComponent(notification.taskId)}`);
+    // The board or the Proposals page opens it from the URL once it has loaded.
+    router.push(getNotificationHref(notification));
   }
 
   function handleClickMarkAllRead() {

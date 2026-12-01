@@ -99,7 +99,7 @@ export const ONBOARDING_TOUR_STEPS: OnboardingTourStep[] = [
     target: "notifications",
     title: "Notifications",
     description:
-      "The bell shows when someone @mentions you, or asks you to review a card. Leadership is also told when a card gets Stuck. Click one to open the card.",
+      "The bell shows when someone @mentions you, or asks you to review a card, or when a proposal needs you. Leadership is also told when a card gets Stuck. Click one to open it.",
     side: "bottom",
   },
   {

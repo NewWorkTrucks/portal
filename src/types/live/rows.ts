@@ -2,6 +2,7 @@ import type { GoogleChatUpdateKind } from "@/types/google-chat-updates";
 import type { KanbanTaskPriority, KanbanTurnaroundUnit } from "@/types/kanban";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
 import type { MeetingAudience } from "@/types/meeting";
+import type { ProposalNotificationReason } from "@/types/notification";
 import type { PortalFeature } from "@/types/portal-features";
 import type { ProposalEventAction, ProposalEventDetails, ProposalStatus } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
@@ -148,10 +149,28 @@ export type KanbanNotificationRow = {
   task: { title: string } | null;
 };
 
+/** kanban_proposal_notifications, with the proposal and the step it's about. */
+export type KanbanProposalNotificationRow = {
+  id: string;
+  business_id: string;
+  proposal_id: string;
+  kind: ProposalNotificationReason;
+  created_at: string;
+  read_at: string | null;
+  event: { note: string; actor: { full_name: string } | null } | null;
+  proposal: {
+    title: string;
+    proposer: { full_name: string } | null;
+    /** Null until it's on the board, or when this person can't see the card. */
+    task: { id: string; archived_at: string | null } | null;
+  } | null;
+};
+
 export type NotificationPreferencesRow = {
   notify_on_mention: boolean;
   notify_on_review_request: boolean;
   notify_on_leadership_alert: boolean;
+  notify_on_proposal: boolean;
 };
 
 export type GoogleChatUpdateFlagRow = {

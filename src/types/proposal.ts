@@ -125,9 +125,13 @@ export type ProposalDialog =
 
 export type ProposalsState = {
   proposals: Proposal[];
+  /** The ones it's the current person's turn to approve. */
+  waitingForYou: Proposal[];
   eventsByProposalId: Record<string, ProposalEvent[]>;
   isLoading: boolean;
-  /** Loads a proposal's history if it isn't loaded yet. */
+  /** Loads the list again and returns it, or null if it couldn't load. */
+  reloadProposals: () => Promise<Proposal[] | null>;
+  /** Loads a proposal's latest history. */
   loadProposalEvents: (proposalId: string) => Promise<void>;
   propose: (formValues: ProposalFormValues) => Promise<void>;
   editProposal: (proposal: Proposal, formValues: ProposalFormValues) => Promise<void>;
@@ -135,6 +139,13 @@ export type ProposalsState = {
   requestProposalChanges: (proposal: Proposal, note: string) => Promise<void>;
   declineProposal: (proposal: Proposal, note: string) => Promise<void>;
   withdrawProposal: (proposal: Proposal, note: string) => Promise<void>;
+};
+
+export type ProposalOpenFromUrlProps = {
+  proposals: Proposal[];
+  isLoading: boolean;
+  onReloadProposals: ProposalsState["reloadProposals"];
+  onOpenProposal: (proposalId: string) => void;
 };
 
 export type ProposalDetailsProps = {
