@@ -3,6 +3,7 @@ import DashboardPanel from "@/components/dashboard/dashboard-panel";
 import { formatWorkday, getTaskBoardHref } from "@/lib/dashboard";
 import type { DashboardComplianceProps } from "@/types/dashboard";
 
+// These mean the same thing in every theme, so they never follow the accent color.
 const HEALTH_LABELS = [
   { key: "onTrack", label: "On track", className: "bg-emerald-500" },
   { key: "atRisk", label: "At risk", className: "bg-amber-500" },
@@ -64,7 +65,7 @@ export default function DashboardCompliance({ compliance }: DashboardComplianceP
               <li key={workdayCompliance.workday} className="grid grid-cols-[6.5rem_minmax(0,1fr)_5.5rem] items-center gap-2 text-sm">
                 <span className="truncate text-muted-foreground">{formatWorkday(workdayCompliance.workday)}</span>
                 <span aria-hidden className="flex h-2 overflow-hidden rounded-full bg-muted">
-                  <span className="h-full bg-primary" style={{ width: `${(updatedCount / largestExpectedCount) * 100}%` }} />
+                  <span className="h-full bg-emerald-500" style={{ width: `${(updatedCount / largestExpectedCount) * 100}%` }} />
                   <span
                     className="h-full bg-amber-500"
                     style={{ width: `${(workdayCompliance.missedCount / largestExpectedCount) * 100}%` }}
