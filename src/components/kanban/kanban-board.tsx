@@ -30,6 +30,7 @@ import KanbanOpenTaskFromUrl from "@/components/kanban/kanban-open-task-from-url
 import KanbanOperationNoteDialog from "@/components/kanban/kanban-operation-note-dialog";
 import KanbanStageTransitionDialog from "@/components/kanban/kanban-stage-transition-dialog";
 import KanbanCardActionsDialog from "@/components/kanban/kanban-card-actions-dialog";
+import KanbanFilterOwnerFromUrl from "@/components/kanban/kanban-filter-owner-from-url";
 import KanbanCommandPalette from "@/components/kanban/kanban-command-palette";
 import KanbanTaskCreateDialog from "@/components/kanban/kanban-task-create-dialog";
 import KanbanTaskDetailsPanel from "@/components/kanban/kanban-task-details-panel";
@@ -137,6 +138,8 @@ export default function KanbanBoard() {
   const [tasksBeforeDrag, setTasksBeforeDrag] = useState<KanbanTasksByStatus | null>(null);
   const [blockedMoveNotice, setBlockedMoveNotice] = useState<string | null>(null);
   const [taskFilters, setTaskFilters] = useState<KanbanTaskFilters>(EMPTY_KANBAN_TASK_FILTERS);
+  // Set by See cards, so it shows all of the person's cards. Cleared by the next filter change.
+  const [isShowingAllOfOwner, setIsShowingAllOfOwner] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutListOpen, setIsShortcutListOpen] = useState(false);
   const [openDialogKind, setOpenDialogKind] = useState<KanbanTaskDialogKind | null>(null);
@@ -169,7 +172,8 @@ export default function KanbanBoard() {
   // G13: members always, and heads who pick "My cards", see only their own work. The database
   // already hides other cards from members; this mirrors it for mock mode and "viewing as".
   const isShowingOnlyMyCards =
-    !KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canViewAllCards || boardCardScope === "mine";
+    !KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canViewAllCards ||
+    (boardCardScope === "mine" && !isShowingAllOfOwner);
   const myWorkTasksByStatus = useMemo(() => {
     if (!isShowingOnlyMyCards) {
       return tasksByStatus;
@@ -269,6 +273,11 @@ export default function KanbanBoard() {
     };
   }, [tasksByStatus]);
 
+  function handleChangeFilters(filters: KanbanTaskFilters) {
+    setTaskFilters(filters);
+    setIsShowingAllOfOwner(false);
+  }
+
   function handleSelectView(view: KanbanBoardView) {
     setSelectedView(view);
     setBlockedMoveNotice(null);
@@ -295,7 +304,7 @@ export default function KanbanBoard() {
   }
 
   function handleClickShowReviews() {
-    setTaskFilters({ ...EMPTY_KANBAN_TASK_FILTERS, statuses: ["needs-review"] });
+    handleChangeFilters({ ...EMPTY_KANBAN_TASK_FILTERS, statuses: ["needs-review"] });
   }
 
   function resetDragState() {
@@ -664,6 +673,13 @@ export default function KanbanBoard() {
     return collisions;
   }, []);
 
+  const handleFilterOwner = useCallback((ownerName: string) => {
+    setTaskFilters({ ...EMPTY_KANBAN_TASK_FILTERS, ownerNames: [ownerName] });
+    setIsShowingAllOfOwner(true);
+    // See cards may have been clicked in the details panel, which covers the board.
+    setIsDetailsPanelOpen(false);
+  }, []);
+
   return (
     <DndContext
       id={dndContextId}
@@ -750,7 +766,7 @@ export default function KanbanBoard() {
       <KanbanBoardFilters
         searchInputRef={searchInputRef}
         filters={taskFilters}
-        onChangeFilters={setTaskFilters}
+        onChangeFilters={handleChangeFilters}
         teamMembers={teamMembers}
         selectedView={selectedView}
         onSelectView={handleSelectView}
@@ -767,7 +783,7 @@ export default function KanbanBoard() {
       ) : isEveryCardFilteredOut && !isLoading ? (
         <Empty className="mx-4 sm:mx-6">
           <EmptyTitle>No cards match your filters</EmptyTitle>
-          <Button variant="outline" onClick={() => setTaskFilters(EMPTY_KANBAN_TASK_FILTERS)}>
+          <Button variant="outline" onClick={() => handleChangeFilters(EMPTY_KANBAN_TASK_FILTERS)}>
             <X aria-hidden />
             Clear filters
           </Button>
@@ -807,6 +823,9 @@ export default function KanbanBoard() {
       <Suspense fallback={null}>
         <KanbanOpenTaskFromUrl tasksByStatus={tasksByStatus} onOpenTask={openDetailsPanel} />
       </Suspense>
+      <Suspense fallback={null}>
+        <KanbanFilterOwnerFromUrl onFilterOwner={handleFilterOwner} />
+      </Suspense>
 
       <KanbanCommandPalette
         isOpen={isCommandPaletteOpen}
@@ -816,7 +835,7 @@ export default function KanbanBoard() {
         activeFilterCount={activeFilterCount}
         onOpenTask={openDetailsPanel}
         onClickNewTask={() => openTaskDialog("create", null)}
-        onClearFilters={() => setTaskFilters(EMPTY_KANBAN_TASK_FILTERS)}
+        onClearFilters={() => handleChangeFilters(EMPTY_KANBAN_TASK_FILTERS)}
         onShowShortcuts={() => setIsShortcutListOpen(true)}
       />
       <KeyboardShortcutsDialog

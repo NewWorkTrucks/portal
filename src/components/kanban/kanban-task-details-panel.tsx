@@ -23,6 +23,7 @@ import {
   Timer,
   UserRoundPen,
 } from "lucide-react";
+import PersonName from "@/components/people/person-name";
 import HintTooltip from "@/components/hint-tooltip";
 import { type ReactNode, useState } from "react";
 import AttachmentPicker from "@/components/attachment-picker";
@@ -173,12 +174,12 @@ export default function KanbanTaskDetailsPanel({
         <dl className="grid grid-cols-2 gap-4">
           <DetailRow label="Owner">
             <UserAvatar name={task.ownerName} />
-            {task.ownerName}
+            <PersonName name={task.ownerName} />
           </DetailRow>
           {task.assignedByName && (
             <DetailRow label="Assigned by">
               <UserAvatar name={task.assignedByName} />
-              {task.assignedByName}
+              <PersonName name={task.assignedByName} />
             </DetailRow>
           )}
           <DetailRow label="Due date">
@@ -204,7 +205,7 @@ export default function KanbanTaskDetailsPanel({
           {task.status === "needs-review" && task.reviewerName && (
             <DetailRow label="Reviewer">
               <UserAvatar name={task.reviewerName} />
-              {task.reviewerName}
+              <PersonName name={task.reviewerName} />
             </DetailRow>
           )}
           {task.deferralCount > 0 && (

@@ -11,3 +11,8 @@ export type KanbanTaskFilters = {
   priorities: KanbanTaskPriority[];
   dueDate: KanbanDueDateFilter;
 };
+
+export type KanbanFilterOwnerFromUrlProps = {
+  /** Must keep the same identity between renders. */
+  onFilterOwner: (ownerName: string) => void;
+};

@@ -1,7 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import MeetingRow from "@/components/meetings/meeting-row";
+import PersonName from "@/components/people/person-name";
 import { getCentralToday } from "@/lib/daily-tasks";
 import { describeMeetingAudience, getMeetingTiming } from "@/lib/meetings";
 import type { Meeting, MeetingListProps, MeetingOccurrence } from "@/types/meeting";
@@ -25,13 +27,32 @@ export default function MeetingList({
       : (teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone");
   }
 
+  /** "you" stays plain text; everyone else opens a preview. */
+  function renderPerson(personId: string, selfLabel: string) {
+    return personId === currentUser.id ? (
+      selfLabel
+    ) : (
+      <PersonName name={getPersonName(personId)} personId={personId} />
+    );
+  }
+
   /** "Organized by Avery · Everyone in NWT, Sam", or only the organizer when there's no one else. */
-  function getPeopleText(meeting: Meeting): string {
-    const organizerName = getPersonName(meeting.organizerId);
-    const audienceText = describeMeetingAudience(meeting, organizerName, availableBusinesses);
-    const otherPeopleText = [...(audienceText ? [audienceText] : []), ...meeting.guestIds.map(getPersonName)].join(", ");
-    const organizerText = `Organized by ${organizerName === "You" ? "you" : organizerName}`;
-    return otherPeopleText ? `${organizerText} · ${otherPeopleText}` : organizerText;
+  function renderPeople(meeting: Meeting) {
+    const audienceText = describeMeetingAudience(meeting, getPersonName(meeting.organizerId), availableBusinesses);
+
+    return (
+      <>
+        Organized by {renderPerson(meeting.organizerId, "you")}
+        {(audienceText || meeting.guestIds.length > 0) && " · "}
+        {audienceText}
+        {meeting.guestIds.map((guestId, guestIndex) => (
+          <Fragment key={guestId}>
+            {(audienceText || guestIndex > 0) && ", "}
+            {renderPerson(guestId, "You")}
+          </Fragment>
+        ))}
+      </>
+    );
   }
 
   function hasAttended(occurrence: MeetingOccurrence, personId: string): boolean {
@@ -75,7 +96,7 @@ export default function MeetingList({
           occurrence={occurrence}
           timing={getMeetingTiming(occurrence, nowTimestamp)}
           isDateShown={isDateShown}
-          peopleText={getPeopleText(occurrence.meeting)}
+          people={renderPeople(occurrence.meeting)}
           attendedNames={getAttendedNames(occurrence)}
           isAttended={hasAttended(occurrence, currentUser.id)}
           canSetAttended={canSetAttended(occurrence)}

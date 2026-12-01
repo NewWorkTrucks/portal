@@ -7,6 +7,7 @@ import KanbanOperationNoteForm from "@/components/forms/kanban-operation-note-fo
 import KanbanActivityFiles from "@/components/kanban/kanban-activity-files";
 import KanbanActivityReceipt from "@/components/kanban/kanban-activity-receipt";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
+import PersonName from "@/components/people/person-name";
 import ExpandableContent from "@/components/expandable-content";
 import RichNoteText from "@/components/rich-note-text";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,7 @@ function KanbanTaskActivityEntry({
         </button>
       )}
       <p className="text-xs">
-        <span className="font-medium">{auditLogEntry.actorName}</span>{" "}
+        <PersonName name={auditLogEntry.actorName} className="font-medium" />{" "}
         <span className="text-muted-foreground">
           {label.toLowerCase()} · {auditLogEntry.summary}
         </span>

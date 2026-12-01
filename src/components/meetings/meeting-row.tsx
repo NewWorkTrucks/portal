@@ -30,7 +30,7 @@ export default function MeetingRow({
   occurrence,
   timing,
   isDateShown,
-  peopleText,
+  people,
   attendedNames,
   isAttended,
   canSetAttended,
@@ -59,7 +59,7 @@ export default function MeetingRow({
       </time>
       <div className="flex min-w-0 flex-1 basis-52 flex-col gap-0.5">
         <span className={cn("font-medium break-words", isEnded && "text-muted-foreground")}>{meeting.title}</span>
-        <span className="text-xs break-words text-muted-foreground">{peopleText}</span>
+        <span className="text-xs break-words text-muted-foreground">{people}</span>
         {meeting.recurrence && (
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Repeat2 aria-hidden className="size-3 shrink-0" />
