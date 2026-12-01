@@ -1,16 +1,20 @@
 "use client";
 
-import { CalendarOff, CalendarX2 } from "lucide-react";
+import { CalendarOff, CalendarX2, Unplug } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getMyTodaysMeetings } from "@/api/meetings";
+import { disconnectMyCalendar, getMyTodaysMeetings } from "@/api/meetings";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
 import DashboardPanel from "@/components/dashboard/dashboard-panel";
 import { useDataMode } from "@/components/data-mode-provider";
+import ConnectCalendarPrompt from "@/components/meetings/connect-calendar-prompt";
 import MeetingRow from "@/components/meetings/meeting-row";
+import { Button } from "@/components/ui/button";
+import { CALENDAR_CONNECT_FAILURES, CALENDAR_OUTCOME_PARAM } from "@/constants/google-calendar";
 import { buildMockTodaysMeetings } from "@/data/mock-meetings";
 import { getMeetingTiming } from "@/lib/meetings";
 import { describeRequestError } from "@/lib/request-error";
+import { showErrorToast, showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import type { TodaysMeetingsLoadState, TodaysMeetingsResult } from "@/types/meeting";
 
 const CLOCK_TICK_MS = 60_000;
@@ -25,10 +29,52 @@ export default function TodaysMeetingsPanel() {
   const [nowTimestamp, setNowTimestamp] = useState(0);
   // Bumped to load again: on Retry, and when the person comes back to the tab.
   const [reloadCount, setReloadCount] = useState(0);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
 
   function handleClickRetry() {
     setReloadCount((currentCount) => currentCount + 1);
   }
+
+  async function handleClickDisconnect() {
+    setIsDisconnecting(true);
+    try {
+      const { isRevokedAtGoogle } = await disconnectMyCalendar();
+      if (isRevokedAtGoogle) {
+        showSuccessToast("Google Calendar disconnected");
+      } else {
+        showErrorToast("Disconnected, but Google may still list the portal", {
+          description:
+            "The portal deleted its access. To remove it at Google too, open your Google Account, go to Security, then your connections to third-party apps.",
+        });
+      }
+      setReloadCount((currentCount) => currentCount + 1);
+    } catch (disconnectError) {
+      showRequestErrorToast(disconnectError, "disconnect Google Calendar");
+    } finally {
+      setIsDisconnecting(false);
+    }
+  }
+
+  useEffect(() => {
+    // Google sends the person back here with the outcome in the URL. The timer lets the toast host
+    // start first; removing the outcome stops a reload from showing the message again.
+    const outcomeTimer = setTimeout(() => {
+      const currentUrl = new URL(window.location.href);
+      const outcome = currentUrl.searchParams.get(CALENDAR_OUTCOME_PARAM);
+      if (!outcome) {
+        return;
+      }
+      currentUrl.searchParams.delete(CALENDAR_OUTCOME_PARAM);
+      window.history.replaceState(null, "", currentUrl);
+      const failure = CALENDAR_CONNECT_FAILURES[outcome];
+      if (outcome === "connected") {
+        showSuccessToast("Google Calendar connected");
+      } else if (failure) {
+        showErrorToast(failure.title, { description: failure.description });
+      }
+    }, 0);
+    return () => clearTimeout(outcomeTimer);
+  }, []);
 
   useEffect(() => {
     let isCancelled = false;
@@ -77,10 +123,12 @@ export default function TodaysMeetingsPanel() {
     <DashboardPanel title="Today's meetings" description="Only your own meetings.">
       {loadState.status === "loading" ? (
         <p className="text-sm text-muted-foreground">Loading today&apos;s meetings…</p>
-      ) : loadState.status === "not-connected" ? (
+      ) : loadState.status === "not-connected" || loadState.status === "reconnect-needed" ? (
+        <ConnectCalendarPrompt isReconnecting={loadState.status === "reconnect-needed"} />
+      ) : loadState.status === "not-set-up" ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <CalendarOff aria-hidden className="size-4 shrink-0" />
-          Meetings aren&apos;t connected to the portal yet. Check your calendar for today&apos;s meetings.
+          Meetings aren&apos;t set up in the portal yet. Check your calendar for today&apos;s meetings.
         </p>
       ) : loadState.meetings.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -93,6 +141,18 @@ export default function TodaysMeetingsPanel() {
             <MeetingRow key={meeting.id} meeting={meeting} timing={getMeetingTiming(meeting, nowTimestamp)} />
           ))}
         </ul>
+      )}
+      {dataMode === "live" && loadState.status === "ready" && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="w-fit text-muted-foreground"
+          onClick={handleClickDisconnect}
+          disabled={isDisconnecting}
+        >
+          <Unplug aria-hidden />
+          {isDisconnecting ? "Disconnecting…" : "Disconnect Google Calendar"}
+        </Button>
       )}
     </DashboardPanel>
   );
