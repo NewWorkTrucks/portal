@@ -47,7 +47,7 @@ export function describeStageTransition(transition: KanbanStageTransition): stri
       return joinNoteSections([
         formatNoteSection("Completed", transition.completedWork),
         formatNoteSection("Outcome", transition.outcome),
-        formatNoteSection("Notes", transition.notes),
+        ...(transition.notes ? [formatNoteSection("Notes", transition.notes)] : []),
       ]);
   }
 }

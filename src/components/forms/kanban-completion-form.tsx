@@ -23,29 +23,29 @@ const COMPLETION_FIELDS: {
   name: keyof KanbanCompletionValues;
   label: string;
   placeholder: string;
-  error: string;
+  /** Shown when the field is empty. Left out for optional fields. */
+  requiredError?: string;
 }[] = [
   {
     name: "completedWork",
     label: "Completed work",
     placeholder: "e.g. Wrote the template and checked it against management's format.",
-    error: "Describe the completed work.",
+    requiredError: "Describe the completed work.",
   },
   {
     name: "outcome",
     label: "Outcome",
     placeholder: "e.g. Template approved for the Friday reports.",
-    error: "Describe the outcome.",
+    requiredError: "Describe the outcome.",
   },
   {
     name: "notes",
-    label: "Notes",
+    label: "Notes (optional)",
     placeholder: "e.g. Reuse this for the RWT team later.",
-    error: "A note is required.",
   },
 ];
 
-/** E2-9: the closing summary every Done card needs. */
+/** E2-9: the closing summary every Done card needs. The completed work and outcome are required; notes are optional. */
 export default function KanbanCompletionForm({
   mentionables,
   submitLabel = "Mark as Done",
@@ -68,8 +68,8 @@ export default function KanbanCompletionForm({
     const validationErrors: Partial<Record<keyof KanbanCompletionValues, string>> = {};
     for (const completionField of COMPLETION_FIELDS) {
       const fieldLengthError = getNoteLengthError(formValues[completionField.name]);
-      if (!formValues[completionField.name].trim()) {
-        validationErrors[completionField.name] = completionField.error;
+      if (completionField.requiredError && !formValues[completionField.name].trim()) {
+        validationErrors[completionField.name] = completionField.requiredError;
       } else if (fieldLengthError) {
         validationErrors[completionField.name] = fieldLengthError;
       }

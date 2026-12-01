@@ -21,7 +21,7 @@ export type KanbanDeferralValues = {
   revisitDate: string;
 };
 
-/** E2-9: the closing summary. */
+/** E2-9: the closing summary. `notes` is optional and can be empty. */
 export type KanbanCompletionValues = { completedWork: string; outcome: string; notes: string };
 
 /**
