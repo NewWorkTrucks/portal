@@ -26,6 +26,7 @@ import {
   MessageSquareText,
   Timer,
 } from "lucide-react";
+import RelativeDate from "@/components/relative-date";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useCurrentUser } from "@/components/current-user-provider";
@@ -41,8 +42,8 @@ import UserAvatar from "@/components/user-avatar";
 import { KANBAN_PRIORITY_BADGE_CLASS_NAMES } from "@/constants/kanban-task-priorities";
 import { useBoardBusinesses } from "@/hooks/use-board-businesses";
 import { cn } from "@/lib/utils";
-import { findSubtasksOf, formatEstimatedTurnaround, formatKanbanDate, getSubtaskProgress } from "@/lib/kanban";
-import { formatWorkday } from "@/lib/dashboard";
+import { findSubtasksOf, formatEstimatedTurnaround, getSubtaskProgress } from "@/lib/kanban";
+import { formatActualDate } from "@/lib/relative-date";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 import type { KanbanEntrance } from "@/types/kanban-entrance";
@@ -235,20 +236,20 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
             </HintTooltip>
           )}
           {isFullCard && scheduledDate && (
-            <HintTooltip label={`${scheduledDateLabel} ${formatWorkday(scheduledDate)}`} isDisabled={areTooltipsOff}>
+            <HintTooltip label={`${scheduledDateLabel} ${formatActualDate(scheduledDate)}`} isDisabled={areTooltipsOff}>
               <span className="flex items-center gap-1">
                 <CalendarClock aria-hidden className="size-3" />
                 <span className="sr-only">{scheduledDateLabel}</span>
-                {formatKanbanDate(scheduledDate)}
+                <RelativeDate date={scheduledDate} hasTooltip={false} />
               </span>
             </HintTooltip>
           )}
           {task.dueDate && (
-            <HintTooltip label={`Due ${formatWorkday(task.dueDate)}`} isDisabled={areTooltipsOff}>
+            <HintTooltip label={`Due ${formatActualDate(task.dueDate)}`} isDisabled={areTooltipsOff}>
               <span className="flex items-center gap-1">
                 <CalendarDays aria-hidden className="size-3" />
                 <span className="sr-only">Due</span>
-                {formatKanbanDate(task.dueDate)}
+                <RelativeDate date={task.dueDate} hasTooltip={false} />
               </span>
             </HintTooltip>
           )}

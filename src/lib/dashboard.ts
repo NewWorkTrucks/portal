@@ -9,13 +9,6 @@ const WORKDAY_FORMATTER = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-const UPDATED_AT_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "America/Chicago",
-  timeZoneName: "short",
-});
-
 /** "45 min", "5 h" or "2 d 4 h". */
 export function formatDurationHours(hours: number | null): string {
   if (hours === null) {
@@ -41,11 +34,6 @@ export function formatElapsedSince(sinceIso: string, generatedAtIso: string): st
 /** A YYYY-MM-DD workday as "Mon, Nov 23", without shifting it across time zones. */
 export function formatWorkday(isoDate: string): string {
   return WORKDAY_FORMATTER.format(new Date(`${isoDate}T00:00:00Z`));
-}
-
-/** "9:42 AM CST". */
-export function formatDashboardUpdatedAt(isoTimestamp: string): string {
-  return UPDATED_AT_FORMATTER.format(new Date(isoTimestamp));
 }
 
 /** The board deep link that opens a card's details. */

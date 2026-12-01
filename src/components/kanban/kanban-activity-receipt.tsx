@@ -2,10 +2,10 @@
 
 import { Check, CheckCheck, Clock } from "lucide-react";
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from "react";
+import RelativeDate from "@/components/relative-date";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import UserAvatar from "@/components/user-avatar";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import { cn } from "@/lib/utils";
 import type { ActivityReceipt, ActivityReceiptListProps } from "@/types/activity-receipt";
 
@@ -29,9 +29,7 @@ function ActivityReceiptList({ receipts }: ActivityReceiptListProps) {
           <UserAvatar name={receipt.recipientName} className="size-5" />
           <span className="min-w-0 flex-1 truncate font-medium">{receipt.recipientName}</span>
           {receipt.seenAt ? (
-            <time dateTime={receipt.seenAt} className="text-muted-foreground tabular-nums">
-              {formatAuditLogTimestamp(receipt.seenAt)}
-            </time>
+            <RelativeDate date={receipt.seenAt} className="shrink-0 text-muted-foreground tabular-nums" />
           ) : (
             <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
               <Clock aria-hidden className="size-3" />

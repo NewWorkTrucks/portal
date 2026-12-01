@@ -3,7 +3,7 @@
 import { CalendarClock, CalendarDays, Eye, MessageSquareText, Paperclip, Repeat, Repeat2, Timer } from "lucide-react";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { Kbd } from "@/components/ui/kbd";
-import { formatWorkday } from "@/lib/dashboard";
+import { formatActualDate } from "@/lib/relative-date";
 import { formatEstimatedTurnaround } from "@/lib/kanban";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import { toPlainNoteText } from "@/lib/rich-note";
@@ -15,10 +15,10 @@ export default function KanbanCardPreview({ task, businessName }: KanbanCardPrev
 
   const scheduledDate = task.followUpDate ?? task.revisitDate;
   const details = [
-    { Icon: CalendarDays, text: task.dueDate && `Due ${formatWorkday(task.dueDate)}` },
+    { Icon: CalendarDays, text: task.dueDate && `Due ${formatActualDate(task.dueDate)}` },
     {
       Icon: CalendarClock,
-      text: scheduledDate && `${task.followUpDate ? "Follow up" : "Revisit"} ${formatWorkday(scheduledDate)}`,
+      text: scheduledDate && `${task.followUpDate ? "Follow up" : "Revisit"} ${formatActualDate(scheduledDate)}`,
     },
     {
       Icon: Timer,

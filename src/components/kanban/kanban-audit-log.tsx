@@ -1,13 +1,13 @@
 "use client";
 
 import { Archive, Bell } from "lucide-react";
+import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import RichNoteText from "@/components/rich-note-text";
 import UserAvatar from "@/components/user-avatar";
 import { AUDIT_LOG_ACTION_DISPLAY } from "@/constants/audit-log-actions";
 import { getColumnTitle } from "@/lib/kanban";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 
 export default function KanbanAuditLog() {
   const { auditLogEntries, archivedTasks, mentionables } = useKanbanBoard();
@@ -44,9 +44,7 @@ export default function KanbanAuditLog() {
                   return (
                     <tr key={auditLogEntry.id} className="border-t align-top">
                       <td className="px-3 py-2 whitespace-nowrap text-muted-foreground tabular-nums">
-                        <time dateTime={auditLogEntry.occurredAt}>
-                          {formatAuditLogTimestamp(auditLogEntry.occurredAt)}
-                        </time>
+                        <RelativeDate date={auditLogEntry.occurredAt} />
                       </td>
                       <td className="px-3 py-2">
                         <span className="flex items-center gap-2">
@@ -109,9 +107,7 @@ export default function KanbanAuditLog() {
                     from {getColumnTitle(archivedTask.status)} · {archivedTask.ownerName}
                   </span>
                 </span>
-                <time dateTime={archivedTask.archivedAt} className="text-xs text-muted-foreground tabular-nums">
-                  {formatAuditLogTimestamp(archivedTask.archivedAt)}
-                </time>
+                <RelativeDate date={archivedTask.archivedAt} className="text-xs text-muted-foreground tabular-nums" />
               </li>
             ))}
           </ul>

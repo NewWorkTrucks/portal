@@ -1,6 +1,6 @@
 import { BellRing, ChevronRight } from "lucide-react";
+import RelativeDate from "@/components/relative-date";
 import UserAvatar from "@/components/user-avatar";
-import { formatKanbanDate } from "@/lib/kanban";
 import type { KanbanReviewQueueProps } from "@/types/kanban-review-queue";
 
 /**
@@ -33,7 +33,12 @@ export default function KanbanReviewQueue({ reviewTasks, onOpenTask }: KanbanRev
                 <span className="block font-medium break-words">{reviewTask.title}</span>
                 <span className="text-muted-foreground">
                   {reviewTask.ownerName}
-                  {reviewTask.dueDate && ` · Due ${formatKanbanDate(reviewTask.dueDate)}`}
+                  {reviewTask.dueDate && (
+                    <>
+                      {" · Due "}
+                      <RelativeDate date={reviewTask.dueDate} />
+                    </>
+                  )}
                 </span>
               </span>
               <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />

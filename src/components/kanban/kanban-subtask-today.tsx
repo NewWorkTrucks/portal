@@ -2,6 +2,7 @@
 
 import { CalendarCheck } from "lucide-react";
 import { useMemo } from "react";
+import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ExpandableContent from "@/components/expandable-content";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
@@ -10,7 +11,6 @@ import PersonName from "@/components/people/person-name";
 import UserAvatar from "@/components/user-avatar";
 import { AUDIT_LOG_ACTION_DISPLAY } from "@/constants/audit-log-actions";
 import { getTodayIsoDate, getWorkdayIsoDate } from "@/lib/kanban";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import type { KanbanAuditLogAction } from "@/types/audit-log";
 import type { KanbanSubtaskAccomplishment, KanbanSubtaskTodayProps } from "@/types/kanban-parent-reporting";
 
@@ -73,9 +73,7 @@ export default function KanbanSubtaskToday({ subtasks, onOpenTask }: KanbanSubta
                   className="text-sm"
                 />
               </ExpandableContent>
-              <time dateTime={auditLogEntry.occurredAt} className="text-xs text-muted-foreground tabular-nums">
-                {formatAuditLogTimestamp(auditLogEntry.occurredAt)}
-              </time>
+              <RelativeDate date={auditLogEntry.occurredAt} className="w-fit text-xs text-muted-foreground tabular-nums" />
             </li>
           ))}
         </ul>

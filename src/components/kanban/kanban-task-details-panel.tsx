@@ -21,6 +21,7 @@ import {
   Timer,
   UserRoundPen,
 } from "lucide-react";
+import RelativeDate from "@/components/relative-date";
 import PersonName from "@/components/people/person-name";
 import { type ReactNode, useState } from "react";
 import AttachmentPicker from "@/components/attachment-picker";
@@ -57,7 +58,7 @@ import { MAX_ATTACHMENT_SIZE_BYTES } from "@/constants/attachments";
 import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
-import { formatEstimatedTurnaround, formatKanbanDate, getSubtaskProgress } from "@/lib/kanban";
+import { formatEstimatedTurnaround, getSubtaskProgress } from "@/lib/kanban";
 import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import { describeRecurrence } from "@/lib/kanban-recurrence";
 import { showRequestErrorToast } from "@/lib/toast";
@@ -177,7 +178,7 @@ export default function KanbanTaskDetailsPanel({
           )}
           <DetailRow label="Due date">
             <CalendarDays aria-hidden className="size-3.5 text-muted-foreground" />
-            {formatKanbanDate(task.dueDate)}
+            {task.dueDate ? <RelativeDate date={task.dueDate} isFocusable /> : "Not set"}
           </DetailRow>
           <DetailRow label="Estimated turnaround">
             <Timer aria-hidden className="size-3.5 text-muted-foreground" />
@@ -186,13 +187,13 @@ export default function KanbanTaskDetailsPanel({
           {task.followUpDate && (
             <DetailRow label="Follow up">
               <CalendarClock aria-hidden className="size-3.5 text-muted-foreground" />
-              {formatKanbanDate(task.followUpDate)}
+              <RelativeDate date={task.followUpDate} isFocusable />
             </DetailRow>
           )}
           {task.revisitDate && (
             <DetailRow label="Revisit">
               <CalendarClock aria-hidden className="size-3.5 text-muted-foreground" />
-              {formatKanbanDate(task.revisitDate)}
+              <RelativeDate date={task.revisitDate} isFocusable />
             </DetailRow>
           )}
           {task.status === "needs-review" && task.reviewerName && (
@@ -206,7 +207,7 @@ export default function KanbanTaskDetailsPanel({
           )}
           {task.lastDailyUpdateAt && (
             <DetailRow label="Last daily update">
-              {formatAuditLogTimestamp(task.lastDailyUpdateAt)}
+              <RelativeDate date={task.lastDailyUpdateAt} isFocusable />
             </DetailRow>
           )}
         </dl>
@@ -217,7 +218,9 @@ export default function KanbanTaskDetailsPanel({
               <ExpandableContent collapsedHeightRem={5}>{task.waitingDetails.waitingOnWhat}</ExpandableContent>
             </DetailRow>
             <DetailRow label="Who">{task.waitingDetails.waitingOnWho}</DetailRow>
-            <DetailRow label="Contacted">{formatKanbanDate(task.waitingDetails.contactedDate)}</DetailRow>
+            <DetailRow label="Contacted">
+              <RelativeDate date={task.waitingDetails.contactedDate} isFocusable />
+            </DetailRow>
           </dl>
         )}
         {task.blockerDetails && (

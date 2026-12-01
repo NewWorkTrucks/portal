@@ -2,6 +2,7 @@
 
 import { Bell, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
+import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { usePortalNotifications } from "@/components/notifications/use-portal-notifications";
 import HintTooltip from "@/components/hint-tooltip";
@@ -16,7 +17,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import UserAvatar from "@/components/user-avatar";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import { describeNotification, getNotificationHref } from "@/lib/notifications";
 import { toPlainNoteText } from "@/lib/rich-note";
 import { cn } from "@/lib/utils";
@@ -127,7 +127,7 @@ export default function NotificationsMenu() {
                       </span>
                     )}
                     <span className="text-[11px] text-muted-foreground">
-                      {formatAuditLogTimestamp(notification.createdAt)}
+                      <RelativeDate date={notification.createdAt} />
                     </span>
                   </span>
                   {!notification.isRead && (

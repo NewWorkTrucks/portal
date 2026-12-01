@@ -2,12 +2,12 @@
 
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { type KeyboardEvent, useRef } from "react";
+import RelativeDate from "@/components/relative-date";
 import AttachmentPreview from "@/components/attachments/attachment-preview";
 import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDownloadAttachment } from "@/hooks/use-download-attachment";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import { formatFileSize } from "@/lib/kanban-stages";
 import type { AttachmentViewerDialogProps } from "@/types/attachment";
 
@@ -65,7 +65,7 @@ export default function AttachmentViewerDialog({
                 <DialogDescription aria-live="polite">
                   {hasSeveralFiles && `${attachmentIndex + 1} of ${attachments.length} · `}
                   {formatFileSize(attachment.sizeBytes)} · {attachment.uploadedByName} ·{" "}
-                  {formatAuditLogTimestamp(attachment.uploadedAt)}
+                  <RelativeDate date={attachment.uploadedAt} />
                 </DialogDescription>
               </DialogHeader>
               <HintTooltip label="Download">

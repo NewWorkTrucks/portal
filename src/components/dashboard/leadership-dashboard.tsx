@@ -2,6 +2,7 @@
 
 import { Lock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import RelativeDate from "@/components/relative-date";
 import { getLeadershipDashboard } from "@/api/dashboard";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DashboardAttentionList from "@/components/dashboard/dashboard-attention-list";
@@ -14,7 +15,6 @@ import { useDataMode } from "@/components/data-mode-provider";
 import { Button } from "@/components/ui/button";
 import { buildMockLeadershipDashboard } from "@/data/mock-dashboard";
 import { MOCK_MENTION_GROUPS } from "@/data/mock-mention-groups";
-import { formatDashboardUpdatedAt } from "@/lib/dashboard";
 import { describeRequestError } from "@/lib/request-error";
 import type { DashboardLoadState, LeadershipDashboardResult } from "@/types/dashboard";
 
@@ -105,7 +105,7 @@ export default function LeadershipDashboard() {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground" aria-live="polite">
-          {currentBusiness.shortName} · Updated {formatDashboardUpdatedAt(dashboard.generatedAt)}
+          {currentBusiness.shortName} · Updated <RelativeDate date={dashboard.generatedAt} />
         </p>
         <Button variant="outline" size="sm" onClick={handleClickRefresh} disabled={isRefreshing}>
           <RefreshCw aria-hidden className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />

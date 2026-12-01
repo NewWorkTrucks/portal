@@ -1,5 +1,6 @@
 import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, Undo2 } from "lucide-react";
 import Link from "next/link";
+import RelativeDate from "@/components/relative-date";
 import PersonName from "@/components/people/person-name";
 import ProposalHistory from "@/components/proposals/proposal-history";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
-import { formatEstimatedTurnaround, formatKanbanDate } from "@/lib/kanban";
+import { formatEstimatedTurnaround } from "@/lib/kanban";
 import { cn } from "@/lib/utils";
 import type { ProposalDetailsProps } from "@/types/proposal";
 
@@ -93,7 +94,7 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
         </div>
         <div>
           <dt className="text-muted-foreground">Due date</dt>
-          <dd>{proposal.dueDate ? formatKanbanDate(proposal.dueDate) : "None"}</dd>
+          <dd>{proposal.dueDate ? <RelativeDate date={proposal.dueDate} isFocusable /> : "None"}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Turnaround</dt>

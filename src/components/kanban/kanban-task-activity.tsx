@@ -2,6 +2,7 @@
 
 import { ChevronDown, History, ListTree, MessageCircle, MessageSquareText } from "lucide-react";
 import { useMemo, useState } from "react";
+import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import KanbanOperationNoteForm from "@/components/forms/kanban-operation-note-form";
 import AttachmentGrid from "@/components/attachments/attachment-grid";
@@ -15,7 +16,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AUDIT_LOG_ACTION_DISPLAY, UPDATE_AUDIT_LOG_ACTIONS } from "@/constants/audit-log-actions";
 import { useTaskReceipts } from "@/hooks/use-task-receipts";
 import { showRequestErrorToast } from "@/lib/toast";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import type { KanbanAuditLogEntry } from "@/types/audit-log";
 import type {
   KanbanTaskActivityEntryProps,
@@ -74,14 +74,11 @@ function KanbanTaskActivityEntry({
       {entryAttachments.length > 0 && (
         <AttachmentGrid attachments={entryAttachments} label="Files posted with this update" />
       )}
-      <time
-        dateTime={auditLogEntry.occurredAt}
-        className="text-xs text-muted-foreground tabular-nums"
-      >
-        {formatAuditLogTimestamp(auditLogEntry.occurredAt)}
+      <span className="text-xs text-muted-foreground tabular-nums">
+        <RelativeDate date={auditLogEntry.occurredAt} />
         {auditLogEntry.simulatedByName &&
           ` · via ${auditLogEntry.simulatedByName} (viewing as)`}
-      </time>
+      </span>
       <KanbanActivityReceipt
         activityId={auditLogEntry.id}
         receipts={receiptsByActivityId.get(auditLogEntry.id) ?? []}

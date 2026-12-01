@@ -1,14 +1,9 @@
+import RelativeDate from "@/components/relative-date";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { PROPOSAL_EVENT_LABELS, PROPOSAL_FIELD_LABELS } from "@/constants/proposals";
 import { formatEstimatedTurnaround, formatKanbanDate } from "@/lib/kanban";
 import type { KanbanEstimatedTurnaround } from "@/types/kanban";
 import type { ProposalFields, ProposalHistoryProps } from "@/types/proposal";
-
-const HISTORY_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "America/Chicago",
-});
 
 const LONG_VALUE_LENGTH = 80;
 
@@ -58,9 +53,7 @@ export default function ProposalHistory({ events, teamMembers }: ProposalHistory
                 )}
                 <span className="text-muted-foreground"> · version {proposalEvent.version}</span>
               </span>
-              <time dateTime={proposalEvent.occurredAt} className="text-xs text-muted-foreground">
-                {HISTORY_TIME_FORMATTER.format(new Date(proposalEvent.occurredAt))}
-              </time>
+              <RelativeDate date={proposalEvent.occurredAt} className="text-xs text-muted-foreground" />
             </div>
             {fieldChanges.length > 0 && (
               <ul className="flex flex-col gap-0.5 text-muted-foreground">

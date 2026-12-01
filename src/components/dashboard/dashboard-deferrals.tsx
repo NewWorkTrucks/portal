@@ -1,7 +1,7 @@
 import Link from "next/link";
+import RelativeDate from "@/components/relative-date";
 import DashboardPanel, { DashboardStatTile } from "@/components/dashboard/dashboard-panel";
 import { getTaskBoardHref } from "@/lib/dashboard";
-import { formatAuditLogTimestamp } from "@/lib/kanban-audit-log";
 import { getColumnTitle } from "@/lib/kanban";
 import type { DashboardDeferralsProps } from "@/types/dashboard";
 
@@ -49,11 +49,11 @@ export default function DashboardDeferrals({ deferrals }: DashboardDeferralsProp
             {deferrals.recentReasons.map((deferralReason) => (
               <li key={`${deferralReason.taskId}-${deferralReason.occurredAt}`} className="flex flex-col gap-0.5 rounded-md bg-muted/60 px-3 py-2 text-sm">
                 <span className="line-clamp-3 break-words">{deferralReason.reason}</span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="text-xs break-words text-muted-foreground">
                   <Link href={getTaskBoardHref(deferralReason.taskId)} className="underline-offset-2 hover:underline">
                     {deferralReason.title}
                   </Link>{" "}
-                  · {deferralReason.ownerName} · {formatAuditLogTimestamp(deferralReason.occurredAt)}
+                  · {deferralReason.ownerName} · <RelativeDate date={deferralReason.occurredAt} />
                 </span>
               </li>
             ))}

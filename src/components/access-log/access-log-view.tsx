@@ -2,6 +2,7 @@
 
 import { Download } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import RelativeDate from "@/components/relative-date";
 import { getAccessLogRows } from "@/api/access-log";
 import AccessLogFilterForm from "@/components/forms/access-log-filter-form";
 import { Button } from "@/components/ui/button";
@@ -12,12 +13,6 @@ import type { AccessLogFilterValues, AccessLogRow } from "@/types/access-log";
 
 // The newest 7 calendar days, today included.
 const DEFAULT_RANGE_DAY_COUNT = 6;
-
-const TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "short",
-  timeStyle: "medium",
-  timeZone: "America/Chicago",
-});
 
 /** A YYYY-MM-DD date moved by a number of days. */
 function shiftIsoDate(isoDate: string, dayCount: number): string {
@@ -136,7 +131,9 @@ export default function AccessLogView() {
             <tbody>
               {visibleRows.map((accessLogRow) => (
                 <tr key={`${accessLogRow.occurredAt}-${accessLogRow.path}-${accessLogRow.source}-${accessLogRow.details.activity_id ?? ""}`} className="border-b">
-                  <td className="py-2 pr-4 whitespace-nowrap">{TIME_FORMATTER.format(new Date(accessLogRow.occurredAt))}</td>
+                  <td className="py-2 pr-4 whitespace-nowrap">
+                    <RelativeDate date={accessLogRow.occurredAt} />
+                  </td>
                   <td className="py-2 pr-4">{accessLogRow.personName || "Not signed in"}</td>
                   <td className="py-2 pr-4">{accessLogRow.ipAddress ?? "Unknown"}</td>
                   <td className="py-2 pr-4">{accessLogRow.source === "page" ? "Page" : "Card change"}</td>

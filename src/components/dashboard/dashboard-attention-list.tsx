@@ -1,22 +1,35 @@
 import { CircleCheck } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import RelativeDate from "@/components/relative-date";
 import DashboardPanel from "@/components/dashboard/dashboard-panel";
 import { DASHBOARD_ATTENTION_REASON_DISPLAY, DASHBOARD_ATTENTION_REASON_ORDER } from "@/constants/dashboard";
 import { formatElapsedSince, getTaskBoardHref } from "@/lib/dashboard";
-import { formatKanbanDate } from "@/lib/kanban";
 import type {
   DashboardAttentionItem,
   DashboardAttentionListProps,
   DashboardAttentionReason,
 } from "@/types/dashboard";
 
-function describeAttentionItem(attentionItem: DashboardAttentionItem, generatedAt: string): string {
+function describeAttentionItem(attentionItem: DashboardAttentionItem, generatedAt: string): ReactNode {
   const elapsed = formatElapsedSince(attentionItem.since, generatedAt);
   switch (attentionItem.reason) {
     case "missed-update":
-      return `Missed ${formatKanbanDate(attentionItem.detail)}`;
+      return attentionItem.detail ? (
+        <>
+          Missed <RelativeDate date={attentionItem.detail} />
+        </>
+      ) : (
+        "Missed"
+      );
     case "overdue":
-      return `Due ${formatKanbanDate(attentionItem.detail)}`;
+      return attentionItem.detail ? (
+        <>
+          Due <RelativeDate date={attentionItem.detail} />
+        </>
+      ) : (
+        "Overdue"
+      );
     case "review-over-limit":
       return attentionItem.detail ? `${elapsed} with ${attentionItem.detail}` : `${elapsed} in review`;
     default:
