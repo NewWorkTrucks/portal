@@ -1,5 +1,7 @@
 import type { GoogleChatUpdateKind } from "@/types/google-chat-updates";
+import type { KanbanTaskPriority, KanbanTurnaroundUnit } from "@/types/kanban";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
+import type { ProposalEventAction, ProposalEventDetails, ProposalStatus } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
 
 // Row shapes returned by Supabase (snake_case, as stored). Mapped to app types in src/lib/live.
@@ -127,4 +129,37 @@ export type NotificationPreferencesRow = {
 export type GoogleChatUpdateFlagRow = {
   update_kind: GoogleChatUpdateKind;
   is_enabled: boolean;
+};
+
+/** kanban_proposals (US-3.9). */
+export type KanbanProposalRow = {
+  id: string;
+  business_id: string;
+  proposed_by: string;
+  title: string;
+  description: string;
+  priority: KanbanTaskPriority;
+  due_date: string | null;
+  /** numeric comes back as a number or a string, depending on size. */
+  estimated_turnaround_amount: number | string | null;
+  estimated_turnaround_unit: KanbanTurnaroundUnit | null;
+  status: ProposalStatus;
+  approver_ids: string[];
+  current_step: number;
+  version: number;
+  task_id: string | null;
+  created_at: string;
+};
+
+/** kanban_proposal_events: a proposal's append-only audit log. */
+export type KanbanProposalEventRow = {
+  id: string;
+  proposal_id: string;
+  sequence_number: number;
+  action: ProposalEventAction;
+  actor_id: string | null;
+  note: string;
+  version: number;
+  details: ProposalEventDetails;
+  occurred_at: string;
 };

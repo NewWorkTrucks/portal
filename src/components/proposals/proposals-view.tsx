@@ -1,0 +1,336 @@
+"use client";
+
+import { Lightbulb, Plus } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useCurrentUser } from "@/components/current-user-provider";
+import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
+import ProposalForm from "@/components/forms/proposal-form";
+import ProposalNoteForm from "@/components/forms/proposal-note-form";
+import ProposalDetails from "@/components/proposals/proposal-details";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
+import { useProposals } from "@/hooks/use-proposals";
+import { getCurrentApproverId, getProposalApproverIds, getProposalPermissions, isProposalOpen } from "@/lib/proposals";
+import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
+import type {
+  Proposal,
+  ProposalApprovalFormValues,
+  ProposalDialog,
+  ProposalFormValues,
+} from "@/types/proposal";
+
+const EMPTY_PROPOSAL_FORM_VALUES: ProposalFormValues = {
+  title: "",
+  description: "",
+  priority: "medium",
+  dueDate: null,
+  estimatedTurnaround: null,
+  note: "",
+};
+
+const DIALOG_TITLES: Record<ProposalDialog["kind"], string> = {
+  propose: "Propose work",
+  edit: "Edit proposal",
+  approve: "Approve proposal",
+  "request-changes": "Ask for changes",
+  decline: "Decline proposal",
+  withdraw: "Withdraw proposal",
+};
+
+/**
+ * Proposals (US-3.9): propose work, and approve, change or decline what your team proposes. A
+ * proposal goes up the reporting chain and becomes a card when the person at the top approves it.
+ */
+export default function ProposalsView() {
+  const {
+    proposals,
+    eventsByProposalId,
+    isLoading,
+    loadProposalEvents,
+    propose,
+    editProposal,
+    approveProposal,
+    requestProposalChanges,
+    declineProposal,
+    withdrawProposal,
+  } = useProposals();
+  const { currentUser, currentBusiness, teamMembers } = useCurrentUser();
+
+  const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
+  const [openDialog, setOpenDialog] = useState<ProposalDialog | null>(null);
+
+  const waitingForYou = useMemo(
+    () => proposals.filter((proposal) => getCurrentApproverId(proposal) === currentUser.id),
+    [proposals, currentUser.id],
+  );
+  const yourProposals = useMemo(
+    () => proposals.filter((proposal) => proposal.proposedById === currentUser.id),
+    [proposals, currentUser.id],
+  );
+  const yourTeamsProposals = useMemo(
+    () =>
+      proposals.filter(
+        (proposal) => proposal.proposedById !== currentUser.id && getCurrentApproverId(proposal) !== currentUser.id,
+      ),
+    [proposals, currentUser.id],
+  );
+  const selectedProposal = proposals.find((proposal) => proposal.id === selectedProposalId) ?? null;
+  const canPropose = getProposalApproverIds(teamMembers, currentBusiness.id, currentUser.id).length > 0;
+
+  useEffect(() => {
+    if (selectedProposalId && !eventsByProposalId[selectedProposalId]) {
+      void loadProposalEvents(selectedProposalId);
+    }
+  }, [selectedProposalId, eventsByProposalId, loadProposalEvents]);
+
+  function getPersonName(personId: string): string {
+    return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
+  }
+
+  /** The approver may assign the new card to themselves or anyone below them, like any card. */
+  function getCardOwnerOptions() {
+    return teamMembers.filter(
+      (teamMember) =>
+        teamMember.businessIds.includes(currentBusiness.id) &&
+        (teamMember.id === currentUser.id ||
+          getProposalApproverIds(teamMembers, currentBusiness.id, teamMember.id).includes(currentUser.id)),
+    );
+  }
+
+  function closeDialog() {
+    setOpenDialog(null);
+  }
+
+  /** Runs a save; on failure keeps the dialog open and explains why. */
+  async function runProposalAction(saveAction: () => Promise<void>, failedAction: string, successMessage: string) {
+    try {
+      await saveAction();
+      closeDialog();
+      showSuccessToast(successMessage);
+    } catch (saveError) {
+      showRequestErrorToast(saveError, failedAction);
+    }
+  }
+
+  async function handleSubmitNewProposal(formValues: ProposalFormValues) {
+    await runProposalAction(() => propose(formValues), "send your proposal", "Proposal sent");
+  }
+
+  async function handleSubmitProposalEdit(proposal: Proposal, formValues: ProposalFormValues) {
+    await runProposalAction(
+      () => editProposal(proposal, formValues),
+      "save your changes",
+      `Saved. It goes back to ${getPersonName(proposal.approverIds[0])} to approve.`,
+    );
+  }
+
+  async function handleSubmitApproval(proposal: Proposal, approvalValues: ProposalApprovalFormValues) {
+    const isFinalApproval = proposal.currentStep === proposal.approverIds.length - 1;
+    await runProposalAction(
+      () => approveProposal(proposal, approvalValues),
+      "approve this proposal",
+      isFinalApproval ? "Approved and added to the board" : `Approved. It goes to ${getPersonName(proposal.approverIds[proposal.currentStep + 1])} next.`,
+    );
+  }
+
+  function renderProposalList(listTitle: string, listedProposals: Proposal[], emptyMessage: string) {
+    return (
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-muted-foreground">
+          {listTitle} ({listedProposals.length})
+        </h2>
+        {listedProposals.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {listedProposals.map((proposal) => (
+              <li key={proposal.id}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedProposalId(proposal.id)}
+                  aria-current={proposal.id === selectedProposalId ? "true" : undefined}
+                  className={cn(
+                    "flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted",
+                    proposal.id === selectedProposalId && "border-primary bg-muted",
+                    !isProposalOpen(proposal) && "text-muted-foreground",
+                  )}
+                >
+                  <span className="font-medium">{proposal.title}</span>
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    {getPersonName(proposal.proposedById)}
+                    <Badge variant="outline">{PROPOSAL_STATUS_LABELS[proposal.status]}</Badge>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
+  function renderDialogBody(dialog: ProposalDialog) {
+    switch (dialog.kind) {
+      case "propose":
+        return (
+          <ProposalForm
+            mode="propose"
+            initialValues={EMPTY_PROPOSAL_FORM_VALUES}
+            isNoteRequired={false}
+            submitLabel="Send proposal"
+            onSubmit={handleSubmitNewProposal}
+            onCancel={closeDialog}
+          />
+        );
+      case "edit":
+        return (
+          <ProposalForm
+            mode="edit"
+            initialValues={{ ...dialog.proposal, note: "" }}
+            isNoteRequired={dialog.proposal.proposedById !== currentUser.id}
+            submitLabel="Save changes"
+            onSubmit={(formValues) => handleSubmitProposalEdit(dialog.proposal, formValues)}
+            onCancel={closeDialog}
+          />
+        );
+      case "approve":
+        return (
+          <ProposalApprovalForm
+            isFinalApproval={dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1}
+            initialValues={{ note: "", ownerId: dialog.proposal.proposedById }}
+            ownerOptions={getCardOwnerOptions()}
+            onSubmit={(approvalValues) => handleSubmitApproval(dialog.proposal, approvalValues)}
+            onCancel={closeDialog}
+          />
+        );
+      case "request-changes":
+        return (
+          <ProposalNoteForm
+            noteLabel="What should change?"
+            notePlaceholder="Give IT more time; push the due date into January."
+            isNoteRequired
+            submitLabel="Ask for changes"
+            onSubmit={(note) =>
+              runProposalAction(
+                () => requestProposalChanges(dialog.proposal, note),
+                "ask for changes",
+                `Sent back to ${getPersonName(dialog.proposal.proposedById)}`,
+              )
+            }
+            onCancel={closeDialog}
+          />
+        );
+      case "decline":
+        return (
+          <ProposalNoteForm
+            noteLabel="Why is it declined?"
+            notePlaceholder="Not this quarter; we're focused on the migration."
+            isNoteRequired
+            isDestructive
+            submitLabel="Decline"
+            onSubmit={(note) =>
+              runProposalAction(() => declineProposal(dialog.proposal, note), "decline this proposal", "Proposal declined")
+            }
+            onCancel={closeDialog}
+          />
+        );
+      case "withdraw":
+        return (
+          <ProposalNoteForm
+            noteLabel="Why are you withdrawing it?"
+            notePlaceholder="Not needed any more."
+            isNoteRequired={false}
+            isDestructive
+            submitLabel="Withdraw"
+            onSubmit={(note) =>
+              runProposalAction(() => withdrawProposal(dialog.proposal, note), "withdraw this proposal", "Proposal withdrawn")
+            }
+            onCancel={closeDialog}
+          />
+        );
+    }
+  }
+
+  function getDialogDescription(dialog: ProposalDialog): string {
+    switch (dialog.kind) {
+      case "propose":
+        return "It goes to your manager first, then up the chain. It becomes a card when the top approves it.";
+      case "edit":
+        return "Any change clears the approvals so far and starts again from the nearest manager.";
+      case "approve":
+        return dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1
+          ? `You're the last approver, so this adds "${dialog.proposal.title}" to the board.`
+          : `It goes to ${getPersonName(dialog.proposal.approverIds[dialog.proposal.currentStep + 1])} next.`;
+      case "request-changes":
+        return `${getPersonName(dialog.proposal.proposedById)} sees your note and can update it. You can also edit it yourself.`;
+      case "decline":
+        return "A declined proposal is closed for good. Its history stays.";
+      case "withdraw":
+        return "A withdrawn proposal is closed for good. Its history stays.";
+    }
+  }
+
+  return (
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-semibold">
+            <Lightbulb aria-hidden className="size-5" />
+            Proposals
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Suggest work for {currentBusiness.shortName}. It goes up your reporting chain and becomes a card once approved.
+          </p>
+        </div>
+        {canPropose && (
+          <Button onClick={() => setOpenDialog({ kind: "propose" })}>
+            <Plus aria-hidden />
+            Propose work
+          </Button>
+        )}
+      </header>
+
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading proposals…</p>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <div className="flex flex-col gap-6">
+            {renderProposalList("Waiting for you", waitingForYou, "Nothing needs your approval.")}
+            {renderProposalList("Your proposals", yourProposals, canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.")}
+            {renderProposalList("From your team", yourTeamsProposals, "Nothing else from your team.")}
+          </div>
+          {selectedProposal ? (
+            <ProposalDetails
+              proposal={selectedProposal}
+              events={eventsByProposalId[selectedProposal.id]}
+              teamMembers={teamMembers}
+              permissions={getProposalPermissions(selectedProposal, currentUser.id)}
+              onOpenDialog={setOpenDialog}
+            />
+          ) : (
+            <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+              Pick a proposal to see its details, approvals and history.
+            </p>
+          )}
+        </div>
+      )}
+
+      <Dialog open={openDialog !== null} onOpenChange={(isOpen) => !isOpen && closeDialog()}>
+        <DialogContent className="sm:max-w-xl">
+          {openDialog && (
+            <>
+              <DialogHeader>
+                <DialogTitle>{DIALOG_TITLES[openDialog.kind]}</DialogTitle>
+                <DialogDescription>{getDialogDescription(openDialog)}</DialogDescription>
+              </DialogHeader>
+              {renderDialogBody(openDialog)}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
