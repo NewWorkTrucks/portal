@@ -12,7 +12,7 @@ const NOTIFICATION_LIST_LIMIT = 30;
 
 const NOTIFICATION_COLUMNS =
   "id, business_id, task_id, created_at, read_at, " +
-  "activity:kanban_activity(note, to_status, actor:profiles(full_name)), task:kanban_tasks(title)";
+  "activity:kanban_activity(note, from_status, to_status, actor:profiles(full_name)), task:kanban_tasks(title)";
 
 // Links are named because proposals and people are connected in more than one way.
 const PROPOSAL_NOTIFICATION_COLUMNS =
@@ -31,6 +31,7 @@ function toCardNotification(row: KanbanNotificationRow): CardNotification {
     taskId: row.task_id,
     taskTitle: row.task?.title ?? "a card",
     actorName: row.activity?.actor?.full_name ?? null,
+    fromStatus: (row.activity?.from_status as KanbanStatus | null) ?? null,
     toStatus: (row.activity?.to_status as KanbanStatus | null) ?? null,
     note: row.activity?.note ?? "",
     createdAt: row.created_at,

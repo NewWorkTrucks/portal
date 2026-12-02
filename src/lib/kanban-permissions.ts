@@ -104,8 +104,10 @@ export function getKanbanTaskPermissions(
   const isOwner = isTaskOwner(user, task);
   // US-3.4: only department heads and admins edit cards; members work on the ones they're given.
   const canEdit = capabilities.canEditAnyTask;
-  // US-4.7: only the card's reviewer, its assigner, approves or returns it.
-  const isReviewer = task.status === "needs-review" && task.reviewerName === user.name;
+  // The card's reviewer, its assigner, approves or returns it (US-4.7). So can any department head or
+  // admin (changed 2026-12-03).
+  const canReview =
+    task.status === "needs-review" && (task.reviewerName === user.name || capabilities.canMoveAnyTask);
 
   return {
     canEdit,
@@ -114,9 +116,11 @@ export function getKanbanTaskPermissions(
     canChangeOwner:
       capabilities.canReassignAnyTask && isOwnerInReportingLine(user, task, everyone),
     canArchive: capabilities.canArchiveTasks,
-    canMove: isOwner || capabilities.canMoveAnyTask || isReviewer,
+    canMove: isOwner || capabilities.canMoveAnyTask || canReview,
     canPostDailyUpdate: task.status === "working-on-it" && (isOwner || canEdit),
-    canReview: isReviewer,
+    canReview,
+    // Department heads and admins finish their own cards without a review.
+    canCloseOwnCard: isOwner && capabilities.canMoveAnyTask,
     canManageAttachments: isOwner || canEdit,
     // Updates don't change the card, so anyone who can see it may post one; the business
     // check in the board provider keeps it to the card's own business.
@@ -136,10 +140,13 @@ export function getTaskMoveDeniedReason(
   if (!taskPermissions.canMove) {
     return "You can only move your own cards.";
   }
-  // US-4.8: a card in review is approved or returned by its reviewer and goes nowhere else.
+  if (newStatus === "done" && taskPermissions.canCloseOwnCard) {
+    return null;
+  }
+  // US-4.8: a card in review is only approved or returned.
   if (task.status === "needs-review") {
     if (!taskPermissions.canReview) {
-      return "Only the reviewer can approve or return a card in Needs Review.";
+      return "Only the reviewer, a department head or an admin can approve or return a card in Needs Review.";
     }
     return newStatus === "done" || newStatus === "working-on-it"
       ? null
@@ -156,7 +163,7 @@ export function getTaskMoveDeniedReason(
     if (isTaskOwner(user, task)) {
       return `You can't mark your own work Done. Submit it through ${getColumnTitle("needs-review")}.`;
     }
-    return `Only the person who assigned this card can approve it, once it's in ${getColumnTitle("needs-review")}.`;
+    return `Submit this card through ${getColumnTitle("needs-review")} first. Then its reviewer, a department head or an admin can approve it.`;
   }
 
   return null;

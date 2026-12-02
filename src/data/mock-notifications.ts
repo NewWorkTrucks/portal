@@ -3,6 +3,19 @@ import type { PortalNotification } from "@/types/notification";
 // Sample notifications for the mock signed-in user. Live mode loads them from Supabase (E3-3).
 export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   {
+    kind: "card",
+    id: "notification-6",
+    businessId: "business-nwt",
+    taskId: "task-5",
+    taskTitle: "Weekly accomplishment report template",
+    actorName: "Morgan",
+    fromStatus: "needs-review",
+    toStatus: "working-on-it",
+    note: "Add the carry-over section before this can be approved.",
+    createdAt: "2026-11-20T18:00:00Z",
+    isRead: false,
+  },
+  {
     kind: "proposal",
     reason: "added-without-approval",
     id: "notification-5",
@@ -35,6 +48,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
     taskId: "task-5",
     taskTitle: "Weekly accomplishment report template",
     actorName: "Sam",
+    fromStatus: "working-on-it",
     toStatus: "needs-review",
     note: "Draft template submitted to @Avery for first-level review.",
     createdAt: "2026-11-20T15:10:00Z",
@@ -47,6 +61,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
     taskId: "task-7",
     taskTitle: "Migrate tasks from monday.com",
     actorName: "Rowan",
+    fromStatus: null,
     toStatus: null,
     note: "@Avery can you confirm the batch size before I run the export?",
     createdAt: "2026-11-20T13:45:00Z",
@@ -59,6 +74,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
     taskId: "task-9",
     taskTitle: "Finalize Kanban status definitions",
     actorName: "Morgan",
+    fromStatus: null,
     toStatus: null,
     note: "Thanks @Avery, approved after department head review.",
     createdAt: "2026-11-19T21:30:00Z",

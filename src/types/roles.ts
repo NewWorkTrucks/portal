@@ -32,8 +32,10 @@ export type KanbanTaskPermissions = {
   canMove: boolean;
   /** Post the daily update for a card in Working on It (E2-3). */
   canPostDailyUpdate: boolean;
-  /** Approve or return a card in Needs Review. Only the card's reviewer, its assigner (US-4.7). */
+  /** Approve or return a card in Needs Review: its reviewer, or any department head or admin. */
   canReview: boolean;
+  /** Move your own card to Done from any stage without a review: department heads and admins. */
+  canCloseOwnCard: boolean;
   /** Post an update or comment on a card in any stage. Anyone in the card's business can. */
   canAddUpdate: boolean;
   /** Add or remove attachments (E1-4). */
