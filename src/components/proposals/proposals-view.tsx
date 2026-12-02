@@ -9,6 +9,7 @@ import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import ProposalDetails from "@/components/proposals/proposal-details";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
 import { useProposals } from "@/components/proposals/proposals-provider";
+import { useRecordOpened } from "@/hooks/use-record-activity";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -81,6 +82,7 @@ export default function ProposalsView() {
   const selectedProposalStep = selectedProposal
     ? `${selectedProposal.version}-${selectedProposal.status}-${selectedProposal.currentStep}`
     : null;
+  useRecordOpened("open-proposal", selectedProposal?.id ?? null);
   const canPropose = getProposalApproverIds(teamMembers, currentBusiness.id, currentUser.id).length > 0;
 
   useEffect(() => {

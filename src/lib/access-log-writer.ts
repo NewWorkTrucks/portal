@@ -1,4 +1,4 @@
-import type { AccessLogOutcome } from "@/types/access-log";
+import type { AccessLogOutcome, AccessLogSource } from "@/types/access-log";
 
 /** Server-only. Writes to public.access_log with the secret key, which the browser never sees. */
 export type AccessLogWriteEntry = {
@@ -8,6 +8,8 @@ export type AccessLogWriteEntry = {
   method: string;
   userAgent: string;
   outcome: AccessLogOutcome;
+  /** "page" when left out. */
+  source?: Extract<AccessLogSource, "page" | "sign-in">;
 };
 
 /** The visitor's address: the first entry in x-forwarded-for, as Vercel sets it. */
@@ -39,7 +41,7 @@ export async function writeAccessLogEntry(accessLogEntry: AccessLogWriteEntry): 
       body: JSON.stringify({
         user_id: accessLogEntry.userId,
         ip_address: accessLogEntry.ipAddress,
-        source: "page",
+        source: accessLogEntry.source ?? "page",
         outcome: accessLogEntry.outcome,
         method: accessLogEntry.method,
         path: accessLogEntry.path,

@@ -15,7 +15,8 @@ export type CardNotification = PortalNotificationBase & {
   kind: "card";
   taskId: string;
   taskTitle: string;
-  /** The stage the card moved to, when the notification is about a move. */
+  /** The stages the card moved between, when the notification is about a move. */
+  fromStatus: KanbanStatus | null;
   toStatus: KanbanStatus | null;
 };
 

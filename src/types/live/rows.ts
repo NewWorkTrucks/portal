@@ -143,6 +143,7 @@ export type KanbanNotificationRow = {
   read_at: string | null;
   activity: {
     note: string;
+    from_status: string | null;
     to_status: string | null;
     actor: { full_name: string } | null;
   } | null;

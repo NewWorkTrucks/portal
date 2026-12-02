@@ -6,6 +6,16 @@ import type { CardNotification, PortalNotification, ProposalNotification } from 
 function describeCardNotification(notification: CardNotification, actorName: string): string {
   const taskTitle = `“${notification.taskTitle}”`;
 
+  // A review being decided: the owner hears, and the assigned reviewer when someone else decided.
+  if (notification.fromStatus === "needs-review") {
+    if (notification.toStatus === "done") {
+      return `${actorName} approved ${taskTitle}`;
+    }
+    if (notification.toStatus === "working-on-it") {
+      return `${actorName} returned ${taskTitle}`;
+    }
+  }
+
   switch (notification.toStatus) {
     case "needs-review":
       return `${actorName} asked you to review ${taskTitle}`;

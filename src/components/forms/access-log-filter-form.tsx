@@ -1,17 +1,19 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import AccessLogPeopleField from "@/components/forms/access-log-people-field";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import type { AccessLogFilterFormProps, AccessLogFilterValues } from "@/types/access-log";
+import { ACCESS_LOG_TYPE_OPTIONS } from "@/constants/access-log";
+import type { AccessLogFilterFormProps, AccessLogFilterValues, AccessLogType } from "@/types/access-log";
 
-/** Date range and person for the access log. Any range; the page opens on the last 7 days. */
-export default function AccessLogFilterForm({ initialValues, personNames, onSubmit }: AccessLogFilterFormProps) {
+/** Dates, people and type for the access log. Any range; the page opens on the last 7 days. */
+export default function AccessLogFilterForm({ initialValues, loadPeople, onSubmit }: AccessLogFilterFormProps) {
   const [filterValues, setFilterValues] = useState<AccessLogFilterValues>(initialValues);
 
-  function handleChangeFilterField(fieldName: keyof AccessLogFilterValues, fieldValue: string) {
-    setFilterValues((previousValues) => ({ ...previousValues, [fieldName]: fieldValue }));
+  function handleChangeFilter(changes: Partial<AccessLogFilterValues>) {
+    setFilterValues((previousValues) => ({ ...previousValues, ...changes }));
   }
 
   function handleSubmitFilterForm(event: FormEvent<HTMLFormElement>) {
@@ -21,14 +23,14 @@ export default function AccessLogFilterForm({ initialValues, personNames, onSubm
 
   return (
     <form onSubmit={handleSubmitFilterForm}>
-      <FieldGroup className="sm:grid sm:grid-cols-3 sm:gap-4">
+      <FieldGroup className="sm:grid sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <Field>
           <FieldLabel htmlFor="access-log-from-date">From</FieldLabel>
           <Input
             id="access-log-from-date"
             type="date"
             value={filterValues.fromDate}
-            onChange={(event) => handleChangeFilterField("fromDate", event.target.value)}
+            onChange={(event) => handleChangeFilter({ fromDate: event.target.value })}
             required
           />
         </Field>
@@ -38,22 +40,33 @@ export default function AccessLogFilterForm({ initialValues, personNames, onSubm
             id="access-log-to-date"
             type="date"
             value={filterValues.toDate}
-            onChange={(event) => handleChangeFilterField("toDate", event.target.value)}
+            onChange={(event) => handleChangeFilter({ toDate: event.target.value })}
             required
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="access-log-person">Person</FieldLabel>
+          <FieldLabel htmlFor="access-log-people">People</FieldLabel>
+          <AccessLogPeopleField
+            id="access-log-people"
+            fromDate={filterValues.fromDate}
+            toDate={filterValues.toDate}
+            selectedPeople={filterValues.people}
+            loadPeople={loadPeople}
+            onChange={(people) => handleChangeFilter({ people })}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="access-log-type">Type</FieldLabel>
           <select
-            id="access-log-person"
+            id="access-log-type"
             className="h-9 rounded-md border bg-transparent px-3 text-sm"
-            value={filterValues.personName}
-            onChange={(event) => handleChangeFilterField("personName", event.target.value)}
+            value={filterValues.type}
+            onChange={(event) => handleChangeFilter({ type: event.target.value as AccessLogType | "" })}
           >
-            <option value="">Everyone</option>
-            {personNames.map((personName) => (
-              <option key={personName} value={personName}>
-                {personName}
+            <option value="">All types</option>
+            {ACCESS_LOG_TYPE_OPTIONS.map((typeOption) => (
+              <option key={typeOption.value} value={typeOption.value}>
+                {typeOption.label}
               </option>
             ))}
           </select>

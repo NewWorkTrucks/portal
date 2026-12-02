@@ -8,6 +8,7 @@ import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useDownloadAttachment } from "@/hooks/use-download-attachment";
+import { useRecordOpened } from "@/hooks/use-record-activity";
 import { formatFileSize } from "@/lib/kanban-stages";
 import type { AttachmentViewerDialogProps } from "@/types/attachment";
 
@@ -29,6 +30,7 @@ export default function AttachmentViewerDialog({
   const attachmentIndex = attachments.findIndex((attachment) => attachment.id === attachmentId);
   const attachment = attachments[attachmentIndex];
   const hasSeveralFiles = attachments.length > 1;
+  useRecordOpened("open-file", isOpen && attachment ? attachment.id : null);
 
   function showFile(step: 1 | -1) {
     // A PDF can take keyboard focus, which would be lost when it's replaced, and the arrow keys with it.

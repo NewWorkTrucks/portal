@@ -8,6 +8,7 @@ import { CurrentUserContext } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { Button } from "@/components/ui/button";
 import { shrinkProfilePhoto } from "@/lib/profile-photo";
+import { signOut } from "@/api/auth";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { Business } from "@/types/business";
 import type { CurrentUserContextValue } from "@/types/current-user";
@@ -166,7 +167,7 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
   }, [loadState, selectedBusinessId, defaultBusinessId]);
 
   async function handleClickSignOut() {
-    await getSupabaseBrowserClient()?.auth.signOut();
+    await signOut("live");
     router.replace("/login");
   }
 
