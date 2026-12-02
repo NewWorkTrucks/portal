@@ -4,6 +4,19 @@ import type { PortalNotification } from "@/types/notification";
 export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   {
     kind: "proposal",
+    reason: "added-without-approval",
+    id: "notification-5",
+    businessId: "business-nwt",
+    proposalId: "proposal-4",
+    proposalTitle: "Audit binder",
+    taskId: null,
+    actorName: "Morgan",
+    note: "Needed before Friday's audit.",
+    createdAt: "2026-11-20T17:00:00Z",
+    isRead: false,
+  },
+  {
+    kind: "proposal",
     reason: "approval-needed",
     id: "notification-4",
     businessId: "business-nwt",

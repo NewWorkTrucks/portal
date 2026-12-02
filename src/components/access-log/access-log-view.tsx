@@ -4,8 +4,11 @@ import { Download } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
 import { getAccessLogRows } from "@/api/access-log";
+import { useDataMode } from "@/components/data-mode-provider";
 import AccessLogFilterForm from "@/components/forms/access-log-filter-form";
 import { Button } from "@/components/ui/button";
+import { ACCESS_LOG_SOURCE_LABELS } from "@/constants/access-log";
+import { getMockAccessLogRows } from "@/data/mock-access-log";
 import { buildAccessLogCsv } from "@/lib/access-log-csv";
 import { getTodayIsoDate } from "@/lib/kanban";
 import { showRequestErrorToast } from "@/lib/toast";
@@ -32,6 +35,8 @@ function createDefaultFilterValues(): AccessLogFilterValues {
 
 /** Access log (US-9.3): the people and times the portal was used, with a CSV download. */
 export default function AccessLogView() {
+  const { dataMode } = useDataMode();
+
   const [filterValues, setFilterValues] = useState<AccessLogFilterValues>(createDefaultFilterValues);
   // The rows for the range they were loaded for; a range that hasn't loaded yet counts as loading.
   const [loadedResult, setLoadedResult] = useState<{ rangeKey: string; rows: AccessLogRow[] } | null>(null);
@@ -42,7 +47,9 @@ export default function AccessLogView() {
   useEffect(() => {
     let isCancelled = false;
     const loadingRangeKey = `${fromDate}|${toDate}`;
-    getAccessLogRows(fromDate, toDate)
+    // Mock mode shows the sample log, whatever the dates, and never calls the database.
+    const rowsRequest = dataMode === "mock" ? Promise.resolve(getMockAccessLogRows()) : getAccessLogRows(fromDate, toDate);
+    rowsRequest
       .then((loadedRows) => {
         if (!isCancelled) {
           setLoadedResult({ rangeKey: loadingRangeKey, rows: loadedRows });
@@ -57,7 +64,7 @@ export default function AccessLogView() {
     return () => {
       isCancelled = true;
     };
-  }, [fromDate, toDate]);
+  }, [dataMode, fromDate, toDate]);
 
   const accessLogRows = useMemo(() => loadedResult?.rows ?? [], [loadedResult]);
 
@@ -130,13 +137,13 @@ export default function AccessLogView() {
             </thead>
             <tbody>
               {visibleRows.map((accessLogRow) => (
-                <tr key={`${accessLogRow.occurredAt}-${accessLogRow.path}-${accessLogRow.source}-${accessLogRow.details.activity_id ?? ""}`} className="border-b">
+                <tr key={`${accessLogRow.occurredAt}-${accessLogRow.path}-${accessLogRow.source}-${accessLogRow.details.activity_id ?? accessLogRow.details.event_id ?? ""}`} className="border-b">
                   <td className="py-2 pr-4 whitespace-nowrap">
                     <RelativeDate date={accessLogRow.occurredAt} />
                   </td>
                   <td className="py-2 pr-4">{accessLogRow.personName || "Not signed in"}</td>
                   <td className="py-2 pr-4">{accessLogRow.ipAddress ?? "Unknown"}</td>
-                  <td className="py-2 pr-4">{accessLogRow.source === "page" ? "Page" : "Card change"}</td>
+                  <td className="py-2 pr-4">{ACCESS_LOG_SOURCE_LABELS[accessLogRow.source]}</td>
                   <td className="py-2 pr-4">{accessLogRow.outcome === "blocked-phone" ? "Blocked (phone)" : "Allowed"}</td>
                   <td className="py-2 break-all">{accessLogRow.path}</td>
                 </tr>

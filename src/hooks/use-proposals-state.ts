@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  approveAndAddProposal,
   approveProposal as approveProposalRequest,
   declineProposal as declineProposalRequest,
   editProposal as editProposalRequest,
@@ -14,12 +15,14 @@ import {
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { usePortalFeatures } from "@/components/portal-features-provider";
+import { addMockProposalAccessLogRow } from "@/data/mock-access-log";
 import { MOCK_PROPOSAL_EVENTS, MOCK_PROPOSALS } from "@/data/mock-proposals";
 import {
   canSeeProposal,
   getCurrentApproverId,
   getProposalApproverIds,
   getProposalFieldChanges,
+  getSkippedApproverIds,
   pickProposalFields,
 } from "@/lib/proposals";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
@@ -71,6 +74,11 @@ export function useProposalsState(): ProposalsState {
   );
 
   function addMockEvent(proposal: Proposal, action: ProposalEventAction, note: string, details: ProposalEventDetails = {}) {
+    const isAddedEarly = action === "added-to-board" && details.skippedApproverIds !== undefined;
+    addMockProposalAccessLogRow(currentUser.name, `proposals/${isAddedEarly ? "added-early" : action}`, {
+      proposal_id: proposal.id,
+      ...(isAddedEarly && { reason: note.trim(), skipped_approver_ids: details.skippedApproverIds }),
+    });
     setEventsByProposalId((previousEvents) => {
       const proposalEvents = previousEvents[proposal.id] ?? [];
       const mockEvent: ProposalEvent = {
@@ -158,7 +166,18 @@ export function useProposalsState(): ProposalsState {
 
   async function approveProposal(proposal: Proposal, approval: ProposalApprovalFormValues) {
     if (isLiveMode) {
-      await applySavedProposal(await approveProposalRequest(proposal.id, approval));
+      const approveRequest = approval.isAddedEarly ? approveAndAddProposal : approveProposalRequest;
+      await applySavedProposal(await approveRequest(proposal.id, approval));
+      return;
+    }
+    if (approval.isAddedEarly) {
+      const addedProposal: Proposal = { ...proposal, status: "approved" };
+      replaceProposal(addedProposal);
+      addMockEvent(addedProposal, "approved", "");
+      addMockEvent(addedProposal, "added-to-board", approval.note, {
+        ownerId: approval.ownerId || proposal.proposedById,
+        skippedApproverIds: getSkippedApproverIds(proposal),
+      });
       return;
     }
     addMockEvent(proposal, "approved", approval.note);

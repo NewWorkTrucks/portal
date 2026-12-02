@@ -1,4 +1,4 @@
-import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, Undo2 } from "lucide-react";
+import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, SkipForward, Undo2 } from "lucide-react";
 import Link from "next/link";
 import RelativeDate from "@/components/relative-date";
 import PersonName from "@/components/people/person-name";
@@ -18,8 +18,12 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
   }
 
-  function getApproverState(approverIndex: number): "approved" | "current" | "later" {
-    if (proposal.status === "approved" || approverIndex < proposal.currentStep) {
+  function getApproverState(approverIndex: number): "approved" | "current" | "later" | "skipped" {
+    // A proposal added early stops at the approver who added it.
+    if (proposal.status === "approved") {
+      return approverIndex <= proposal.currentStep ? "approved" : "skipped";
+    }
+    if (approverIndex < proposal.currentStep) {
       return "approved";
     }
     return approverIndex === proposal.currentStep && proposal.status === "pending" ? "current" : "later";
@@ -65,17 +69,20 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
                   approverState === "approved" && "border-emerald-500/50 text-emerald-700 dark:text-emerald-400",
                   approverState === "current" && "border-amber-500/60",
                   approverState === "later" && "text-muted-foreground",
+                  approverState === "skipped" && "border-dashed text-muted-foreground",
                 )}
               >
-                {approverState === "approved" ? (
-                  <Check aria-hidden className="size-4" />
-                ) : (
-                  <Clock aria-hidden className="size-4" />
-                )}
+                {approverState === "approved" && <Check aria-hidden className="size-4" />}
+                {approverState === "skipped" && <SkipForward aria-hidden className="size-4" />}
+                {(approverState === "current" || approverState === "later") && <Clock aria-hidden className="size-4" />}
                 <PersonName name={getPersonName(approverId)} personId={approverId} />
-                <span className="sr-only">
-                  {approverState === "approved" ? "approved" : approverState === "current" ? "to approve now" : "approves later"}
-                </span>
+                {approverState === "skipped" ? (
+                  <span>· skipped</span>
+                ) : (
+                  <span className="sr-only">
+                    {approverState === "approved" ? "approved" : approverState === "current" ? "to approve now" : "approves later"}
+                  </span>
+                )}
               </span>
             </span>
           );

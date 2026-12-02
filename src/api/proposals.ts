@@ -119,6 +119,15 @@ export function approveProposal(proposalId: string, approval: ProposalApprovalFo
   });
 }
 
+/** A department head or admin, on their turn, adds the card without waiting for the managers above. */
+export function approveAndAddProposal(proposalId: string, approval: ProposalApprovalFormValues): Promise<Proposal> {
+  return callProposalFunction("kanban_approve_and_add_proposal", {
+    p_proposal_id: proposalId,
+    p_reason: approval.note,
+    p_owner_id: approval.ownerId || null,
+  });
+}
+
 export function requestProposalChanges(proposalId: string, note: string): Promise<Proposal> {
   return callProposalFunction("kanban_request_proposal_changes", { p_proposal_id: proposalId, p_note: note });
 }

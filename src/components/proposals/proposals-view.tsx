@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
-import { getCurrentApproverId, getProposalApproverIds, getProposalPermissions, isProposalOpen } from "@/lib/proposals";
+import { getCurrentApproverId, getProposalApproverIds, getProposalPermissions, getSkippedApproverIds, isProposalOpen } from "@/lib/proposals";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type {
@@ -131,11 +131,11 @@ export default function ProposalsView() {
   }
 
   async function handleSubmitApproval(proposal: Proposal, approvalValues: ProposalApprovalFormValues) {
-    const isFinalApproval = proposal.currentStep === proposal.approverIds.length - 1;
+    const isAddingCard = approvalValues.isAddedEarly || proposal.currentStep === proposal.approverIds.length - 1;
     await runProposalAction(
       () => approveProposal(proposal, approvalValues),
-      "approve this proposal",
-      isFinalApproval ? "Approved and added to the board" : `Approved. It goes to ${getPersonName(proposal.approverIds[proposal.currentStep + 1])} next.`,
+      approvalValues.isAddedEarly ? "add this proposal to the board" : "approve this proposal",
+      isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${getPersonName(proposal.approverIds[proposal.currentStep + 1])} next.`,
     );
   }
 
@@ -199,16 +199,22 @@ export default function ProposalsView() {
             onCancel={closeDialog}
           />
         );
-      case "approve":
+      case "approve": {
+        const permissions = getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role);
+        const skippedApproverNames = getSkippedApproverIds(dialog.proposal).map(getPersonName);
         return (
           <ProposalApprovalForm
-            isFinalApproval={dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1}
-            initialValues={{ note: "", ownerId: dialog.proposal.proposedById }}
+            isFinalApproval={permissions.isFinalApproval}
+            canAddEarly={permissions.canAddEarly}
+            nextApproverName={skippedApproverNames[0] ?? ""}
+            skippedApproverNames={skippedApproverNames}
+            initialValues={{ note: "", ownerId: dialog.proposal.proposedById, isAddedEarly: false }}
             ownerOptions={getCardOwnerOptions()}
             onSubmit={(approvalValues) => handleSubmitApproval(dialog.proposal, approvalValues)}
             onCancel={closeDialog}
           />
         );
+      }
       case "request-changes":
         return (
           <ProposalNoteForm
@@ -264,8 +270,11 @@ export default function ProposalsView() {
       case "edit":
         return "Any change clears the approvals so far and starts again from the nearest manager.";
       case "approve":
-        return dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1
-          ? `You're the last approver, so this adds "${dialog.proposal.title}" to the board.`
+        if (dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1) {
+          return `You're the last approver, so this adds "${dialog.proposal.title}" to the board.`;
+        }
+        return getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role).canAddEarly
+          ? `Choose what happens to "${dialog.proposal.title}".`
           : `It goes to ${getPersonName(dialog.proposal.approverIds[dialog.proposal.currentStep + 1])} next.`;
       case "request-changes":
         return `${getPersonName(dialog.proposal.proposedById)} sees your note and can update it. You can also edit it yourself.`;
@@ -318,7 +327,7 @@ export default function ProposalsView() {
               proposal={selectedProposal}
               events={eventsByProposalId[selectedProposal.id]}
               teamMembers={teamMembers}
-              permissions={getProposalPermissions(selectedProposal, currentUser.id)}
+              permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role)}
               onOpenDialog={setOpenDialog}
             />
           ) : (

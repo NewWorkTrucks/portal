@@ -1,5 +1,5 @@
-/** Where a row came from: a page load (proxy) or a card change (database). */
-export type AccessLogSource = "page" | "card-write";
+/** Where a row came from: a page load (proxy), or a card or proposal change (database). */
+export type AccessLogSource = "page" | "card-write" | "proposal-write";
 
 /** "blocked-phone" when the visit was turned away by the phone block (US-9.1). */
 export type AccessLogOutcome = "allowed" | "blocked-phone";
