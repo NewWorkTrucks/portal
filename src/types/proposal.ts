@@ -61,6 +61,8 @@ export type ProposalEventDetails = {
   changes?: Partial<Record<keyof ProposalFields, ProposalFieldChange>>;
   taskId?: string;
   ownerId?: string;
+  /** For the board, when added early: the managers who didn't get to approve. */
+  skippedApproverIds?: string[];
 };
 
 /** What the signed-in person may do with a proposal right now. */
@@ -69,6 +71,8 @@ export type ProposalPermissions = {
   canApprove: boolean;
   /** True when this approval is the last one, so it adds the card. */
   isFinalApproval: boolean;
+  /** A department head or admin may add the card now, without waiting for the managers above. */
+  canAddEarly: boolean;
   canRequestChanges: boolean;
   canDecline: boolean;
   canWithdraw: boolean;
@@ -100,15 +104,24 @@ export type ProposalNoteFormProps = {
 };
 
 export type ProposalApprovalFormValues = {
+  /** Optional for an approval; the required reason when adding early. */
   note: string;
-  /** Final approval only: who owns the new card. */
+  /** Final approval or adding early: who owns the new card. */
   ownerId: string;
+  /** Add to the board now, skipping the managers above. */
+  isAddedEarly: boolean;
 };
 
 export type ProposalApprovalFormProps = {
   isFinalApproval: boolean;
+  /** Offers "Add to the board now" instead of sending it up. */
+  canAddEarly: boolean;
+  /** Who it goes to next, when this isn't the final approval. */
+  nextApproverName: string;
+  /** The managers who'd be skipped by adding it now. */
+  skippedApproverNames: string[];
   initialValues: ProposalApprovalFormValues;
-  /** Final approval only: the people the approver may assign the card to. */
+  /** When adding the card: the people the approver may assign it to. */
   ownerOptions: TeamMember[];
   onSubmit: (formValues: ProposalApprovalFormValues) => Promise<void>;
   onCancel: () => void;

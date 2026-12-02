@@ -5,6 +5,7 @@ import type {
   ProposalFields,
   ProposalPermissions,
 } from "@/types/proposal";
+import type { PortalRole } from "@/types/roles";
 import type { TeamMember } from "@/types/team";
 
 // Same guard as the database, in case a reporting chain is ever bad data.
@@ -37,6 +38,11 @@ export function canSeeProposal(proposal: Proposal, personId: string): boolean {
   return proposal.proposedById === personId || proposal.approverIds.includes(personId);
 }
 
+/** The managers who'd be skipped if the current approver added the proposal now. */
+export function getSkippedApproverIds(proposal: Proposal): string[] {
+  return proposal.approverIds.slice(proposal.currentStep + 1);
+}
+
 export function isProposalOpen(proposal: Proposal): boolean {
   return OPEN_PROPOSAL_STATUSES.includes(proposal.status);
 }
@@ -47,7 +53,11 @@ export function getCurrentApproverId(proposal: Proposal): string | null {
 }
 
 /** Mirrors the database rules, so only allowed actions are shown. The database still decides. */
-export function getProposalPermissions(proposal: Proposal, currentUserId: string): ProposalPermissions {
+export function getProposalPermissions(
+  proposal: Proposal,
+  currentUserId: string,
+  currentUserRole: PortalRole,
+): ProposalPermissions {
   const isOpen = isProposalOpen(proposal);
   const isProposer = proposal.proposedById === currentUserId;
   const isApprover = proposal.approverIds.includes(currentUserId);
@@ -57,6 +67,7 @@ export function getProposalPermissions(proposal: Proposal, currentUserId: string
     canEdit: isOpen && (isProposer || isApprover),
     canApprove: isMyTurn,
     isFinalApproval: isMyTurn && proposal.currentStep === proposal.approverIds.length - 1,
+    canAddEarly: isMyTurn && proposal.currentStep < proposal.approverIds.length - 1 && currentUserRole !== "member",
     canRequestChanges: isOpen && isApprover && proposal.status === "pending",
     canDecline: isOpen && isApprover,
     canWithdraw: isOpen && isProposer,

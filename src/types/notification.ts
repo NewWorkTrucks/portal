@@ -25,7 +25,9 @@ export type ProposalNotificationReason =
   | "changes-requested"
   | "edited"
   | "declined"
-  | "added-to-board";
+  | "added-to-board"
+  /** Added to the board by someone below you, before your turn. */
+  | "added-without-approval";
 
 /** About a proposal (US-3.9). For "approval-needed", actorName is the person who proposed it. */
 export type ProposalNotification = PortalNotificationBase & {

@@ -31,6 +31,6 @@ export const NOTIFICATION_PREFERENCE_OPTIONS: {
     preferenceName: "isProposalOn",
     label: "Proposals",
     description:
-      "One needs your approval, or yours is sent back, edited, declined or added to the board. Bell only, no email.",
+      "One needs your approval, or yours is sent back, edited, declined or added to the board, or one is added without your approval. Bell only, no email.",
   },
 ];

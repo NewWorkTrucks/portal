@@ -31,6 +31,8 @@ function describeProposalNotification(notification: ProposalNotification, actorN
       return `${actorName} declined ${proposalTitle}`;
     case "added-to-board":
       return `${actorName} added ${proposalTitle} to the board`;
+    case "added-without-approval":
+      return `${actorName} added ${proposalTitle} to the board without your approval`;
   }
 }
 
@@ -47,7 +49,8 @@ export function getNotificationHref(notification: PortalNotification): string {
   if (notification.kind === "card") {
     return getTaskBoardHref(notification.taskId);
   }
-  if (notification.reason === "added-to-board" && notification.taskId) {
+  const isOnBoard = notification.reason === "added-to-board" || notification.reason === "added-without-approval";
+  if (isOnBoard && notification.taskId) {
     return getTaskBoardHref(notification.taskId);
   }
   return `/proposals?${PROPOSAL_PARAM}=${encodeURIComponent(notification.proposalId)}`;

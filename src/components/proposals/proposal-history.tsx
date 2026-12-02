@@ -51,6 +51,9 @@ export default function ProposalHistory({ events, teamMembers }: ProposalHistory
                 {proposalEvent.action === "added-to-board" && proposalEvent.details.ownerId && (
                   <> for {getPersonName(proposalEvent.details.ownerId)}</>
                 )}
+                {proposalEvent.details.skippedApproverIds && (
+                  <>, skipping {proposalEvent.details.skippedApproverIds.map(getPersonName).join(" and ")}</>
+                )}
                 <span className="text-muted-foreground"> · version {proposalEvent.version}</span>
               </span>
               <RelativeDate date={proposalEvent.occurredAt} className="text-xs text-muted-foreground" />

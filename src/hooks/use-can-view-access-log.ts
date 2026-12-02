@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { canViewAccessLog } from "@/api/access-log";
+import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 
-/** Whether the signed-in person sees the access log link (US-9.3). Live mode only; starts as no. */
+/** Whether the signed-in person sees the access log link (US-9.3). Starts as no; mock mode shows it to admins. */
 export function useCanViewAccessLog(): boolean {
   const { dataMode } = useDataMode();
+  const { currentUser } = useCurrentUser();
 
   const [canView, setCanView] = useState(false);
 
@@ -25,5 +27,5 @@ export function useCanViewAccessLog(): boolean {
     };
   }, [dataMode]);
 
-  return canView && dataMode === "live";
+  return dataMode === "live" ? canView : currentUser.role === "admin";
 }
