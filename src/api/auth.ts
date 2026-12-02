@@ -1,3 +1,4 @@
+import { recordActivityEvent } from "@/api/access-log";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { DataMode } from "@/types/data-mode";
 
@@ -46,6 +47,8 @@ export async function signOut(dataMode: DataMode): Promise<void> {
     return;
   }
 
+  // Recorded first: afterwards there's no session to record it with.
+  await recordActivityEvent("sign-out");
   // LiveCurrentUserProvider sees the SIGNED_OUT event and sends the user to /login.
   await getSupabaseBrowserClient()?.auth.signOut();
 }

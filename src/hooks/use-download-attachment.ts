@@ -2,16 +2,23 @@
 
 import { useCallback } from "react";
 import { downloadAttachment } from "@/api/attachments";
+import { useRecordActivity } from "@/hooks/use-record-activity";
 import { showRequestErrorToast } from "@/lib/toast";
 import type { KanbanAttachment } from "@/types/attachment";
 
-/** Downloads a file, and says why if it can't. */
+/** Downloads a file, records it in the access log, and says why if it can't. */
 export function useDownloadAttachment() {
-  return useCallback(async (attachment: KanbanAttachment) => {
-    try {
-      await downloadAttachment(attachment);
-    } catch (downloadError) {
-      showRequestErrorToast(downloadError, `download ${attachment.fileName}`);
-    }
-  }, []);
+  const recordActivity = useRecordActivity();
+
+  return useCallback(
+    async (attachment: KanbanAttachment) => {
+      try {
+        await downloadAttachment(attachment);
+        void recordActivity("download-file", attachment.id);
+      } catch (downloadError) {
+        showRequestErrorToast(downloadError, `download ${attachment.fileName}`);
+      }
+    },
+    [recordActivity],
+  );
 }

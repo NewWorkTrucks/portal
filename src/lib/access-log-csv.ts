@@ -1,14 +1,14 @@
-import type { AccessLogRow } from "@/types/access-log";
+import type { AccessLogEntry } from "@/types/access-log";
 
-const CSV_HEADERS = ["Time (US Central)", "Person", "IP address", "Source", "Outcome", "Method", "Path", "User agent", "Details"];
+const CSV_HEADERS = ["Time (US Central)", "Person", "IP address", "Type", "Outcome", "Method", "Path", "User agent", "Details"];
 
 /** One CSV cell: quoted when it holds a comma, quote or line break; quotes doubled. */
 function escapeCsvCell(cellValue: string): string {
   return /[",\r\n]/.test(cellValue) ? `"${cellValue.replace(/"/g, '""')}"` : cellValue;
 }
 
-/** The rows as CSV text for a report download (US-9.3 export). */
-export function buildAccessLogCsv(accessLogRows: AccessLogRow[]): string {
+/** The entries as CSV text for a report download (US-9.3 export). */
+export function buildAccessLogCsv(accessLogRows: AccessLogEntry[]): string {
   const timeFormatter = new Intl.DateTimeFormat("en-US", {
     dateStyle: "short",
     timeStyle: "medium",

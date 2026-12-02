@@ -15,7 +15,7 @@ import {
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { usePortalFeatures } from "@/components/portal-features-provider";
-import { addMockProposalAccessLogRow } from "@/data/mock-access-log";
+import { addMockAccessLogEntry } from "@/data/mock-access-log";
 import { MOCK_PROPOSAL_EVENTS, MOCK_PROPOSALS } from "@/data/mock-proposals";
 import {
   canSeeProposal,
@@ -75,7 +75,7 @@ export function useProposalsState(): ProposalsState {
 
   function addMockEvent(proposal: Proposal, action: ProposalEventAction, note: string, details: ProposalEventDetails = {}) {
     const isAddedEarly = action === "added-to-board" && details.skippedApproverIds !== undefined;
-    addMockProposalAccessLogRow(currentUser.name, `proposals/${isAddedEarly ? "added-early" : action}`, {
+    addMockAccessLogEntry(currentUser, "proposal-write", `proposals/${isAddedEarly ? "added-early" : action}`, {
       proposal_id: proposal.id,
       ...(isAddedEarly && { reason: note.trim(), skipped_approver_ids: details.skippedApproverIds }),
     });

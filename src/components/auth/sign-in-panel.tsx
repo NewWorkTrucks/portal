@@ -4,6 +4,7 @@ import { LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { recordActivityEvent } from "@/api/access-log";
 import { signInWithPassword } from "@/api/auth";
 import { useDataMode } from "@/components/data-mode-provider";
 import EmailSignInForm from "@/components/forms/email-sign-in-form";
@@ -60,6 +61,8 @@ export default function SignInPanel() {
   ): Promise<string | null> {
     const errorMessage = await signInWithPassword(email, password);
     if (!errorMessage) {
+      // Google and email links are recorded by /auth/callback instead.
+      await recordActivityEvent("sign-in");
       router.replace("/kanban");
       // Re-render server components with the new session cookie.
       router.refresh();

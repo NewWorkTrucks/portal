@@ -1,21 +1,24 @@
 "use client";
 
-import { Download } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import RelativeDate from "@/components/relative-date";
-import { getAccessLogRows } from "@/api/access-log";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LIVE_ACCESS_LOG_READER } from "@/api/access-log";
+import AccessLogSessionRow from "@/components/access-log/access-log-session-row";
 import { useDataMode } from "@/components/data-mode-provider";
 import AccessLogFilterForm from "@/components/forms/access-log-filter-form";
 import { Button } from "@/components/ui/button";
-import { ACCESS_LOG_SOURCE_LABELS } from "@/constants/access-log";
-import { getMockAccessLogRows } from "@/data/mock-access-log";
+import { ACCESS_LOG_EXPORT_BATCH_SIZE, ACCESS_LOG_SESSIONS_PER_PAGE } from "@/constants/access-log";
+import { MOCK_ACCESS_LOG_READER } from "@/data/mock-access-log";
+import { useRecordActivity } from "@/hooks/use-record-activity";
 import { buildAccessLogCsv } from "@/lib/access-log-csv";
 import { getTodayIsoDate } from "@/lib/kanban";
 import { showRequestErrorToast } from "@/lib/toast";
-import type { AccessLogFilterValues, AccessLogRow } from "@/types/access-log";
+import type { AccessLogEntry, AccessLogFilterValues, AccessLogSessionPage } from "@/types/access-log";
 
 // The newest 7 calendar days, today included.
 const DEFAULT_RANGE_DAY_COUNT = 6;
+
+const EMPTY_SESSION_PAGE: AccessLogSessionPage = { sessionCount: 0, entryCount: 0, sessions: [] };
 
 /** A YYYY-MM-DD date moved by a number of days. */
 function shiftIsoDate(isoDate: string, dayCount: number): string {
@@ -26,131 +29,152 @@ function shiftIsoDate(isoDate: string, dayCount: number): string {
 
 function createDefaultFilterValues(): AccessLogFilterValues {
   const todayIsoDate = getTodayIsoDate();
-  return {
-    fromDate: shiftIsoDate(todayIsoDate, -DEFAULT_RANGE_DAY_COUNT),
-    toDate: todayIsoDate,
-    personName: "",
-  };
+  return { fromDate: shiftIsoDate(todayIsoDate, -DEFAULT_RANGE_DAY_COUNT), toDate: todayIsoDate, people: [], type: "" };
 }
 
-/** Access log (US-9.3): the people and times the portal was used, with a CSV download. */
+/**
+ * Access log (US-9.3): who used the portal, grouped into sessions, 100 to a page, with filters and a
+ * CSV download of every matching entry.
+ */
 export default function AccessLogView() {
   const { dataMode } = useDataMode();
+  const recordActivity = useRecordActivity();
 
   const [filterValues, setFilterValues] = useState<AccessLogFilterValues>(createDefaultFilterValues);
-  // The rows for the range they were loaded for; a range that hasn't loaded yet counts as loading.
-  const [loadedResult, setLoadedResult] = useState<{ rangeKey: string; rows: AccessLogRow[] } | null>(null);
-  const { fromDate, toDate } = filterValues;
-  const rangeKey = `${fromDate}|${toDate}`;
-  const isLoading = loadedResult?.rangeKey !== rangeKey;
+  const [pageNumber, setPageNumber] = useState(1);
+  // Goes up with every "Show activity", so asking again loads again.
+  const [requestCount, setRequestCount] = useState(0);
+  // The result for the request it was loaded for; a request that hasn't loaded yet counts as loading.
+  const [loadedResult, setLoadedResult] = useState<{ requestKey: string; page: AccessLogSessionPage } | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
+
+  // Mock mode shows the sample log and never calls the database.
+  const reader = dataMode === "mock" ? MOCK_ACCESS_LOG_READER : LIVE_ACCESS_LOG_READER;
+  const requestKey = `${dataMode}|${requestCount}|${pageNumber}`;
+  const isLoading = loadedResult?.requestKey !== requestKey;
+  const sessionPage = isLoading ? EMPTY_SESSION_PAGE : loadedResult.page;
+  const firstShownNumber = (pageNumber - 1) * ACCESS_LOG_SESSIONS_PER_PAGE + 1;
+  const lastShownNumber = firstShownNumber + sessionPage.sessions.length - 1;
 
   useEffect(() => {
     let isCancelled = false;
-    const loadingRangeKey = `${fromDate}|${toDate}`;
-    // Mock mode shows the sample log, whatever the dates, and never calls the database.
-    const rowsRequest = dataMode === "mock" ? Promise.resolve(getMockAccessLogRows()) : getAccessLogRows(fromDate, toDate);
-    rowsRequest
-      .then((loadedRows) => {
+    reader
+      .getSessions(filterValues, pageNumber)
+      .then((loadedPage) => {
         if (!isCancelled) {
-          setLoadedResult({ rangeKey: loadingRangeKey, rows: loadedRows });
+          setLoadedResult({ requestKey, page: loadedPage });
         }
       })
       .catch((loadError: unknown) => {
         if (!isCancelled) {
-          setLoadedResult({ rangeKey: loadingRangeKey, rows: [] });
+          setLoadedResult({ requestKey, page: EMPTY_SESSION_PAGE });
           showRequestErrorToast(loadError, "load the access log");
         }
       });
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, fromDate, toDate]);
-
-  const accessLogRows = useMemo(() => loadedResult?.rows ?? [], [loadedResult]);
-
-  const personNames = useMemo(
-    () => [...new Set(accessLogRows.map((accessLogRow) => accessLogRow.personName).filter(Boolean))].sort(),
-    [accessLogRows],
-  );
-
-  const visibleRows = useMemo(
-    () =>
-      filterValues.personName
-        ? accessLogRows.filter((accessLogRow) => accessLogRow.personName === filterValues.personName)
-        : accessLogRows,
-    [accessLogRows, filterValues.personName],
-  );
+  }, [reader, filterValues, pageNumber, requestKey]);
 
   function handleSubmitFilterForm(nextFilterValues: AccessLogFilterValues) {
     setFilterValues(nextFilterValues);
+    setPageNumber(1);
+    setRequestCount((currentCount) => currentCount + 1);
   }
 
-  function handleClickExportCsv() {
-    const csvBlob = new Blob([buildAccessLogCsv(visibleRows)], { type: "text/csv;charset=utf-8" });
-    const downloadUrl = URL.createObjectURL(csvBlob);
-    const downloadLink = document.createElement("a");
-    downloadLink.href = downloadUrl;
-    downloadLink.download = `access-log-${filterValues.fromDate}-to-${filterValues.toDate}.csv`;
-    downloadLink.click();
-    URL.revokeObjectURL(downloadUrl);
+  async function handleClickExportCsv() {
+    setIsExporting(true);
+    try {
+      const allEntries: AccessLogEntry[] = [];
+      let batch: AccessLogEntry[];
+      do {
+        batch = await reader.getEntries(filterValues, {
+          before: allEntries[allEntries.length - 1],
+          limit: ACCESS_LOG_EXPORT_BATCH_SIZE,
+        });
+        allEntries.push(...batch);
+      } while (batch.length === ACCESS_LOG_EXPORT_BATCH_SIZE);
+
+      const csvBlob = new Blob([buildAccessLogCsv(allEntries)], { type: "text/csv;charset=utf-8" });
+      const downloadUrl = URL.createObjectURL(csvBlob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = `access-log-${filterValues.fromDate}-to-${filterValues.toDate}.csv`;
+      downloadLink.click();
+      URL.revokeObjectURL(downloadUrl);
+      void recordActivity("export-access-log");
+    } catch (exportError) {
+      showRequestErrorToast(exportError, "export the access log");
+    } finally {
+      setIsExporting(false);
+    }
   }
 
   return (
-    <section className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4">
-      <header>
-        <h1 className="text-xl font-semibold">Access log</h1>
-        <p className="text-sm text-muted-foreground">
-          Who used the portal, from which IP address and when. Opens on the last 7 days; pick any dates (US Central).
-        </p>
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4">
+      <header className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold">Access log</h1>
+          <p className="text-sm text-muted-foreground">
+            Who used the portal, what they saved or opened, and from where. Opens on the last 7 days (US Central).
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="shrink-0"
+          onClick={() => void handleClickExportCsv()}
+          disabled={isLoading || isExporting || sessionPage.entryCount === 0}
+        >
+          <Download aria-hidden />
+          {isExporting ? "Exporting…" : "Export CSV"}
+        </Button>
       </header>
 
-      <AccessLogFilterForm
-        initialValues={filterValues}
-        personNames={personNames}
-        onSubmit={handleSubmitFilterForm}
-      />
+      <AccessLogFilterForm initialValues={filterValues} loadPeople={reader.getPeople} onSubmit={handleSubmitFilterForm} />
 
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {isLoading ? "Loading…" : `${visibleRows.length} ${visibleRows.length === 1 ? "entry" : "entries"}`}
-        </p>
-        <Button type="button" variant="outline" onClick={handleClickExportCsv} disabled={isLoading || visibleRows.length === 0}>
-          <Download aria-hidden="true" />
-          Export CSV
-        </Button>
-      </div>
+      <p role="status" className="text-sm text-muted-foreground">
+        {isLoading
+          ? "Loading…"
+          : `${sessionPage.sessionCount} ${sessionPage.sessionCount === 1 ? "session" : "sessions"} · ${sessionPage.entryCount} ${sessionPage.entryCount === 1 ? "entry" : "entries"}`}
+      </p>
 
-      {!isLoading && visibleRows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No activity in this range.</p>
+      {!isLoading && sessionPage.sessions.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No activity matches these filters.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b text-muted-foreground">
-              <tr>
-                <th className="py-2 pr-4 font-medium">Time</th>
-                <th className="py-2 pr-4 font-medium">Person</th>
-                <th className="py-2 pr-4 font-medium">IP address</th>
-                <th className="py-2 pr-4 font-medium">Source</th>
-                <th className="py-2 pr-4 font-medium">Outcome</th>
-                <th className="py-2 font-medium">Path</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.map((accessLogRow) => (
-                <tr key={`${accessLogRow.occurredAt}-${accessLogRow.path}-${accessLogRow.source}-${accessLogRow.details.activity_id ?? accessLogRow.details.event_id ?? ""}`} className="border-b">
-                  <td className="py-2 pr-4 whitespace-nowrap">
-                    <RelativeDate date={accessLogRow.occurredAt} />
-                  </td>
-                  <td className="py-2 pr-4">{accessLogRow.personName || "Not signed in"}</td>
-                  <td className="py-2 pr-4">{accessLogRow.ipAddress ?? "Unknown"}</td>
-                  <td className="py-2 pr-4">{ACCESS_LOG_SOURCE_LABELS[accessLogRow.source]}</td>
-                  <td className="py-2 pr-4">{accessLogRow.outcome === "blocked-phone" ? "Blocked (phone)" : "Allowed"}</td>
-                  <td className="py-2 break-all">{accessLogRow.path}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="border-t" aria-label="Sessions">
+          {sessionPage.sessions.map((session) => (
+            <AccessLogSessionRow
+              key={`${requestKey}-${session.firstId}`}
+              session={session}
+              filters={filterValues}
+              reader={reader}
+            />
+          ))}
+        </ul>
+      )}
+
+      {sessionPage.sessionCount > ACCESS_LOG_SESSIONS_PER_PAGE && (
+        <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm text-muted-foreground">
+            {firstShownNumber}–{lastShownNumber} of {sessionPage.sessionCount} sessions
+          </span>
+          <span className="flex gap-2">
+            <Button type="button" variant="outline" disabled={pageNumber === 1} onClick={() => setPageNumber(pageNumber - 1)}>
+              <ChevronLeft aria-hidden />
+              Previous
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={lastShownNumber >= sessionPage.sessionCount}
+              onClick={() => setPageNumber(pageNumber + 1)}
+            >
+              Next
+              <ChevronRight aria-hidden />
+            </Button>
+          </span>
+        </nav>
       )}
     </section>
   );

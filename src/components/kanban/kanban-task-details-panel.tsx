@@ -54,6 +54,7 @@ import {
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import UserAvatar from "@/components/user-avatar";
 import { useIsPhoneViewport } from "@/hooks/use-is-phone-viewport";
+import { useRecordOpened } from "@/hooks/use-record-activity";
 import { MAX_ATTACHMENT_SIZE_BYTES } from "@/constants/attachments";
 import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
@@ -109,6 +110,7 @@ export default function KanbanTaskDetailsPanel({
   const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
   const isPhoneViewport = useIsPhoneViewport();
+  useRecordOpened("open-card", isOpen && task ? task.id : null);
 
   // Remembered per card, so opening another card starts with the short list again.
   const [taskIdWithAllAttachmentsShown, setTaskIdWithAllAttachmentsShown] = useState<string | null>(null);
