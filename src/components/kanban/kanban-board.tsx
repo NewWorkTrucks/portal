@@ -21,6 +21,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
+import { useRecordActivity } from "@/hooks/use-record-activity";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { KanbanCardContent } from "@/components/kanban/kanban-card";
 import KanbanBoardFilters from "@/components/kanban/kanban-board-filters";
@@ -119,6 +120,7 @@ export default function KanbanBoard() {
     loadState,
     reloadBoard,
   } = useKanbanBoard();
+  const recordActivity = useRecordActivity();
   const { currentUser } = useCurrentUser();
   const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope } = useDevicePreferences();
   const dndContextId = useId();
@@ -481,7 +483,7 @@ export default function KanbanBoard() {
       noteOperation.kind === "attach-files" ||
       noteOperation.kind === "remove-attachment"
     ) {
-      openDetailsPanel(noteOperation.task);
+      showDetailsPanel(noteOperation.task);
     }
   }
 
@@ -576,9 +578,17 @@ export default function KanbanBoard() {
     setIsCardActionsDialogOpen(true);
   }
 
-  function openDetailsPanel(task: KanbanTask) {
+  function showDetailsPanel(task: KanbanTask) {
     setDetailsTaskId(task.id);
     setIsDetailsPanelOpen(true);
+  }
+
+  /** Someone opened a card, so it goes in the access log. Reopening it after a save doesn't. */
+  function openDetailsPanel(task: KanbanTask) {
+    if (!isDetailsPanelOpen || detailsTaskId !== task.id) {
+      void recordActivity("open-card", task.id);
+    }
+    showDetailsPanel(task);
   }
 
   function handleClickAddSubtask(parentTask: KanbanTask) {

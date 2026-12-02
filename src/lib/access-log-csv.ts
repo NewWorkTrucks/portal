@@ -1,3 +1,4 @@
+import { ACCESS_LOG_SOURCE_LABELS } from "@/constants/access-log";
 import type { AccessLogEntry } from "@/types/access-log";
 
 const CSV_HEADERS = ["Time (US Central)", "Person", "IP address", "Type", "Outcome", "Method", "Path", "User agent", "Details"];
@@ -20,7 +21,7 @@ export function buildAccessLogCsv(accessLogRows: AccessLogEntry[]): string {
       timeFormatter.format(new Date(accessLogRow.occurredAt)),
       accessLogRow.personName,
       accessLogRow.ipAddress ?? "",
-      accessLogRow.source,
+      ACCESS_LOG_SOURCE_LABELS[accessLogRow.source],
       accessLogRow.outcome,
       accessLogRow.method,
       accessLogRow.path,
