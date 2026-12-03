@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Clock, MessageCircle, Search, Undo2, UserRound, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, MessageCircle, Undo2, UserRound, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import UserAvatar from "@/components/user-avatar";
 import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
@@ -13,10 +13,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
 import { toggleListValue } from "@/lib/kanban-filters";
-import { isProposalOpen } from "@/lib/proposals";
+import { isProposalMatchingSearch, isProposalOpen } from "@/lib/proposals";
 import { cn } from "@/lib/utils";
 import type { Proposal, ProposalStatus } from "@/types/proposal";
 import type { TeamMember } from "@/types/team";
@@ -35,18 +34,20 @@ type AdminProposalListProps = {
   /** Proposals outside the admin's own chain. */
   proposals: Proposal[];
   teamMembers: TeamMember[];
+  /** The page-wide search, which matches ticket labels and titles. */
+  searchText: string;
   selectedProposalId: string | null;
   onSelectProposal: (proposalId: string) => void;
 };
 
-/** Admins' read-only list of proposals outside their chain, with status, proposer and title filters. */
+/** Admins' read-only list of proposals outside their chain, with status and proposer filters. */
 export default function AdminProposalList({
   proposals,
   teamMembers,
+  searchText,
   selectedProposalId,
   onSelectProposal,
 }: AdminProposalListProps) {
-  const [searchText, setSearchText] = useState("");
   const [statusFilters, setStatusFilters] = useState<ProposalStatus[]>([]);
   const [proposerFilters, setProposerFilters] = useState<string[]>([]);
 
@@ -58,15 +59,16 @@ export default function AdminProposalList({
     () => teamMembers.filter((teamMember) => proposerIdsInList.has(teamMember.id)),
     [teamMembers, proposerIdsInList],
   );
-  const visibleProposals = useMemo(() => {
-    const normalizedSearchText = searchText.trim().toLowerCase();
-    return proposals.filter(
-      (proposal) =>
-        (!normalizedSearchText || proposal.title.toLowerCase().includes(normalizedSearchText)) &&
-        (statusFilters.length === 0 || statusFilters.includes(proposal.status)) &&
-        (proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById)),
-    );
-  }, [proposals, searchText, statusFilters, proposerFilters]);
+  const visibleProposals = useMemo(
+    () =>
+      proposals.filter(
+        (proposal) =>
+          isProposalMatchingSearch(proposal, searchText) &&
+          (statusFilters.length === 0 || statusFilters.includes(proposal.status)) &&
+          (proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById)),
+      ),
+    [proposals, searchText, statusFilters, proposerFilters],
+  );
 
   function getPersonName(personId: string): string {
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
@@ -83,18 +85,6 @@ export default function AdminProposalList({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-40 flex-1">
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Search titles"
-            aria-label="Search proposal titles"
-            className="pl-8"
-          />
-        </div>
-
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" className={cn(statusFilters.length > 0 && "border-primary/50 bg-primary/5")} />}>
             <Clock aria-hidden />
