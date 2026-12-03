@@ -35,6 +35,7 @@ function toProposal(proposalRow: KanbanProposalRow): Proposal {
     currentStep: proposalRow.current_step,
     version: proposalRow.version,
     taskId: proposalRow.task_id,
+    ticketLabel: proposalRow.ticket_label,
     createdAt: proposalRow.created_at,
   };
 }

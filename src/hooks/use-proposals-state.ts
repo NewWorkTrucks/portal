@@ -131,6 +131,8 @@ export function useProposalsState(): ProposalsState {
     const mockProposal: Proposal = {
       ...proposalFields,
       id: crypto.randomUUID(),
+      // Sample numbers continue after the sample proposals; live numbers come from the database.
+      ticketLabel: `NWT-${41 + allProposals.length}`,
       businessId,
       proposedById: currentUser.id,
       status: "pending",

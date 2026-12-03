@@ -25,6 +25,8 @@ export type ProposalFields = {
 
 export type Proposal = ProposalFields & {
   id: string;
+  /** Ticket number, such as VIM-14. Shared with the business's cards. */
+  ticketLabel: string;
   businessId: string;
   proposedById: string;
   status: ProposalStatus;

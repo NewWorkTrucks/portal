@@ -62,6 +62,14 @@ export function getCurrentApproverId(proposal: Proposal): string | null {
   return proposal.status === "pending" ? proposal.approverIds[proposal.currentStep] ?? null : null;
 }
 
+/** Who has to act next: the proposer while changes are asked for, otherwise the manager whose turn it is. */
+export function getNextActionPersonId(proposal: Proposal): string | null {
+  if (!isProposalOpen(proposal)) {
+    return null;
+  }
+  return proposal.status === "changes-requested" ? proposal.proposedById : getCurrentApproverId(proposal);
+}
+
 /** Mirrors the database rules, so only allowed actions are shown. The database still decides. */
 export function getProposalPermissions(
   proposal: Proposal,

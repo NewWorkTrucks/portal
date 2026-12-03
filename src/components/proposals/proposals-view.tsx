@@ -9,13 +9,12 @@ import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import KanbanCardTemplateMenu from "@/components/kanban/kanban-card-template-menu";
 import AdminProposalList from "@/components/proposals/admin-proposal-list";
 import ProposalDetails from "@/components/proposals/proposal-details";
+import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
 import { useProposals } from "@/components/proposals/proposals-provider";
 import { useRecordOpened } from "@/hooks/use-record-activity";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
 import {
   getCurrentApproverId,
   getProposalApproverIds,
@@ -198,11 +197,7 @@ export default function ProposalsView() {
                     !isProposalOpen(proposal) && "text-muted-foreground",
                   )}
                 >
-                  <span className="font-medium">{proposal.title}</span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {getPersonName(proposal.proposedById)}
-                    <Badge variant="outline">{PROPOSAL_STATUS_LABELS[proposal.status]}</Badge>
-                  </span>
+                  <ProposalListItemText proposal={proposal} getPersonName={getPersonName} />
                 </button>
               </li>
             ))}
