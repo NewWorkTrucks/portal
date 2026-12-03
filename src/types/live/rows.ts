@@ -212,3 +212,10 @@ export type KanbanProposalEventRow = {
   details: ProposalEventDetails;
   occurred_at: string;
 };
+
+export type SavedBoardViewRow = {
+  id: string;
+  name: string;
+  /** The board's filters as the portal saved them; read with readKanbanTaskFilters. */
+  filters: unknown;
+};

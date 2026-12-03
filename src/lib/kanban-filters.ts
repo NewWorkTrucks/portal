@@ -1,3 +1,6 @@
+import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
+import { EMPTY_KANBAN_TASK_FILTERS, KANBAN_DUE_DATE_FILTER_OPTIONS } from "@/constants/kanban-filters";
+import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { getTodayIsoDate } from "@/lib/kanban";
 import type { KanbanTask, KanbanTasksByStatus } from "@/types/kanban";
 import type { KanbanDueDateFilter, KanbanTaskFilters } from "@/types/kanban-filters";
@@ -81,4 +84,76 @@ export function countActiveKanbanTaskFilters(filters: KanbanTaskFilters): number
 
 export function toggleListValue<ListValue>(list: ListValue[], value: ListValue): ListValue[] {
   return list.includes(value) ? list.filter((listValue) => listValue !== value) : [...list, value];
+}
+
+function readStringList<Value extends string>(rawValue: unknown, allowedValues?: readonly Value[]): Value[] {
+  if (!Array.isArray(rawValue)) {
+    return [];
+  }
+  return rawValue.filter(
+    (listValue): listValue is Value =>
+      typeof listValue === "string" && (!allowedValues || allowedValues.includes(listValue as Value)),
+  );
+}
+
+/**
+ * Reads filters saved in the database back into board filters. Anything missing or no longer valid,
+ * such as a stage that was renamed, falls back to "any", so an old saved view still opens.
+ */
+export function readKanbanTaskFilters(rawFilters: unknown): KanbanTaskFilters {
+  if (typeof rawFilters !== "object" || rawFilters === null || Array.isArray(rawFilters)) {
+    return EMPTY_KANBAN_TASK_FILTERS;
+  }
+  const savedFilters = rawFilters as Record<string, unknown>;
+  const dueDate = KANBAN_DUE_DATE_FILTER_OPTIONS.find((option) => option.value === savedFilters.dueDate)?.value;
+  return {
+    searchText: typeof savedFilters.searchText === "string" ? savedFilters.searchText : "",
+    ownerNames: readStringList(savedFilters.ownerNames),
+    statuses: readStringList(savedFilters.statuses, KANBAN_COLUMNS.map((column) => column.status)),
+    priorities: readStringList(savedFilters.priorities, KANBAN_TASK_PRIORITY_OPTIONS.map((option) => option.value)),
+    dueDate: dueDate ?? "any",
+  };
+}
+
+/** Whether two sets of filters show the same cards, ignoring the order of choices and spaces around the search. */
+export function areKanbanTaskFiltersEqual(firstFilters: KanbanTaskFilters, secondFilters: KanbanTaskFilters): boolean {
+  function sameChoices(firstList: string[], secondList: string[]) {
+    return firstList.length === secondList.length && firstList.every((listValue) => secondList.includes(listValue));
+  }
+  return (
+    firstFilters.searchText.trim() === secondFilters.searchText.trim() &&
+    sameChoices(firstFilters.ownerNames, secondFilters.ownerNames) &&
+    sameChoices(firstFilters.statuses, secondFilters.statuses) &&
+    sameChoices(firstFilters.priorities, secondFilters.priorities) &&
+    firstFilters.dueDate === secondFilters.dueDate
+  );
+}
+
+/** The filters in plain words, e.g. "Owner: Sam · Priority: High · Overdue". Empty when nothing is filtered. */
+export function describeKanbanTaskFilters(filters: KanbanTaskFilters): string {
+  const filterParts: string[] = [];
+  const trimmedSearchText = filters.searchText.trim();
+  if (trimmedSearchText) {
+    filterParts.push(`Search: "${trimmedSearchText}"`);
+  }
+  if (filters.ownerNames.length > 0) {
+    filterParts.push(`Owner: ${filters.ownerNames.join(", ")}`);
+  }
+  if (filters.statuses.length > 0) {
+    const stageTitles = KANBAN_COLUMNS.filter((column) => filters.statuses.includes(column.status)).map(
+      (column) => column.title,
+    );
+    filterParts.push(`Stage: ${stageTitles.join(", ")}`);
+  }
+  if (filters.priorities.length > 0) {
+    const priorityLabels = KANBAN_TASK_PRIORITY_OPTIONS.filter((option) =>
+      filters.priorities.includes(option.value),
+    ).map((option) => option.label);
+    filterParts.push(`Priority: ${priorityLabels.join(", ")}`);
+  }
+  if (filters.dueDate !== "any") {
+    const dueDateOption = KANBAN_DUE_DATE_FILTER_OPTIONS.find((option) => option.value === filters.dueDate);
+    filterParts.push(dueDateOption?.label ?? filters.dueDate);
+  }
+  return filterParts.join(" · ");
 }

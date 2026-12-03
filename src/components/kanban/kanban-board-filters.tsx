@@ -2,6 +2,7 @@
 
 import { ChevronDown, Flag, ListFilter, Search, UserRound, X } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
+import KanbanSavedViewsMenu from "@/components/kanban/kanban-saved-views-menu";
 import KanbanViewSwitcher from "@/components/kanban/kanban-view-switcher";
 import ShortcutKeys from "@/components/shortcut-keys";
 import { Button } from "@/components/ui/button";
@@ -121,6 +122,8 @@ export default function KanbanBoardFilters({
           <ShortcutKeys shortcutId="search" className="absolute top-1/2 right-2 -translate-y-1/2" />
         )}
       </div>
+
+      <KanbanSavedViewsMenu filters={filters} onApplyFilters={onChangeFilters} />
 
       <FilterDropdown
         label="Owner"
