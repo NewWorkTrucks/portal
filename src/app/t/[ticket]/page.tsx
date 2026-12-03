@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import TicketLinkRedirect from "@/components/tickets/ticket-link-redirect";
 import { parseTicketLabel } from "@/lib/ticket-label";
 
@@ -16,10 +18,15 @@ export async function generateMetadata({ params }: PageProps<"/t/[ticket]">): Pr
 }
 
 export default async function TicketLinkPage({ params }: PageProps<"/t/[ticket]">) {
+  // Rendered per request: the page reads the address and the signed-in session, so it can't be built ahead.
+  await connection();
   const { ticket } = await params;
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 p-6">
-      <TicketLinkRedirect ticketLabel={parseTicketLabel(ticket)} />
+      {/* The page reads the URL, so it can only be built with this inside <Suspense>, as the login page does. */}
+      <Suspense fallback={null}>
+        <TicketLinkRedirect ticketLabel={parseTicketLabel(ticket)} />
+      </Suspense>
     </main>
   );
 }
