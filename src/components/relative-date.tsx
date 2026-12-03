@@ -9,15 +9,17 @@ import type { RelativeDateProps } from "@/types/relative-date";
 /**
  * A date compared with now, such as "3 days ago" or "tomorrow", with the actual date on hover. Screen
  * readers get the actual date, which doesn't change every minute. Use it for activity and due dates;
- * schedules, forms, saved text and downloads keep actual dates.
+ * schedules, forms, saved text and downloads keep actual dates. Pass shownDate where the actual time
+ * should be on screen and "3 days ago" on hover.
  */
-export default function RelativeDate({ date, hasTooltip = true, isFocusable = false, className }: RelativeDateProps) {
+export default function RelativeDate({ date, hasTooltip = true, isFocusable = false, shownDate, className }: RelativeDateProps) {
   const nowTimestamp = useCurrentMinute();
 
   const actualDate = formatActualDate(date);
+  const relativeDate = nowTimestamp === null ? actualDate : fromNow(date, nowTimestamp);
 
   return (
-    <HintTooltip label={actualDate} isDisabled={!hasTooltip}>
+    <HintTooltip label={shownDate ? relativeDate : actualDate} isDisabled={!hasTooltip}>
       {/* "relative" keeps the screen-reader text inside its scroll area, so it can't make the page taller. */}
       <time
         dateTime={date}
@@ -28,8 +30,8 @@ export default function RelativeDate({ date, hasTooltip = true, isFocusable = fa
           className,
         )}
       >
-        <span aria-hidden>{nowTimestamp === null ? actualDate : fromNow(date, nowTimestamp)}</span>
-        <span className="sr-only">{actualDate}</span>
+        <span aria-hidden>{shownDate ?? relativeDate}</span>
+        <span className="sr-only">{shownDate ?? actualDate}</span>
       </time>
     </HintTooltip>
   );

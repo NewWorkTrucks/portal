@@ -1,4 +1,6 @@
 import { ACCESS_LOG_SESSIONS_PER_PAGE, ACTIVITY_EVENT_ENTRIES } from "@/constants/access-log";
+import { MOCK_KANBAN_TASKS } from "@/data/mock-kanban-tasks";
+import { MOCK_PROPOSALS } from "@/data/mock-proposals";
 import { filterAccessLogEntries, groupIntoSessions, isSameVisitor } from "@/lib/access-log";
 import type { AccessLogEntry, AccessLogReader, AccessLogSource, ActivityEvent } from "@/types/access-log";
 
@@ -78,6 +80,13 @@ function getMockEntries(): AccessLogEntry[] {
     }),
     buildMockEntry(MORGAN, "opened", "opened/file", minutesAgo(118), { attachment_id: "attachment-1", task_id: "task-5" }),
     buildMockEntry(MORGAN, "opened", "downloaded/file", minutesAgo(117), { attachment_id: "attachment-1", task_id: "task-5" }),
+    buildMockEntry(ROWAN, "card-write", "kanban/daily-update", minutesAgo(90), { task_id: "task-2" }),
+    buildMockEntry(ROWAN, "card-write", "kanban/attached", minutesAgo(88), { task_id: "task-2" }),
+    buildMockEntry(ROWAN, "proposal-write", "proposals/edited", minutesAgo(86), { proposal_id: "proposal-9" }),
+    buildMockEntry(ROWAN, "change", "board/saved-view-added", minutesAgo(84), { saved_view_id: "saved-view-sample" }),
+    buildMockEntry(AVERY, "proposal-write", "proposals/approved", minutesAgo(52), { proposal_id: "proposal-10" }),
+    buildMockEntry(AVERY, "change", "meetings/date-skipped", minutesAgo(50), { meeting_id: "meeting-5" }),
+    buildMockEntry(AVERY, "opened", "exported/access-log", minutesAgo(48)),
     buildMockEntry(AVERY, "change", "settings/feature-changed", minutesAgo(45), { business_id: "business-nwt", feature: "meetings", is_enabled: true }),
     buildMockEntry(AVERY, "change", "mention-groups/member-added", minutesAgo(40), { mention_group_id: "group-leadership" }),
   ];
@@ -125,5 +134,8 @@ export const MOCK_ACCESS_LOG_READER: AccessLogReader = {
     return [...nameById]
       .map(([userId, name]) => ({ userId, name }))
       .sort((firstPerson, secondPerson) => firstPerson.name.localeCompare(secondPerson.name));
+  },
+  async getTicketLabels() {
+    return Object.fromEntries([...MOCK_KANBAN_TASKS, ...MOCK_PROPOSALS].map((item) => [item.id, item.ticketLabel]));
   },
 };

@@ -14,6 +14,20 @@ const SESSION_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
   timeZoneName: "short",
 });
 
+const ENTRY_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZone: WORKDAY_TIME_ZONE,
+});
+
+/** "Dec 3, 1:02:14 PM", US Central like the session times above the entries. */
+export function formatEntryTime(isoTimestamp: string): string {
+  return ENTRY_TIME_FORMATTER.format(new Date(isoTimestamp));
+}
+
 /** "Dec 2, 2:05 – 2:41 PM CST", or one time when a session is a single moment. */
 export function formatSessionTimes(session: AccessLogSession): string {
   return SESSION_TIME_FORMATTER.formatRange(new Date(session.startedAt), new Date(session.endedAt));

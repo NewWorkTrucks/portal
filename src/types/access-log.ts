@@ -72,11 +72,16 @@ export type AccessLogEntriesRequest = {
   limit: number;
 };
 
+/** Ticket numbers such as "NWT-12", by card or proposal id. */
+export type AccessLogTicketLabels = Record<string, string>;
+
 /** Where the access log page reads from: the database, or sample data in mock mode. */
 export type AccessLogReader = {
   getSessions: (filters: AccessLogFilterValues, pageNumber: number) => Promise<AccessLogSessionPage>;
   getEntries: (filters: AccessLogFilterValues, request: AccessLogEntriesRequest) => Promise<AccessLogEntry[]>;
   getPeople: (fromDate: string, toDate: string) => Promise<AccessLogPerson[]>;
+  /** Only for the cards and proposals the viewer may see. */
+  getTicketLabels: (entries: AccessLogEntry[]) => Promise<AccessLogTicketLabels>;
 };
 
 /** Something a person did that saves nothing, reported by the browser. */

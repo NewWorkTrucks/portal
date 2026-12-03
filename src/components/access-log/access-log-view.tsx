@@ -95,7 +95,8 @@ export default function AccessLogView() {
         allEntries.push(...batch);
       } while (batch.length === ACCESS_LOG_EXPORT_BATCH_SIZE);
 
-      const csvBlob = new Blob([buildAccessLogCsv(allEntries)], { type: "text/csv;charset=utf-8" });
+      const ticketLabels = await reader.getTicketLabels(allEntries);
+      const csvBlob = new Blob([buildAccessLogCsv(allEntries, ticketLabels)], { type: "text/csv;charset=utf-8" });
       const downloadUrl = URL.createObjectURL(csvBlob);
       const downloadLink = document.createElement("a");
       downloadLink.href = downloadUrl;

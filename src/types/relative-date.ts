@@ -5,5 +5,7 @@ export type RelativeDateProps = {
   hasTooltip?: boolean;
   /** Lets people reach it with Tab to see the actual date. Never inside a button or link. */
   isFocusable?: boolean;
+  /** Shows this actual date text instead, and moves "3 days ago" into the hover hint. */
+  shownDate?: string;
   className?: string;
 };
