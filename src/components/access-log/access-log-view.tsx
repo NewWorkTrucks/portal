@@ -95,7 +95,11 @@ export default function AccessLogView() {
         allEntries.push(...batch);
       } while (batch.length === ACCESS_LOG_EXPORT_BATCH_SIZE);
 
-      const ticketLabels = await reader.getTicketLabels(allEntries);
+      // The download still goes ahead without ticket numbers.
+      const ticketLabels = await reader.getTicketLabels(allEntries).catch((lookupError: unknown) => {
+        showRequestErrorToast(lookupError, "add ticket numbers to the download");
+        return {};
+      });
       const csvBlob = new Blob([buildAccessLogCsv(allEntries, ticketLabels)], { type: "text/csv;charset=utf-8" });
       const downloadUrl = URL.createObjectURL(csvBlob);
       const downloadLink = document.createElement("a");

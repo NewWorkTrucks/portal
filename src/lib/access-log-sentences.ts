@@ -82,6 +82,9 @@ const OTHER_SENTENCES: Record<string, string> = {
 };
 
 function getPageName(path: string): string {
+  if (path.startsWith("/kanban/audit-log")) {
+    return "the board's activity history";
+  }
   const firstSegment = path.split(/[?#]/)[0].split("/")[1] ?? "";
   return PAGE_NAMES[firstSegment] ?? "a page in the portal";
 }

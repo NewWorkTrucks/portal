@@ -26,6 +26,16 @@ export default function AccessLogSessionRow({ session, filters, reader }: Access
   const personName = session.personName || "Not signed in";
   const hiddenEntryCount = session.entryCount - entries.length;
 
+  // Separate from the entries: without ticket numbers the sentences still read "a card".
+  async function loadTicketLabels(loadedEntries: AccessLogEntry[]) {
+    try {
+      const loadedLabels = await reader.getTicketLabels(loadedEntries);
+      setTicketLabels((previousLabels) => ({ ...previousLabels, ...loadedLabels }));
+    } catch (loadError) {
+      showRequestErrorToast(loadError, "load the ticket numbers");
+    }
+  }
+
   async function loadMoreEntries() {
     setIsLoading(true);
     try {
@@ -35,8 +45,7 @@ export default function AccessLogSessionRow({ session, filters, reader }: Access
         limit: ACCESS_LOG_ENTRIES_PER_SESSION_STEP,
       });
       setEntries((previousEntries) => [...previousEntries, ...olderEntries]);
-      const olderTicketLabels = await reader.getTicketLabels(olderEntries);
-      setTicketLabels((previousLabels) => ({ ...previousLabels, ...olderTicketLabels }));
+      void loadTicketLabels(olderEntries);
     } catch (loadError) {
       showRequestErrorToast(loadError, "load this session's entries");
     } finally {
