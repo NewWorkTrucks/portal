@@ -62,6 +62,18 @@ export function getCurrentApproverId(proposal: Proposal): string | null {
   return proposal.status === "pending" ? proposal.approverIds[proposal.currentStep] ?? null : null;
 }
 
+/** Matches the ticket label (NWT-12, any capitals) or the title. An empty search matches everything. */
+export function isProposalMatchingSearch(proposal: Proposal, searchText: string): boolean {
+  const normalizedSearchText = searchText.trim().toLowerCase();
+  if (!normalizedSearchText) {
+    return true;
+  }
+  return (
+    proposal.ticketLabel.toLowerCase().includes(normalizedSearchText) ||
+    proposal.title.toLowerCase().includes(normalizedSearchText)
+  );
+}
+
 /** Who has to act next: the proposer while changes are asked for, otherwise the manager whose turn it is. */
 export function getNextActionPersonId(proposal: Proposal): string | null {
   if (!isProposalOpen(proposal)) {

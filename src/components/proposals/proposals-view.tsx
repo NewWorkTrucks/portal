@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb, Plus } from "lucide-react";
+import { Lightbulb, Plus, Search } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
@@ -15,12 +15,14 @@ import { useProposals } from "@/components/proposals/proposals-provider";
 import { useRecordOpened } from "@/hooks/use-record-activity";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
   getCurrentApproverId,
   getProposalApproverIds,
   getProposalPermissions,
   getSkippedApproverIds,
   isInProposalChain,
+  isProposalMatchingSearch,
   isProposalOpen,
 } from "@/lib/proposals";
 import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
@@ -75,6 +77,7 @@ export default function ProposalsView() {
   const { currentUser, currentBusiness, teamMembers } = useCurrentUser();
 
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
+  const [searchText, setSearchText] = useState("");
   const [openDialog, setOpenDialog] = useState<ProposalDialog | null>(null);
   // A template fills the propose form by remounting it with new starting values.
   const [proposalFormInitialValues, setProposalFormInitialValues] = useState<ProposalFormValues>(EMPTY_PROPOSAL_FORM_VALUES);
@@ -173,6 +176,10 @@ export default function ProposalsView() {
       approvalValues.isAddedEarly ? "add this proposal to the board" : "approve this proposal",
       isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${nextApproverName} next.`,
     );
+  }
+
+  function matchesProposalSearch(proposal: Proposal): boolean {
+    return isProposalMatchingSearch(proposal, searchText);
   }
 
   function renderProposalList(listTitle: string, listedProposals: Proposal[], emptyMessage: string) {
@@ -378,13 +385,25 @@ export default function ProposalsView() {
       ) : (
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <div className="flex flex-col gap-6">
-            {renderProposalList("Waiting for you", waitingForYou, "Nothing needs your approval.")}
-            {renderProposalList("Your proposals", yourProposals, canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.")}
-            {renderProposalList("From your team", yourTeamsProposals, "Nothing else from your team.")}
+            <div className="relative">
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={searchText}
+                onChange={(event) => setSearchText(event.target.value)}
+                placeholder="Search ticket or title, e.g. NWT-42"
+                aria-label="Search proposals by ticket number or title"
+                className="pl-8"
+              />
+            </div>
+            {renderProposalList("Waiting for you", waitingForYou.filter(matchesProposalSearch), "Nothing needs your approval.")}
+            {renderProposalList("Your proposals", yourProposals.filter(matchesProposalSearch), canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.")}
+            {renderProposalList("From your team", yourTeamsProposals.filter(matchesProposalSearch), "Nothing else from your team.")}
             {isAdmin && (
               <AdminProposalList
                 proposals={adminOtherProposals}
                 teamMembers={teamMembers}
+                searchText={searchText}
                 selectedProposalId={selectedProposalId}
                 onSelectProposal={setSelectedProposalId}
               />
