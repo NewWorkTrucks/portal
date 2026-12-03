@@ -213,7 +213,8 @@ export type KanbanBoardContextValue = {
   /** Live drag preview only. Committed changes go through the actions below so they are logged. */
   setTasksByStatus: Dispatch<SetStateAction<KanbanTasksByStatus>>;
   /** `parentTaskId` makes the new card a subtask of that card. */
-  createTask: (formValues: KanbanTaskFormValues, parentTaskId?: string) => Promise<void>;
+  /** Resolves to the new card's id, so a template can add its subtasks under it. */
+  createTask: (formValues: KanbanTaskFormValues, parentTaskId?: string) => Promise<string | null>;
   updateTask: (task: KanbanTask, formValues: KanbanTaskFormValues) => Promise<void>;
   renameTask: (task: KanbanTask, title: string, note: string) => Promise<void>;
   /** Sets, changes or (with null) removes how a card repeats (US-1.3). Heads and admins only. */

@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import KanbanTaskForm from "@/components/forms/kanban-task-form";
+import KanbanCardTemplateMenu from "@/components/kanban/kanban-card-template-menu";
 import {
   Dialog,
   DialogContent,
@@ -8,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import type { CardTemplate } from "@/types/card-template";
 import type { KanbanTask, KanbanTaskFormValues } from "@/types/kanban";
 import type { Mentionable } from "@/types/mention";
 import type { TeamMember } from "@/types/team";
@@ -30,8 +33,53 @@ type KanbanTaskCreateDialogProps = {
   mentionables: Mentionable[];
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSubmit: (values: KanbanTaskFormValues) => void | Promise<void>;
+  /** `subtaskTitles` come from a template; each becomes a subtask of the new card. */
+  onSubmit: (values: KanbanTaskFormValues, subtaskTitles: string[]) => void | Promise<void>;
 };
+
+/** Holds the template state. It lives inside the dialog content, so it starts fresh each time the dialog opens. */
+function KanbanTaskCreateForm({
+  parentTask,
+  teamMembers,
+  mentionables,
+  onOpenChange,
+  onSubmit,
+}: Omit<KanbanTaskCreateDialogProps, "isOpen">) {
+  // A template fills the form by remounting it with new starting values.
+  const [formInitialValues, setFormInitialValues] = useState<KanbanTaskFormValues>(EMPTY_TASK_FORM_VALUES);
+  const [formKey, setFormKey] = useState(0);
+  const [templateSubtaskTitles, setTemplateSubtaskTitles] = useState<string[]>([]);
+
+  function handleApplyCardTemplate(cardTemplate: CardTemplate) {
+    const { title, description, priority, estimatedTurnaround, subtaskTitles } = cardTemplate.fields;
+    setFormInitialValues({
+      ...EMPTY_TASK_FORM_VALUES,
+      title,
+      description,
+      priority,
+      estimatedTurnaround,
+    });
+    setTemplateSubtaskTitles(subtaskTitles);
+    setFormKey((previousKey) => previousKey + 1);
+  }
+
+  return (
+    <>
+      {!parentTask && <KanbanCardTemplateMenu onApplyCardTemplate={handleApplyCardTemplate} />}
+
+      <KanbanTaskForm
+        key={formKey}
+        mode="create"
+        initialValues={formInitialValues}
+        teamMembers={teamMembers}
+        submitLabel={parentTask ? "Create subtask" : "Create task"}
+        onSubmit={(values) => onSubmit(values, parentTask ? [] : templateSubtaskTitles)}
+        mentionables={mentionables}
+        onCancel={() => onOpenChange(false)}
+      />
+    </>
+  );
+}
 
 export default function KanbanTaskCreateDialog({
   parentTask,
@@ -53,14 +101,12 @@ export default function KanbanTaskCreateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <KanbanTaskForm
-          mode="create"
-          initialValues={EMPTY_TASK_FORM_VALUES}
+        <KanbanTaskCreateForm
+          parentTask={parentTask}
           teamMembers={teamMembers}
-          submitLabel={parentTask ? "Create subtask" : "Create task"}
-          onSubmit={onSubmit}
           mentionables={mentionables}
-            onCancel={() => onOpenChange(false)}
+          onOpenChange={onOpenChange}
+          onSubmit={onSubmit}
         />
       </DialogContent>
     </Dialog>
