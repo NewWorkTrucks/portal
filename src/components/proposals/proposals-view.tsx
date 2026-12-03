@@ -7,6 +7,7 @@ import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
 import ProposalForm from "@/components/forms/proposal-form";
 import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import KanbanCardTemplateMenu from "@/components/kanban/kanban-card-template-menu";
+import AdminProposalList from "@/components/proposals/admin-proposal-list";
 import ProposalDetails from "@/components/proposals/proposal-details";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
 import { useProposals } from "@/components/proposals/proposals-provider";
@@ -15,7 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
-import { getCurrentApproverId, getProposalApproverIds, getProposalPermissions, getSkippedApproverIds, isProposalOpen } from "@/lib/proposals";
+import {
+  getCurrentApproverId,
+  getProposalApproverIds,
+  getProposalPermissions,
+  getSkippedApproverIds,
+  isInProposalChain,
+  isProposalOpen,
+} from "@/lib/proposals";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { CardTemplate } from "@/types/card-template";
@@ -78,9 +86,18 @@ export default function ProposalsView() {
   const yourTeamsProposals = useMemo(
     () =>
       proposals.filter(
-        (proposal) => proposal.proposedById !== currentUser.id && getCurrentApproverId(proposal) !== currentUser.id,
+        (proposal) =>
+          proposal.approverIds.includes(currentUser.id) &&
+          proposal.proposedById !== currentUser.id &&
+          getCurrentApproverId(proposal) !== currentUser.id,
       ),
     [proposals, currentUser.id],
+  );
+  // Admins see proposals outside their chain too, read-only (decided 2026-12-03).
+  const isAdmin = currentUser.role === "admin";
+  const adminOtherProposals = useMemo(
+    () => (isAdmin ? proposals.filter((proposal) => !isInProposalChain(proposal, currentUser.id)) : []),
+    [isAdmin, proposals, currentUser.id],
   );
   const selectedProposal = proposals.find((proposal) => proposal.id === selectedProposalId) ?? null;
   // Changes with every step in its history, whoever made it.
@@ -340,15 +357,30 @@ export default function ProposalsView() {
             {renderProposalList("Waiting for you", waitingForYou, "Nothing needs your approval.")}
             {renderProposalList("Your proposals", yourProposals, canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.")}
             {renderProposalList("From your team", yourTeamsProposals, "Nothing else from your team.")}
+            {isAdmin && (
+              <AdminProposalList
+                proposals={adminOtherProposals}
+                teamMembers={teamMembers}
+                selectedProposalId={selectedProposalId}
+                onSelectProposal={setSelectedProposalId}
+              />
+            )}
           </div>
           {selectedProposal ? (
-            <ProposalDetails
+            <>
+              {!isInProposalChain(selectedProposal, currentUser.id) && (
+                <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+                  View only: you&apos;re not in this proposal&apos;s approval chain, so you can read it but not change it.
+                </p>
+              )}
+              <ProposalDetails
               proposal={selectedProposal}
               events={eventsByProposalId[selectedProposal.id]}
               teamMembers={teamMembers}
               permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role)}
               onOpenDialog={setOpenDialog}
-            />
+              />
+            </>
           ) : (
             <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
               Pick a proposal to see its details, approvals and history.
