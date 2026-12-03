@@ -25,6 +25,8 @@ export type ProposalFields = {
 
 export type Proposal = ProposalFields & {
   id: string;
+  /** Ticket number, such as VIM-14. Shared with the business's cards. */
+  ticketLabel: string;
   businessId: string;
   proposedById: string;
   status: ProposalStatus;
@@ -63,6 +65,11 @@ export type ProposalEventDetails = {
   ownerId?: string;
   /** For the board, when added early: the managers who didn't get to approve. */
   skippedApproverIds?: string[];
+  /** An admin approved on someone else's turn, for this manager. */
+  adminOverride?: boolean;
+  approverId?: string;
+  /** An admin's approval: the manager it went to next. */
+  nextApproverId?: string;
 };
 
 /** What the signed-in person may do with a proposal right now. */
@@ -73,6 +80,8 @@ export type ProposalPermissions = {
   isFinalApproval: boolean;
   /** A department head or admin may add the card now, without waiting for the managers above. */
   canAddEarly: boolean;
+  /** An admin approves on someone else's turn and picks who it goes to next. */
+  isAdminOverride: boolean;
   canRequestChanges: boolean;
   canDecline: boolean;
   canWithdraw: boolean;
@@ -110,6 +119,10 @@ export type ProposalApprovalFormValues = {
   ownerId: string;
   /** Add to the board now, skipping the managers above. */
   isAddedEarly: boolean;
+  /** An admin approving on someone else's turn. */
+  isAdminOverride: boolean;
+  /** An admin's override: the manager it goes to next. Empty when it adds the card. */
+  nextApproverId: string;
 };
 
 export type ProposalApprovalFormProps = {
@@ -123,6 +136,8 @@ export type ProposalApprovalFormProps = {
   initialValues: ProposalApprovalFormValues;
   /** When adding the card: the people the approver may assign it to. */
   ownerOptions: TeamMember[];
+  /** Set when an admin approves on someone else's turn: the managers after this step, in order. */
+  overrideNextApprovers: TeamMember[] | null;
   onSubmit: (formValues: ProposalApprovalFormValues) => Promise<void>;
   onCancel: () => void;
 };

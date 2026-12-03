@@ -62,6 +62,14 @@ export function getCurrentApproverId(proposal: Proposal): string | null {
   return proposal.status === "pending" ? proposal.approverIds[proposal.currentStep] ?? null : null;
 }
 
+/** Who has to act next: the proposer while changes are asked for, otherwise the manager whose turn it is. */
+export function getNextActionPersonId(proposal: Proposal): string | null {
+  if (!isProposalOpen(proposal)) {
+    return null;
+  }
+  return proposal.status === "changes-requested" ? proposal.proposedById : getCurrentApproverId(proposal);
+}
+
 /** Mirrors the database rules, so only allowed actions are shown. The database still decides. */
 export function getProposalPermissions(
   proposal: Proposal,
@@ -71,16 +79,21 @@ export function getProposalPermissions(
   const isOpen = isProposalOpen(proposal);
   const isProposer = proposal.proposedById === currentUserId;
   const isApprover = proposal.approverIds.includes(currentUserId);
-  const isMyTurn = getCurrentApproverId(proposal) === currentUserId;
+  const isAdmin = currentUserRole === "admin";
+  const currentApproverId = getCurrentApproverId(proposal);
+  const isMyTurn = currentApproverId === currentUserId;
+  // Admins can approve on someone else's turn, picking who it goes to next.
+  const isAdminOverride = isAdmin && currentApproverId !== null && !isMyTurn;
 
   return {
-    canEdit: isOpen && (isProposer || isApprover),
-    canApprove: isMyTurn,
-    isFinalApproval: isMyTurn && proposal.currentStep === proposal.approverIds.length - 1,
+    canEdit: isOpen && (isProposer || isApprover || isAdmin),
+    canApprove: isMyTurn || isAdminOverride,
+    isFinalApproval: (isMyTurn || isAdminOverride) && proposal.currentStep === proposal.approverIds.length - 1,
     canAddEarly: isMyTurn && proposal.currentStep < proposal.approverIds.length - 1 && currentUserRole !== "member",
-    canRequestChanges: isOpen && isApprover && proposal.status === "pending",
-    canDecline: isOpen && isApprover,
-    canWithdraw: isOpen && isProposer,
+    isAdminOverride,
+    canRequestChanges: isOpen && (isApprover || isAdmin) && proposal.status === "pending",
+    canDecline: isOpen && (isApprover || isAdmin),
+    canWithdraw: isOpen && (isProposer || isAdmin),
   };
 }
 

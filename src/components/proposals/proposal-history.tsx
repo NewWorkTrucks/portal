@@ -51,6 +51,9 @@ export default function ProposalHistory({ events, teamMembers }: ProposalHistory
                 {proposalEvent.action === "added-to-board" && proposalEvent.details.ownerId && (
                   <> for {getPersonName(proposalEvent.details.ownerId)}</>
                 )}
+                {proposalEvent.details.adminOverride && proposalEvent.details.approverId && (
+                  <> for {getPersonName(proposalEvent.details.approverId)}</>
+                )}
                 {proposalEvent.details.skippedApproverIds && (
                   <>, skipping {proposalEvent.details.skippedApproverIds.map(getPersonName).join(" and ")}</>
                 )}

@@ -9,6 +9,7 @@ import UserAvatar from "@/components/user-avatar";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
 import { formatEstimatedTurnaround } from "@/lib/kanban";
+import { getNextActionPersonId } from "@/lib/proposals";
 import { cn } from "@/lib/utils";
 import type { ProposalDetailsProps } from "@/types/proposal";
 
@@ -18,16 +19,23 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
   }
 
+  // Managers an admin moved past on this version of the proposal.
+  const skippedApproverIds = (events ?? [])
+    .filter((proposalEvent) => proposalEvent.version === proposal.version && proposalEvent.action === "approved")
+    .flatMap((proposalEvent) => proposalEvent.details.skippedApproverIds ?? []);
+
   function getApproverState(approverIndex: number): "approved" | "current" | "later" | "skipped" {
     // A proposal added early stops at the approver who added it.
     if (proposal.status === "approved") {
       return approverIndex <= proposal.currentStep ? "approved" : "skipped";
     }
     if (approverIndex < proposal.currentStep) {
-      return "approved";
+      return skippedApproverIds.includes(proposal.approverIds[approverIndex]) ? "skipped" : "approved";
     }
     return approverIndex === proposal.currentStep && proposal.status === "pending" ? "current" : "later";
   }
+
+  const nextActionPersonId = getNextActionPersonId(proposal);
 
   const priorityLabel =
     KANBAN_TASK_PRIORITY_OPTIONS.find((priorityOption) => priorityOption.value === proposal.priority)?.label ??
@@ -43,7 +51,10 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
     <article className="flex flex-col gap-5 rounded-lg border bg-card p-4">
       <header className="flex flex-col gap-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-lg font-semibold">{proposal.title}</h2>
+          <h2 className="text-lg font-semibold">
+            <span className="mr-2 font-mono text-sm font-normal text-muted-foreground">{proposal.ticketLabel}</span>
+            {proposal.title}
+          </h2>
           <Badge variant={proposal.status === "declined" ? "destructive" : "secondary"}>
             {PROPOSAL_STATUS_LABELS[proposal.status]}
           </Badge>
@@ -51,6 +62,15 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
         <p className="text-sm text-muted-foreground">
           Proposed by {getPersonName(proposal.proposedById)} · version {proposal.version}
         </p>
+        {nextActionPersonId && (
+          <p className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm">
+            <UserAvatar name={getPersonName(nextActionPersonId)} className="size-5" />
+            <span>
+              <span className="font-medium">Next: {getPersonName(nextActionPersonId)}</span>{" "}
+              {proposal.status === "changes-requested" ? "to update it" : "to approve"}
+            </span>
+          </p>
+        )}
       </header>
 
       <section aria-label="Approval chain" className="flex flex-wrap items-center gap-2 text-sm">

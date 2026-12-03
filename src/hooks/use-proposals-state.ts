@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  adminApproveProposal,
   approveAndAddProposal,
   approveProposal as approveProposalRequest,
   declineProposal as declineProposalRequest,
@@ -130,6 +131,8 @@ export function useProposalsState(): ProposalsState {
     const mockProposal: Proposal = {
       ...proposalFields,
       id: crypto.randomUUID(),
+      // Sample numbers continue after the sample proposals; live numbers come from the database.
+      ticketLabel: `NWT-${41 + allProposals.length}`,
       businessId,
       proposedById: currentUser.id,
       status: "pending",
@@ -168,8 +171,23 @@ export function useProposalsState(): ProposalsState {
 
   async function approveProposal(proposal: Proposal, approval: ProposalApprovalFormValues) {
     if (isLiveMode) {
-      const approveRequest = approval.isAddedEarly ? approveAndAddProposal : approveProposalRequest;
+      const approveRequest = approval.isAddedEarly
+        ? approveAndAddProposal
+        : approval.isAdminOverride
+          ? adminApproveProposal
+          : approveProposalRequest;
       await applySavedProposal(await approveRequest(proposal.id, approval));
+      return;
+    }
+    if (approval.isAdminOverride && proposal.currentStep < proposal.approverIds.length - 1) {
+      const nextStep = proposal.approverIds.indexOf(approval.nextApproverId);
+      addMockEvent(proposal, "approved", approval.note, {
+        adminOverride: true,
+        approverId: proposal.approverIds[proposal.currentStep],
+        nextApproverId: approval.nextApproverId,
+        skippedApproverIds: proposal.approverIds.slice(proposal.currentStep + 1, nextStep),
+      });
+      replaceProposal({ ...proposal, currentStep: nextStep });
       return;
     }
     if (approval.isAddedEarly) {

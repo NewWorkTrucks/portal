@@ -12,13 +12,14 @@ const MOCK_PROPOSAL_DEFAULTS = {
 
 /** Sample proposals for mock mode (US-3.9): one waiting for Avery, one for Morgan, and one sent back to Rowan. */
 export const MOCK_PROPOSALS: Proposal[] = [
-  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-1", proposedById: "member-sam", title: "New intake form", description: "One form for every new truck, instead of three.", status: "pending", currentStep: 1, createdAt: "2026-11-20T14:00:00Z" },
-  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-2", proposedById: "member-quinn", title: "Parts checklist", description: "A short checklist before each build.", status: "pending", currentStep: 0, createdAt: "2026-11-20T13:00:00Z" },
-  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-3", proposedById: "member-rowan", title: "Lot signs", description: "Clear signs for each row.", status: "changes-requested", currentStep: 0, createdAt: "2026-11-19T15:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-1", ticketLabel: "NWT-41", proposedById: "member-sam", title: "New intake form", description: "One form for every new truck, instead of three.", status: "pending", currentStep: 1, createdAt: "2026-11-20T14:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-2", ticketLabel: "NWT-42", proposedById: "member-quinn", title: "Parts checklist", description: "A short checklist before each build.", status: "pending", currentStep: 0, createdAt: "2026-11-20T13:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-3", ticketLabel: "NWT-43", proposedById: "member-rowan", title: "Lot signs", description: "Clear signs for each row.", status: "changes-requested", currentStep: 0, createdAt: "2026-11-19T15:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-morgan", "member-jordan", "member-avery"], id: "proposal-6", ticketLabel: "NWT-46", proposedById: "member-rowan", title: "Gate badges", description: "Visitor badges printed at the gate, not at the office.", status: "pending", currentStep: 0, createdAt: "2026-12-02T09:00:00Z" },
   // Sam's proposal goes to Morgan only, so Avery sees it only as an admin.
-  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-morgan"], id: "proposal-5", proposedById: "member-sam", title: "Dock schedule", description: "Book the loading docks by the hour, not by the morning.", status: "pending", currentStep: 0, createdAt: "2026-12-01T12:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-morgan"], id: "proposal-5", ticketLabel: "NWT-45", proposedById: "member-sam", title: "Dock schedule", description: "Book the loading docks by the hour, not by the morning.", status: "pending", currentStep: 0, createdAt: "2026-12-01T12:00:00Z" },
   // Morgan added this one without waiting for Avery.
-  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-4", proposedById: "member-rowan", title: "Audit binder", description: "Gather the audit paperwork in one place.", status: "approved", currentStep: 0, createdAt: "2026-11-20T12:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-4", ticketLabel: "NWT-44", proposedById: "member-rowan", title: "Audit binder", description: "Gather the audit paperwork in one place.", status: "approved", currentStep: 0, createdAt: "2026-11-20T12:00:00Z" },
 ];
 
 function buildMockEvent(

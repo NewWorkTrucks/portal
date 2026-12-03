@@ -9,13 +9,12 @@ import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import KanbanCardTemplateMenu from "@/components/kanban/kanban-card-template-menu";
 import AdminProposalList from "@/components/proposals/admin-proposal-list";
 import ProposalDetails from "@/components/proposals/proposal-details";
+import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
 import { useProposals } from "@/components/proposals/proposals-provider";
 import { useRecordOpened } from "@/hooks/use-record-activity";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
 import {
   getCurrentApproverId,
   getProposalApproverIds,
@@ -24,9 +23,11 @@ import {
   isInProposalChain,
   isProposalOpen,
 } from "@/lib/proposals";
+import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { CardTemplate } from "@/types/card-template";
+import type { TeamMember } from "@/types/team";
 import type {
   Proposal,
   ProposalApprovalFormValues,
@@ -164,10 +165,13 @@ export default function ProposalsView() {
 
   async function handleSubmitApproval(proposal: Proposal, approvalValues: ProposalApprovalFormValues) {
     const isAddingCard = approvalValues.isAddedEarly || proposal.currentStep === proposal.approverIds.length - 1;
+    const nextApproverName = approvalValues.isAdminOverride
+      ? getPersonName(approvalValues.nextApproverId)
+      : getPersonName(proposal.approverIds[proposal.currentStep + 1]);
     await runProposalAction(
       () => approveProposal(proposal, approvalValues),
       approvalValues.isAddedEarly ? "add this proposal to the board" : "approve this proposal",
-      isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${getPersonName(proposal.approverIds[proposal.currentStep + 1])} next.`,
+      isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${nextApproverName} next.`,
     );
   }
 
@@ -193,11 +197,7 @@ export default function ProposalsView() {
                     !isProposalOpen(proposal) && "text-muted-foreground",
                   )}
                 >
-                  <span className="font-medium">{proposal.title}</span>
-                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    {getPersonName(proposal.proposedById)}
-                    <Badge variant="outline">{PROPOSAL_STATUS_LABELS[proposal.status]}</Badge>
-                  </span>
+                  <ProposalListItemText proposal={proposal} getPersonName={getPersonName} />
                 </button>
               </li>
             ))}
@@ -230,7 +230,7 @@ export default function ProposalsView() {
             mode="edit"
             initialValues={{ ...dialog.proposal, note: "" }}
             isNoteRequired={dialog.proposal.proposedById !== currentUser.id}
-            submitLabel="Save changes"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Save changes"}
             onSubmit={(formValues) => handleSubmitProposalEdit(dialog.proposal, formValues)}
             onCancel={closeDialog}
           />
@@ -238,14 +238,28 @@ export default function ProposalsView() {
       case "approve": {
         const permissions = getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role);
         const skippedApproverNames = getSkippedApproverIds(dialog.proposal).map(getPersonName);
+        // An admin on someone else's turn picks the next manager from the ones after this step.
+        const overrideNextApprovers = permissions.isAdminOverride
+          ? dialog.proposal.approverIds
+              .slice(dialog.proposal.currentStep + 1)
+              .map((approverId) => teamMembers.find((teamMember) => teamMember.id === approverId))
+              .filter((teamMember): teamMember is TeamMember => teamMember !== undefined)
+          : null;
         return (
           <ProposalApprovalForm
             isFinalApproval={permissions.isFinalApproval}
             canAddEarly={permissions.canAddEarly}
             nextApproverName={skippedApproverNames[0] ?? ""}
             skippedApproverNames={skippedApproverNames}
-            initialValues={{ note: "", ownerId: dialog.proposal.proposedById, isAddedEarly: false }}
+            initialValues={{
+              note: "",
+              ownerId: dialog.proposal.proposedById,
+              isAddedEarly: false,
+              isAdminOverride: permissions.isAdminOverride,
+              nextApproverId: overrideNextApprovers?.[0]?.id ?? "",
+            }}
             ownerOptions={getCardOwnerOptions()}
+            overrideNextApprovers={overrideNextApprovers}
             onSubmit={(approvalValues) => handleSubmitApproval(dialog.proposal, approvalValues)}
             onCancel={closeDialog}
           />
@@ -257,7 +271,7 @@ export default function ProposalsView() {
             noteLabel="What should change?"
             notePlaceholder="Give IT more time; push the due date into January."
             isNoteRequired
-            submitLabel="Ask for changes"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Ask for changes"}
             onSubmit={(note) =>
               runProposalAction(
                 () => requestProposalChanges(dialog.proposal, note),
@@ -275,7 +289,7 @@ export default function ProposalsView() {
             notePlaceholder="Not this quarter; we're focused on the migration."
             isNoteRequired
             isDestructive
-            submitLabel="Decline"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Decline"}
             onSubmit={(note) =>
               runProposalAction(() => declineProposal(dialog.proposal, note), "decline this proposal", "Proposal declined")
             }
@@ -289,7 +303,7 @@ export default function ProposalsView() {
             notePlaceholder="Not needed any more."
             isNoteRequired={false}
             isDestructive
-            submitLabel="Withdraw"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Withdraw"}
             onSubmit={(note) =>
               runProposalAction(() => withdrawProposal(dialog.proposal, note), "withdraw this proposal", "Proposal withdrawn")
             }
@@ -299,7 +313,17 @@ export default function ProposalsView() {
     }
   }
 
+  function getAdminCopyForDialog(dialog: ProposalDialog) {
+    return dialog.kind === "propose"
+      ? null
+      : getProposalAdminCopy(dialog.kind, dialog.proposal, currentUser.id, currentUser.role, getPersonName);
+  }
+
   function getDialogDescription(dialog: ProposalDialog): string {
+    const adminCopy = getAdminCopyForDialog(dialog);
+    if (adminCopy) {
+      return adminCopy.description;
+    }
     switch (dialog.kind) {
       case "propose":
         return "It goes to your manager first, then up the chain. It becomes a card when the top approves it.";
@@ -394,7 +418,7 @@ export default function ProposalsView() {
           {openDialog && (
             <>
               <DialogHeader>
-                <DialogTitle>{DIALOG_TITLES[openDialog.kind]}</DialogTitle>
+                <DialogTitle>{getAdminCopyForDialog(openDialog)?.title ?? DIALOG_TITLES[openDialog.kind]}</DialogTitle>
                 <DialogDescription>{getDialogDescription(openDialog)}</DialogDescription>
               </DialogHeader>
               {renderDialogBody(openDialog)}

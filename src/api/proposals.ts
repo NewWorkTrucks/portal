@@ -35,6 +35,7 @@ function toProposal(proposalRow: KanbanProposalRow): Proposal {
     currentStep: proposalRow.current_step,
     version: proposalRow.version,
     taskId: proposalRow.task_id,
+    ticketLabel: proposalRow.ticket_label,
     createdAt: proposalRow.created_at,
   };
 }
@@ -124,6 +125,16 @@ export function approveAndAddProposal(proposalId: string, approval: ProposalAppr
   return callProposalFunction("kanban_approve_and_add_proposal", {
     p_proposal_id: proposalId,
     p_reason: approval.note,
+    p_owner_id: approval.ownerId || null,
+  });
+}
+
+/** An admin approves on someone else's turn and picks who it goes to next. On the last step it adds the card. */
+export function adminApproveProposal(proposalId: string, approval: ProposalApprovalFormValues): Promise<Proposal> {
+  return callProposalFunction("kanban_admin_approve_proposal", {
+    p_proposal_id: proposalId,
+    p_note: approval.note,
+    p_next_approver_id: approval.nextApproverId || null,
     p_owner_id: approval.ownerId || null,
   });
 }

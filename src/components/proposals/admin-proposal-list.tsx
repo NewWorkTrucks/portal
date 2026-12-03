@@ -3,7 +3,7 @@
 import { CheckCircle2, Clock, MessageCircle, Search, Undo2, UserRound, XCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import UserAvatar from "@/components/user-avatar";
-import { Badge } from "@/components/ui/badge";
+import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -159,11 +159,7 @@ export default function AdminProposalList({
                   !isProposalOpen(proposal) && "text-muted-foreground",
                 )}
               >
-                <span className="font-medium">{proposal.title}</span>
-                <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {getPersonName(proposal.proposedById)}
-                  <Badge variant="outline">{PROPOSAL_STATUS_LABELS[proposal.status]}</Badge>
-                </span>
+                <ProposalListItemText proposal={proposal} getPersonName={getPersonName} />
               </button>
             </li>
           ))}

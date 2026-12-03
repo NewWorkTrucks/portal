@@ -197,6 +197,7 @@ export type KanbanProposalRow = {
   current_step: number;
   version: number;
   task_id: string | null;
+  ticket_label: string;
   created_at: string;
 };
 
