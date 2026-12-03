@@ -1,6 +1,6 @@
 import type { KanbanTask } from "@/types/kanban";
 
-export const MOCK_KANBAN_TASKS: KanbanTask[] = [
+const MOCK_TASKS_WITHOUT_TICKET_LABELS: Omit<KanbanTask, "ticketLabel">[] = [
   {
     id: "task-1",
     businessId: "business-nwt",
@@ -220,3 +220,27 @@ export const MOCK_KANBAN_TASKS: KanbanTask[] = [
     deferralCount: 0,
   },
 ];
+
+const MOCK_TICKET_PREFIX_BY_BUSINESS_ID: Record<string, string> = {
+  "business-nwt": "NWT",
+  "business-rwt": "RWT",
+  "business-verilot": "VIM",
+};
+
+/** The label for a card made in this tab: one more than the highest number used in its business. */
+export function getNextMockTicketLabel(businessId: string, existingLabels: string[]): string {
+  const prefix = MOCK_TICKET_PREFIX_BY_BUSINESS_ID[businessId] ?? "TKT";
+  const usedNumbers = existingLabels
+    .filter((label) => label.startsWith(`${prefix}-`))
+    .map((label) => Number(label.slice(prefix.length + 1)));
+  return `${prefix}-${Math.max(0, ...usedNumbers) + 1}`;
+}
+
+// Numbered in list order within each business, like the database numbers real cards.
+const mockTicketNumberByBusinessId = new Map<string, number>();
+export const MOCK_KANBAN_TASKS: KanbanTask[] = MOCK_TASKS_WITHOUT_TICKET_LABELS.map((task) => {
+  const ticketNumber = (mockTicketNumberByBusinessId.get(task.businessId) ?? 0) + 1;
+  mockTicketNumberByBusinessId.set(task.businessId, ticketNumber);
+  const prefix = MOCK_TICKET_PREFIX_BY_BUSINESS_ID[task.businessId] ?? "TKT";
+  return { ...task, ticketLabel: `${prefix}-${ticketNumber}` };
+});

@@ -10,6 +10,7 @@ import {
   Pencil,
   TextCursorInput,
   UserRoundPen,
+  Link2,
 } from "lucide-react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/context-menu";
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
+import { copyTicketLink } from "@/lib/ticket-links";
 import type { KanbanTaskMenuProps } from "@/types/kanban";
 
 /** The right-click menu for a task, shared by board cards and list rows. */
@@ -128,6 +130,13 @@ export default function KanbanTaskContextMenuContent({ task, taskActions }: Kanb
           </>
         )}
       </ContextMenuGroup>
+
+      <ContextMenuSeparator />
+
+      <ContextMenuItem onClick={() => void copyTicketLink(task.ticketLabel)}>
+        <Link2 aria-hidden />
+        Copy link
+      </ContextMenuItem>
 
       <ContextMenuSeparator />
 

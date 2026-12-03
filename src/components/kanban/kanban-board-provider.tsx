@@ -57,6 +57,7 @@ import type {
   KanbanTaskFormValues,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import { getNextMockTicketLabel } from "@/data/mock-kanban-tasks";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
 
@@ -192,6 +193,13 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       // Mock mode only keeps the rule; the database works out when the card comes back.
       recurrence: recurrence ? { rule: recurrence.rule, time: recurrence.time, nextOccurrenceAt: null } : undefined,
       id: `task-${crypto.randomUUID()}`,
+      // Mock mode only: the database numbers real cards.
+      ticketLabel: getNextMockTicketLabel(
+        currentBusiness.id,
+        Object.values(tasksByStatus)
+          .flat()
+          .map((task) => task.ticketLabel),
+      ),
       businessId: currentBusiness.id,
       assignedByName: currentUser.name,
       parentTaskId,

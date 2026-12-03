@@ -61,6 +61,7 @@ export type MeetingAttendanceRow = {
 export type KanbanTaskRow = {
   id: string;
   business_id: string;
+  ticket_label: string;
   title: string;
   description: string;
   status: string;

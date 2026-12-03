@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { recordActivityEvent } from "@/api/access-log";
+import { getSafeNextPath } from "@/lib/safe-next-path";
 import { signInWithPassword } from "@/api/auth";
 import { useDataMode } from "@/components/data-mode-provider";
 import EmailSignInForm from "@/components/forms/email-sign-in-form";
@@ -22,8 +23,8 @@ const SIGN_IN_ERROR_MESSAGES: Record<string, string> = {
   "sign-in-failed": "That sign-in link didn't work or has expired. Try again.",
 };
 
-function getAuthCallbackUrl(): string {
-  return `${window.location.origin}/auth/callback?next=/kanban`;
+function getAuthCallbackUrl(nextPath: string): string {
+  return `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`;
 }
 
 /**
@@ -34,6 +35,8 @@ export default function SignInPanel() {
   const { dataMode } = useDataMode();
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Where to go after signing in, e.g. a shared ticket link (decided 2026-12-03).
+  const nextPath = getSafeNextPath(searchParams.get("next"));
   const supabase = getSupabaseBrowserClient();
 
   const [googleError, setGoogleError] = useState<string | null>(null);
@@ -48,7 +51,7 @@ export default function SignInPanel() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       // TODO: Limit to the company's Google Workspace domain (hd) once it's confirmed.
-      options: { redirectTo: getAuthCallbackUrl() },
+      options: { redirectTo: getAuthCallbackUrl(nextPath) },
     });
     if (error) {
       setGoogleError(error.message);
@@ -63,7 +66,7 @@ export default function SignInPanel() {
     if (!errorMessage) {
       // Google and email links are recorded by /auth/callback instead.
       await recordActivityEvent("sign-in");
-      router.replace("/kanban");
+      router.replace(nextPath);
       // Re-render server components with the new session cookie.
       router.refresh();
     }
@@ -78,7 +81,7 @@ export default function SignInPanel() {
     }
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: getAuthCallbackUrl() },
+      options: { emailRedirectTo: getAuthCallbackUrl(nextPath) },
     });
     return error?.message ?? null;
   }

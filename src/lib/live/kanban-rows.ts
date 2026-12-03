@@ -40,6 +40,7 @@ export function toKanbanTask(
 ): KanbanTask {
   return {
     id: taskRow.id,
+    ticketLabel: taskRow.ticket_label,
     businessId: taskRow.business_id,
     title: taskRow.title,
     description: taskRow.description,

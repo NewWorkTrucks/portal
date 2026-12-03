@@ -129,7 +129,10 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
       )}
 
       <header className="flex items-start justify-between gap-2">
-        <h3 className="text-sm leading-snug font-medium">{task.title}</h3>
+        <div className="flex min-w-0 flex-col">
+          <span className="text-[11px] font-medium text-muted-foreground tabular-nums">{task.ticketLabel}</span>
+          <h3 className="text-sm leading-snug font-medium">{task.title}</h3>
+        </div>
         <span
           className={cn(
             "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase",

@@ -9,7 +9,8 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 const WEB_BROWSER_ONLY_PATH = "/web-browser-only";
 
 // Pages a signed-out visitor may open in live mode.
-const PUBLIC_PATH_PREFIXES = ["/login", "/auth/", "/robots.txt", WEB_BROWSER_ONLY_PATH];
+// /t/ is a shared ticket link: only the number is public, and the page checks sign-in itself.
+const PUBLIC_PATH_PREFIXES = ["/login", "/auth/", "/robots.txt", "/t/", WEB_BROWSER_ONLY_PATH];
 
 /**
  * Runs before every page. Phones get the web-browser notice (US-9.1) before anything else. In live

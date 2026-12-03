@@ -43,6 +43,8 @@ export type KanbanColumnDefinition = {
 
 export type KanbanTask = {
   id: string;
+  /** The number people say and share, such as NWT-12 (decided 2026-12-03). */
+  ticketLabel: string;
   /** The business this card belongs to; never shown outside it (E4-2). */
   businessId: string;
   title: string;

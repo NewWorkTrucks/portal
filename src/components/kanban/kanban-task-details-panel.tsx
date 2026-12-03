@@ -20,6 +20,7 @@ import {
   TextCursorInput,
   Timer,
   UserRoundPen,
+  Link2,
 } from "lucide-react";
 import RelativeDate from "@/components/relative-date";
 import PersonName from "@/components/people/person-name";
@@ -35,6 +36,7 @@ import KanbanTaskActivity from "@/components/kanban/kanban-task-activity";
 import ExpandableContent from "@/components/expandable-content";
 import RichNoteText from "@/components/rich-note-text";
 import { Button } from "@/components/ui/button";
+import { copyTicketLink, copyTicketNumber } from "@/lib/ticket-links";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -157,6 +159,21 @@ export default function KanbanTaskDetailsPanel({
           <span className="rounded bg-muted px-1.5 py-0.5 font-semibold tracking-wide uppercase">
             {priorityLabel} priority
           </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void copyTicketNumber(task.ticketLabel)}
+            title="Copy number"
+            aria-label={`Copy ${task.ticketLabel}`}
+            className="rounded font-mono text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {task.ticketLabel}
+          </button>
+          <Button variant="ghost" size="xs" onClick={() => void copyTicketLink(task.ticketLabel)}>
+            <Link2 aria-hidden />
+            Copy link
+          </Button>
         </div>
         <SheetTitle className="text-base">{task.title}</SheetTitle>
         <SheetDescription render={<div />}>
