@@ -33,9 +33,19 @@ export function getProposalApproverIds(teamMembers: TeamMember[], businessId: st
   return approverIds;
 }
 
+/** The proposer and their approvers are in a proposal's chain. */
+export function isInProposalChain(proposal: Proposal, personId: string): boolean {
+  return proposal.proposedById === personId || proposal.approverIds.includes(personId);
+}
+
 /** The proposer and their approvers see a proposal. Mock mode uses this; in live mode the database decides. */
 export function canSeeProposal(proposal: Proposal, personId: string): boolean {
-  return proposal.proposedById === personId || proposal.approverIds.includes(personId);
+  return isInProposalChain(proposal, personId);
+}
+
+/** Admins also see every proposal in their business, read-only outside the chain (decided 2026-12-03). */
+export function canViewProposal(proposal: Proposal, personId: string, personRole: PortalRole): boolean {
+  return canSeeProposal(proposal, personId) || personRole === "admin";
 }
 
 /** The managers who'd be skipped if the current approver added the proposal now. */

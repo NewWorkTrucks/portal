@@ -445,8 +445,27 @@ export default function KanbanBoard() {
   }
 
   // A create dialog opened with a card is adding a subtask to that card.
-  async function handleSubmitCreateTask(formValues: KanbanTaskFormValues) {
-    await createTask(formValues, dialogTask?.id);
+  // A template's subtasks are created under the new card, with the same owner.
+  async function handleSubmitCreateTask(formValues: KanbanTaskFormValues, subtaskTitles: string[]) {
+    const createdTaskId = await createTask(formValues, dialogTask?.id);
+    if (createdTaskId) {
+      for (const subtaskTitle of subtaskTitles) {
+        await createTask(
+          {
+            ...formValues,
+            title: subtaskTitle,
+            description: "",
+            status: "not-started",
+            priority: "medium",
+            dueDate: null,
+            estimatedTurnaround: null,
+            note: "",
+            recurrence: undefined,
+          },
+          createdTaskId,
+        );
+      }
+    }
     setOpenDialogKind(null);
   }
 

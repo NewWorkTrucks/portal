@@ -225,6 +225,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     if (recurrence) {
       await recordAuditLogEntry(newTask, "edited", "Repeat set", `Repeats ${describeRecurrence(recurrence.rule, recurrence.time)}.`);
     }
+    return newTask.id;
   }
 
   function assertTaskInCurrentBusiness(task: Pick<KanbanTask, "businessId">) {

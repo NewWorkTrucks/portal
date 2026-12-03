@@ -18,7 +18,7 @@ import { usePortalFeatures } from "@/components/portal-features-provider";
 import { addMockAccessLogEntry } from "@/data/mock-access-log";
 import { MOCK_PROPOSAL_EVENTS, MOCK_PROPOSALS } from "@/data/mock-proposals";
 import {
-  canSeeProposal,
+  canViewProposal,
   getCurrentApproverId,
   getProposalApproverIds,
   getProposalFieldChanges,
@@ -64,9 +64,11 @@ export function useProposalsState(): ProposalsState {
   const proposals = useMemo(
     () =>
       allProposals.filter(
-        (proposal) => proposal.businessId === businessId && (isLiveMode || canSeeProposal(proposal, currentUser.id)),
+        (proposal) =>
+          proposal.businessId === businessId &&
+          (isLiveMode || canViewProposal(proposal, currentUser.id, currentUser.role)),
       ),
-    [allProposals, businessId, isLiveMode, currentUser.id],
+    [allProposals, businessId, isLiveMode, currentUser.id, currentUser.role],
   );
   const waitingForYou = useMemo(
     () => proposals.filter((proposal) => getCurrentApproverId(proposal) === currentUser.id),

@@ -219,3 +219,10 @@ export type SavedBoardViewRow = {
   /** The board's filters as the portal saved them; read with readKanbanTaskFilters. */
   filters: unknown;
 };
+
+export type CardTemplateRow = {
+  id: string;
+  name: string;
+  /** The template's fields as saved; read with readCardTemplateFields. */
+  fields: unknown;
+};

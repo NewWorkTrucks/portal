@@ -275,6 +275,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     if (createdTaskRow && formValues.recurrence) {
       await saveTaskRecurrence(createdTaskRow.id, formValues.recurrence);
     }
+    return createdTaskRow?.id ?? null;
   }
 
   async function updateTask(task: KanbanTask, formValues: KanbanTaskFormValues) {
