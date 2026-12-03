@@ -18,13 +18,18 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
   }
 
+  // Managers an admin moved past on this version of the proposal.
+  const skippedApproverIds = (events ?? [])
+    .filter((proposalEvent) => proposalEvent.version === proposal.version && proposalEvent.action === "approved")
+    .flatMap((proposalEvent) => proposalEvent.details.skippedApproverIds ?? []);
+
   function getApproverState(approverIndex: number): "approved" | "current" | "later" | "skipped" {
     // A proposal added early stops at the approver who added it.
     if (proposal.status === "approved") {
       return approverIndex <= proposal.currentStep ? "approved" : "skipped";
     }
     if (approverIndex < proposal.currentStep) {
-      return "approved";
+      return skippedApproverIds.includes(proposal.approverIds[approverIndex]) ? "skipped" : "approved";
     }
     return approverIndex === proposal.currentStep && proposal.status === "pending" ? "current" : "later";
   }

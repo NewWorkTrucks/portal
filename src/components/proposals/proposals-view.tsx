@@ -28,6 +28,7 @@ import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { CardTemplate } from "@/types/card-template";
+import type { TeamMember } from "@/types/team";
 import type {
   Proposal,
   ProposalApprovalFormValues,
@@ -165,10 +166,13 @@ export default function ProposalsView() {
 
   async function handleSubmitApproval(proposal: Proposal, approvalValues: ProposalApprovalFormValues) {
     const isAddingCard = approvalValues.isAddedEarly || proposal.currentStep === proposal.approverIds.length - 1;
+    const nextApproverName = approvalValues.isAdminOverride
+      ? getPersonName(approvalValues.nextApproverId)
+      : getPersonName(proposal.approverIds[proposal.currentStep + 1]);
     await runProposalAction(
       () => approveProposal(proposal, approvalValues),
       approvalValues.isAddedEarly ? "add this proposal to the board" : "approve this proposal",
-      isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${getPersonName(proposal.approverIds[proposal.currentStep + 1])} next.`,
+      isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${nextApproverName} next.`,
     );
   }
 
@@ -239,14 +243,28 @@ export default function ProposalsView() {
       case "approve": {
         const permissions = getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role);
         const skippedApproverNames = getSkippedApproverIds(dialog.proposal).map(getPersonName);
+        // An admin on someone else's turn picks the next manager from the ones after this step.
+        const overrideNextApprovers = permissions.isAdminOverride
+          ? dialog.proposal.approverIds
+              .slice(dialog.proposal.currentStep + 1)
+              .map((approverId) => teamMembers.find((teamMember) => teamMember.id === approverId))
+              .filter((teamMember): teamMember is TeamMember => teamMember !== undefined)
+          : null;
         return (
           <ProposalApprovalForm
             isFinalApproval={permissions.isFinalApproval}
             canAddEarly={permissions.canAddEarly}
             nextApproverName={skippedApproverNames[0] ?? ""}
             skippedApproverNames={skippedApproverNames}
-            initialValues={{ note: "", ownerId: dialog.proposal.proposedById, isAddedEarly: false }}
+            initialValues={{
+              note: "",
+              ownerId: dialog.proposal.proposedById,
+              isAddedEarly: false,
+              isAdminOverride: permissions.isAdminOverride,
+              nextApproverId: overrideNextApprovers?.[0]?.id ?? "",
+            }}
             ownerOptions={getCardOwnerOptions()}
+            overrideNextApprovers={overrideNextApprovers}
             onSubmit={(approvalValues) => handleSubmitApproval(dialog.proposal, approvalValues)}
             onCancel={closeDialog}
           />

@@ -128,6 +128,16 @@ export function approveAndAddProposal(proposalId: string, approval: ProposalAppr
   });
 }
 
+/** An admin approves on someone else's turn and picks who it goes to next. On the last step it adds the card. */
+export function adminApproveProposal(proposalId: string, approval: ProposalApprovalFormValues): Promise<Proposal> {
+  return callProposalFunction("kanban_admin_approve_proposal", {
+    p_proposal_id: proposalId,
+    p_note: approval.note,
+    p_next_approver_id: approval.nextApproverId || null,
+    p_owner_id: approval.ownerId || null,
+  });
+}
+
 export function requestProposalChanges(proposalId: string, note: string): Promise<Proposal> {
   return callProposalFunction("kanban_request_proposal_changes", { p_proposal_id: proposalId, p_note: note });
 }

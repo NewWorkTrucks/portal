@@ -20,6 +20,7 @@ export default function ProposalApprovalForm({
   skippedApproverNames,
   initialValues,
   ownerOptions,
+  overrideNextApprovers,
   onSubmit,
   onCancel,
 }: ProposalApprovalFormProps) {
@@ -27,9 +28,13 @@ export default function ProposalApprovalForm({
   const [noteError, setNoteError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const isAdminOverride = overrideNextApprovers !== null;
   const isAddedEarly = canAddEarly && formValues.isAddedEarly;
   const isAddingCard = isFinalApproval || isAddedEarly;
   const skippedNames = skippedApproverNames.join(" and ");
+  const chosenNextIndex = overrideNextApprovers?.findIndex((teamMember) => teamMember.id === formValues.nextApproverId) ?? -1;
+  // Every manager between this step and the chosen one is skipped.
+  const overrideSkippedNames = overrideNextApprovers?.slice(0, Math.max(chosenNextIndex, 0)).map((teamMember) => teamMember.name) ?? [];
 
   function handleChangeIsAddedEarly(nextIsAddedEarly: boolean) {
     setFormValues((previousFormValues) => ({ ...previousFormValues, isAddedEarly: nextIsAddedEarly }));
@@ -39,7 +44,12 @@ export default function ProposalApprovalForm({
   async function handleSubmitApprovalForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const noteLengthError = getNoteLengthError(formValues.note);
-    const missingReasonError = isAddedEarly && !formValues.note.trim() ? "Say why it can't wait." : null;
+    const missingReasonError =
+      (isAddedEarly && !formValues.note.trim()) || (isAdminOverride && !formValues.note.trim())
+        ? isAdminOverride
+          ? "Say why you're approving for them."
+          : "Say why it can't wait."
+        : null;
     if (missingReasonError || noteLengthError) {
       setNoteError(missingReasonError ?? noteLengthError);
       return;
@@ -47,7 +57,7 @@ export default function ProposalApprovalForm({
 
     setIsSubmitting(true);
     try {
-      await onSubmit({ ...formValues, isAddedEarly, note: formValues.note.trim() });
+      await onSubmit({ ...formValues, isAddedEarly, isAdminOverride, note: formValues.note.trim() });
     } finally {
       setIsSubmitting(false);
     }
@@ -90,6 +100,38 @@ export default function ProposalApprovalForm({
             ))}
           </FieldSet>
         )}
+        {overrideNextApprovers !== null && overrideNextApprovers.length > 0 && (
+          <Field>
+            <FieldLabel htmlFor="proposal-next-approver">Send it to</FieldLabel>
+            <Select
+              value={formValues.nextApproverId}
+              onValueChange={(nextApproverId) =>
+                nextApproverId && setFormValues((previousFormValues) => ({ ...previousFormValues, nextApproverId }))
+              }
+            >
+              <SelectTrigger id="proposal-next-approver" className="w-full">
+                <SelectValue>
+                  {(nextApproverId: string) =>
+                    overrideNextApprovers.find((teamMember) => teamMember.id === nextApproverId)?.name ?? ""
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {overrideNextApprovers.map((teamMember) => (
+                  <SelectItem key={teamMember.id} value={teamMember.id}>
+                    <UserAvatar name={teamMember.name} className="size-5" />
+                    {teamMember.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldDescription>
+              {overrideSkippedNames.length > 0
+                ? `Skips ${overrideSkippedNames.join(" and ")}. Their step is closed in the history.`
+                : "Nobody is skipped."}
+            </FieldDescription>
+          </Field>
+        )}
         {isAddingCard && (
           <Field>
             <FieldLabel htmlFor="proposal-card-owner">Card owner</FieldLabel>
@@ -121,6 +163,8 @@ export default function ProposalApprovalForm({
           <FieldLabel htmlFor="proposal-approval-note">
             {isAddedEarly ? (
               "Why add it now?"
+            ) : isAdminOverride ? (
+              "Why are you approving for them?"
             ) : (
               <>
                 Note <span className="font-normal text-muted-foreground">(optional)</span>
@@ -146,7 +190,15 @@ export default function ProposalApprovalForm({
           Cancel
         </Button>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving…" : isAddedEarly ? "Add to board" : isFinalApproval ? "Approve and add to board" : "Approve"}
+          {isSubmitting
+            ? "Saving…"
+            : isAddedEarly
+              ? "Add to board"
+              : isFinalApproval
+                ? "Approve and add to board"
+                : isAdminOverride
+                  ? "Approve and choose next step"
+                  : "Approve"}
         </Button>
       </div>
     </form>
