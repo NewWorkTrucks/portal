@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarMinus, CalendarX2, Plus } from "lucide-react";
+import { CalendarMinus, CalendarX2, History, Plus } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
@@ -18,7 +19,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useMeetings } from "@/hooks/use-meetings";
 import { getCentralToday } from "@/lib/daily-tasks";
@@ -166,10 +167,16 @@ export default function TodaysMeetingsPanel({
       title="Today's meetings"
       description="Only meetings you're in. They're also to-dos in Daily Tasks on weekdays."
       action={
-        <Button variant="outline" size="sm" onClick={() => setOpenDialog({ kind: "add" })}>
-          <Plus aria-hidden />
-          Add meeting
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/meetings" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <History aria-hidden />
+            Past attendance
+          </Link>
+          <Button variant="outline" size="sm" onClick={() => setOpenDialog({ kind: "add" })}>
+            <Plus aria-hidden />
+            Add meeting
+          </Button>
+        </div>
       }
     >
       {occurrencesByDay.today.length === 0 ? (
@@ -269,7 +276,7 @@ export default function TodaysMeetingsPanel({
                 <AlertDialogDescription>
                   {isSkipping
                     ? "This removes only that date for everyone, so no one needs to mark that they attended. Other dates stay, and you can't bring the date back from the list. People aren't notified, and copies in Google Calendar stay there."
-                    : "This removes it and its attendance records for everyone, and can't be undone. Daily Tasks from earlier days stay. People aren't notified, and copies in Google Calendar stay there."}
+                    : "This removes it for everyone and can't be undone. Dates that already happened stay on the Meetings page with who attended. Daily Tasks from earlier days stay. People aren't notified, and copies in Google Calendar stay there."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
