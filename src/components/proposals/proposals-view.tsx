@@ -24,6 +24,7 @@ import {
   isInProposalChain,
   isProposalOpen,
 } from "@/lib/proposals";
+import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { CardTemplate } from "@/types/card-template";
@@ -230,7 +231,7 @@ export default function ProposalsView() {
             mode="edit"
             initialValues={{ ...dialog.proposal, note: "" }}
             isNoteRequired={dialog.proposal.proposedById !== currentUser.id}
-            submitLabel="Save changes"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Save changes"}
             onSubmit={(formValues) => handleSubmitProposalEdit(dialog.proposal, formValues)}
             onCancel={closeDialog}
           />
@@ -257,7 +258,7 @@ export default function ProposalsView() {
             noteLabel="What should change?"
             notePlaceholder="Give IT more time; push the due date into January."
             isNoteRequired
-            submitLabel="Ask for changes"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Ask for changes"}
             onSubmit={(note) =>
               runProposalAction(
                 () => requestProposalChanges(dialog.proposal, note),
@@ -275,7 +276,7 @@ export default function ProposalsView() {
             notePlaceholder="Not this quarter; we're focused on the migration."
             isNoteRequired
             isDestructive
-            submitLabel="Decline"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Decline"}
             onSubmit={(note) =>
               runProposalAction(() => declineProposal(dialog.proposal, note), "decline this proposal", "Proposal declined")
             }
@@ -289,7 +290,7 @@ export default function ProposalsView() {
             notePlaceholder="Not needed any more."
             isNoteRequired={false}
             isDestructive
-            submitLabel="Withdraw"
+            submitLabel={getAdminCopyForDialog(dialog)?.submitLabel ?? "Withdraw"}
             onSubmit={(note) =>
               runProposalAction(() => withdrawProposal(dialog.proposal, note), "withdraw this proposal", "Proposal withdrawn")
             }
@@ -299,7 +300,17 @@ export default function ProposalsView() {
     }
   }
 
+  function getAdminCopyForDialog(dialog: ProposalDialog) {
+    return dialog.kind === "propose"
+      ? null
+      : getProposalAdminCopy(dialog.kind, dialog.proposal, currentUser.id, currentUser.role, getPersonName);
+  }
+
   function getDialogDescription(dialog: ProposalDialog): string {
+    const adminCopy = getAdminCopyForDialog(dialog);
+    if (adminCopy) {
+      return adminCopy.description;
+    }
     switch (dialog.kind) {
       case "propose":
         return "It goes to your manager first, then up the chain. It becomes a card when the top approves it.";
@@ -394,7 +405,7 @@ export default function ProposalsView() {
           {openDialog && (
             <>
               <DialogHeader>
-                <DialogTitle>{DIALOG_TITLES[openDialog.kind]}</DialogTitle>
+                <DialogTitle>{getAdminCopyForDialog(openDialog)?.title ?? DIALOG_TITLES[openDialog.kind]}</DialogTitle>
                 <DialogDescription>{getDialogDescription(openDialog)}</DialogDescription>
               </DialogHeader>
               {renderDialogBody(openDialog)}
