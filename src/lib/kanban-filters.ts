@@ -35,7 +35,8 @@ export function matchesKanbanTaskFilters(
   const normalizedSearchText = filters.searchText.trim().toLowerCase();
   const matchesSearchText =
     !normalizedSearchText ||
-    [task.title, task.description, task.latestNote].some((text) =>
+    // The ticket number too, so "NWT-12" finds that card.
+    [task.ticketLabel, task.title, task.description, task.latestNote].some((text) =>
       text.toLowerCase().includes(normalizedSearchText),
     );
 

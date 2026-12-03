@@ -113,7 +113,7 @@ export default function KanbanBoardFilters({
           type="search"
           value={filters.searchText}
           onChange={(event) => updateFilters({ searchText: event.target.value })}
-          placeholder="Search cards"
+          placeholder="Search cards or NWT-12"
           aria-label="Search cards by title, description or note"
           className="pr-9 pl-8"
         />

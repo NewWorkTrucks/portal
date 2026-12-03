@@ -36,5 +36,9 @@ export type KanbanCommandPaletteProps = {
 export type KanbanCommandListProps = {
   groups: KanbanCommandGroup[];
   cardCommands: KanbanCommand[];
+  /** Ticket labels of the cards above, so a typed number not among them can still be opened. */
+  loadedTicketLabels: string[];
+  /** Opens a ticket that isn't on this board, such as one in another business. */
+  onOpenTicketLabel: (ticketLabel: string) => void;
   onClose: () => void;
 };

@@ -1,7 +1,7 @@
 "use client";
 
 import { Autocomplete } from "@base-ui/react/autocomplete";
-import { History, Keyboard, KanbanSquare, Plus, Search, Settings, X } from "lucide-react";
+import { Hash, History, Keyboard, KanbanSquare, Plus, Search, Settings, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type KeyboardEvent, useState } from "react";
 import ShortcutKeys from "@/components/shortcut-keys";
@@ -10,6 +10,7 @@ import { getKeyboardShortcut } from "@/constants/keyboard-shortcuts";
 import { useNavigationGroups } from "@/hooks/use-navigation-groups";
 import { getColumnTitle } from "@/lib/kanban";
 import { isInClosingPopup, isMacPlatform } from "@/lib/keyboard-shortcuts";
+import { parseTicketLabel } from "@/lib/ticket-label";
 import type {
   KanbanCommand,
   KanbanCommandGroup,
@@ -26,12 +27,27 @@ function matchesSearch(command: KanbanCommand, searchWords: string[]): boolean {
 }
 
 /** Mounted only while the palette is open, so each time starts with an empty search. */
-function KanbanCommandList({ groups, cardCommands, onClose }: KanbanCommandListProps) {
+function KanbanCommandList({ groups, cardCommands, loadedTicketLabels, onOpenTicketLabel, onClose }: KanbanCommandListProps) {
   const [searchText, setSearchText] = useState("");
 
   const searchWords = searchText.toLowerCase().split(/\s+/).filter(Boolean);
+  // A typed number for a card that isn't on this board, such as one in another business.
+  const typedTicketLabel = parseTicketLabel(searchText);
+  const otherTicketCommands: KanbanCommand[] =
+    typedTicketLabel && !loadedTicketLabels.includes(typedTicketLabel)
+      ? [
+          {
+            id: `ticket-${typedTicketLabel}`,
+            label: `Open ${typedTicketLabel}`,
+            Icon: Hash,
+            detail: "Ticket",
+            onRun: () => onOpenTicketLabel(typedTicketLabel),
+          },
+        ]
+      : [];
   // Cards show only once someone types; listing every card would bury the actions.
   const matchingGroups: KanbanCommandGroup[] = [
+    { label: "Ticket", items: otherTicketCommands },
     {
       label: "Cards",
       items:
@@ -86,7 +102,7 @@ function KanbanCommandList({ groups, cardCommands, onClose }: KanbanCommandListP
       </div>
 
       <Autocomplete.Empty className="px-3 py-6 text-center text-sm text-muted-foreground empty:hidden">
-        Nothing matches. Try part of a card&rsquo;s title, or its owner.
+        Nothing matches. Try part of a card&rsquo;s title, its number, or its owner.
       </Autocomplete.Empty>
       <Autocomplete.List className="max-h-80 overflow-y-auto p-1 empty:hidden">
         {(group: KanbanCommandGroup) => (
@@ -139,8 +155,8 @@ export default function KanbanCommandPalette({
       id: `card-${task.id}`,
       label: task.title,
       Icon: KanbanSquare,
-      detail: getColumnTitle(task.status),
-      searchText: task.ownerName,
+      detail: `${task.ticketLabel} · ${getColumnTitle(task.status)}`,
+      searchText: `${task.ticketLabel} ${task.ownerName}`,
       onRun: () => onOpenTask(task),
     }),
   );
@@ -183,6 +199,9 @@ export default function KanbanCommandPalette({
             { label: "Go to", items: pageCommands },
           ]}
           cardCommands={cardCommands}
+          loadedTicketLabels={tasks.map((task) => task.ticketLabel)}
+          // The shared-ticket page already finds the card, switches business and explains when it can't.
+          onOpenTicketLabel={(ticketLabel) => router.push(`/t/${encodeURIComponent(ticketLabel)}`)}
           onClose={() => onOpenChange(false)}
         />
       </DialogContent>
