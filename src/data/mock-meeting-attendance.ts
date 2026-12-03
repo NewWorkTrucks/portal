@@ -7,6 +7,9 @@ type MockAttendanceRecord = MeetingAttendance & { attendedAt: string };
 // Starts with one guest, so an organizer sees who attended.
 let mockAttendanceRecords: MockAttendanceRecord[] = [
   { meetingId: "meeting-1", userId: "member-sam", date: getCentralToday(), attendedAt: new Date().toISOString() },
+  { meetingId: "meeting-2", userId: "member-sam", date: getCentralToday(), attendedAt: new Date().toISOString() },
+  { meetingId: "meeting-2", userId: "member-quinn", date: getCentralToday(), attendedAt: new Date().toISOString() },
+  { meetingId: "meeting-3", userId: "member-avery", date: getCentralToday(), attendedAt: new Date().toISOString() },
 ];
 
 /** Everyone's sample attendance. MeetingList shows each person only what the database would. */

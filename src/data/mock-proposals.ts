@@ -20,6 +20,14 @@ export const MOCK_PROPOSALS: Proposal[] = [
   { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-morgan"], id: "proposal-5", ticketLabel: "NWT-45", proposedById: "member-sam", title: "Dock schedule", description: "Book the loading docks by the hour, not by the morning.", status: "pending", currentStep: 0, createdAt: "2026-12-01T12:00:00Z" },
   // Morgan added this one without waiting for Avery.
   { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-4", ticketLabel: "NWT-44", proposedById: "member-rowan", title: "Audit binder", description: "Gather the audit paperwork in one place.", status: "approved", currentStep: 0, createdAt: "2026-11-20T12:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-7", ticketLabel: "NWT-47", proposedById: "member-sam", title: "Shift handover notes", description: "One note per shift, so the next crew knows what's open.", status: "declined", currentStep: 0, createdAt: "2026-11-24T10:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-8", ticketLabel: "NWT-48", proposedById: "member-quinn", title: "Tool crib log", description: "Log each tool that goes out and comes back.", status: "withdrawn", currentStep: 0, createdAt: "2026-11-25T11:00:00Z" },
+  // Edited after Morgan asked for changes, so it's back with Morgan at step one, at version 2.
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-9", ticketLabel: "NWT-49", proposedById: "member-rowan", title: "Forklift training", description: "Certify two more operators by the end of the month. Trainer: Dana from the supplier.", status: "pending", currentStep: 0, version: 2, createdAt: "2026-11-27T09:00:00Z" },
+  // Avery approved for Morgan (away this week), so it now waits for Jordan.
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-morgan", "member-jordan"], id: "proposal-10", ticketLabel: "NWT-50", proposedById: "member-sam", title: "Cold storage", description: "Rent the spare cold room for the summer stock.", status: "pending", currentStep: 1, createdAt: "2026-12-02T15:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, businessId: "business-verilot", approverIds: ["member-avery"], id: "proposal-11", ticketLabel: "VIM-1", proposedById: "member-rowan", title: "Quote template", description: "One quote template for every Verilot customer.", status: "pending", currentStep: 0, createdAt: "2026-12-02T10:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, businessId: "business-rwt", approverIds: ["member-avery"], id: "proposal-12", ticketLabel: "RWT-1", proposedById: "member-morgan", title: "Yard sweep", description: "Sweep the yard every Friday before the weekend crew.", status: "pending", currentStep: 0, createdAt: "2026-12-03T08:00:00Z" },
 ];
 
 function buildMockEvent(
@@ -51,4 +59,37 @@ export const MOCK_PROPOSAL_EVENTS: Record<string, ProposalEvent[]> = {
     buildMockEvent("proposal-3", 1, "proposed", "member-rowan", "", "2026-11-19T15:00:00Z"),
     buildMockEvent("proposal-3", 2, "changes-requested", "member-morgan", "Add the cost for each sign.", "2026-11-19T17:00:00Z"),
   ],
+  "proposal-7": [
+    buildMockEvent("proposal-7", 1, "proposed", "member-sam", "", "2026-11-24T10:00:00Z"),
+    buildMockEvent("proposal-7", 2, "declined", "member-morgan", "Covered by the daily standup.", "2026-11-25T09:00:00Z"),
+  ],
+  "proposal-8": [
+    buildMockEvent("proposal-8", 1, "proposed", "member-quinn", "", "2026-11-25T11:00:00Z"),
+    buildMockEvent("proposal-8", 2, "withdrawn", "member-quinn", "Found a better option.", "2026-11-26T08:00:00Z"),
+  ],
+  "proposal-9": [
+    buildMockEvent("proposal-9", 1, "proposed", "member-rowan", "", "2026-11-27T09:00:00Z"),
+    buildMockEvent("proposal-9", 2, "changes-requested", "member-morgan", "Who is the trainer?", "2026-11-27T12:00:00Z"),
+    {
+      ...buildMockEvent("proposal-9", 3, "edited", "member-rowan", "Added the trainer.", "2026-11-28T08:00:00Z"),
+      version: 2,
+      details: {
+        changes: {
+          description: {
+            from: "Certify two more operators by the end of the month.",
+            to: "Certify two more operators by the end of the month. Trainer: Dana from the supplier.",
+          },
+        },
+      },
+    },
+  ],
+  "proposal-10": [
+    buildMockEvent("proposal-10", 1, "proposed", "member-sam", "", "2026-12-02T15:00:00Z"),
+    {
+      ...buildMockEvent("proposal-10", 2, "approved", "member-avery", "Morgan is away this week.", "2026-12-02T16:00:00Z"),
+      details: { adminOverride: true, approverId: "member-morgan", nextApproverId: "member-jordan" },
+    },
+  ],
+  "proposal-11": [buildMockEvent("proposal-11", 1, "proposed", "member-rowan", "", "2026-12-02T10:00:00Z")],
+  "proposal-12": [buildMockEvent("proposal-12", 1, "proposed", "member-morgan", "", "2026-12-03T08:00:00Z")],
 };
