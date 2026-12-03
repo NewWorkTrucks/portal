@@ -1,9 +1,18 @@
+import { getAccessLogItemIds } from "@/lib/access-log-sentences";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
-import type { AccessLogEntry, AccessLogReader, AccessLogSessionPage, ActivityEvent } from "@/types/access-log";
+import type {
+  AccessLogEntry,
+  AccessLogReader,
+  AccessLogSessionPage,
+  AccessLogTicketLabels,
+  ActivityEvent,
+} from "@/types/access-log";
 
 const LIVE_MODE_NOT_SET_UP_MESSAGE = "Live mode isn't set up.";
 // Recording must never hold up signing out.
 const RECORD_TIMEOUT_MS = 2000;
+// Keeps the request address short enough when an export names many items.
+const TICKET_LOOKUP_BATCH_SIZE = 100;
 
 function getSupabase() {
   const supabase = getSupabaseBrowserClient();
@@ -19,6 +28,24 @@ async function readAccessLog<Result>(functionName: string, parameters: Record<st
     throw error;
   }
   return data as Result;
+}
+
+/** Read with the viewer's own permissions, so cards and proposals they can't see are left out. */
+async function readTicketLabels(tableName: "kanban_tasks" | "kanban_proposals", itemIds: string[]): Promise<AccessLogTicketLabels> {
+  const ticketLabels: AccessLogTicketLabels = {};
+  for (let startIndex = 0; startIndex < itemIds.length; startIndex += TICKET_LOOKUP_BATCH_SIZE) {
+    const { data, error } = await getSupabase()
+      .from(tableName)
+      .select("id, ticket_label")
+      .in("id", itemIds.slice(startIndex, startIndex + TICKET_LOOKUP_BATCH_SIZE));
+    if (error) {
+      throw error;
+    }
+    for (const itemRow of data as { id: string; ticket_label: string }[]) {
+      ticketLabels[itemRow.id] = itemRow.ticket_label;
+    }
+  }
+  return ticketLabels;
 }
 
 /**
@@ -49,6 +76,14 @@ export const LIVE_ACCESS_LOG_READER: AccessLogReader = {
   },
   getPeople(fromDate, toDate) {
     return readAccessLog("access_log_people", { p_from_date: fromDate, p_to_date: toDate });
+  },
+  async getTicketLabels(entries) {
+    const { taskIds, proposalIds } = getAccessLogItemIds(entries);
+    const [taskLabels, proposalLabels] = await Promise.all([
+      readTicketLabels("kanban_tasks", taskIds),
+      readTicketLabels("kanban_proposals", proposalIds),
+    ]);
+    return { ...taskLabels, ...proposalLabels };
   },
 };
 

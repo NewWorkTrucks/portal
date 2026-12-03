@@ -7,9 +7,12 @@ import RelativeDate from "@/components/relative-date";
 import { Button } from "@/components/ui/button";
 import UserAvatar from "@/components/user-avatar";
 import { ACCESS_LOG_ENTRIES_PER_SESSION_STEP, ACCESS_LOG_SOURCE_LABELS } from "@/constants/access-log";
-import { describeSessionActivity, formatSessionTimes, getAccessLogItemHref } from "@/lib/access-log";
+import { describeSessionActivity, formatEntryTime, formatSessionTimes, getAccessLogItemHref } from "@/lib/access-log";
+import { describeAccessLogEntry } from "@/lib/access-log-sentences";
 import { showRequestErrorToast } from "@/lib/toast";
-import type { AccessLogEntry, AccessLogSessionRowProps } from "@/types/access-log";
+import type { AccessLogEntry, AccessLogSessionRowProps, AccessLogTicketLabels } from "@/types/access-log";
+
+const ENTRY_COLUMNS = "grid gap-x-3 lg:grid-cols-[9.5rem_minmax(0,1fr)_17rem]";
 
 /** One session in the access log. Opening it loads its entries, newest first, 50 at a time. */
 export default function AccessLogSessionRow({ session, filters, reader }: AccessLogSessionRowProps) {
@@ -17,10 +20,21 @@ export default function AccessLogSessionRow({ session, filters, reader }: Access
 
   const [isExpanded, setIsExpanded] = useState(false);
   const [entries, setEntries] = useState<AccessLogEntry[]>([]);
+  const [ticketLabels, setTicketLabels] = useState<AccessLogTicketLabels>({});
   const [isLoading, setIsLoading] = useState(false);
 
   const personName = session.personName || "Not signed in";
   const hiddenEntryCount = session.entryCount - entries.length;
+
+  // Separate from the entries: without ticket numbers the sentences still read "a card".
+  async function loadTicketLabels(loadedEntries: AccessLogEntry[]) {
+    try {
+      const loadedLabels = await reader.getTicketLabels(loadedEntries);
+      setTicketLabels((previousLabels) => ({ ...previousLabels, ...loadedLabels }));
+    } catch (loadError) {
+      showRequestErrorToast(loadError, "load the ticket numbers");
+    }
+  }
 
   async function loadMoreEntries() {
     setIsLoading(true);
@@ -31,6 +45,7 @@ export default function AccessLogSessionRow({ session, filters, reader }: Access
         limit: ACCESS_LOG_ENTRIES_PER_SESSION_STEP,
       });
       setEntries((previousEntries) => [...previousEntries, ...olderEntries]);
+      void loadTicketLabels(olderEntries);
     } catch (loadError) {
       showRequestErrorToast(loadError, "load this session's entries");
     } finally {
@@ -59,9 +74,8 @@ export default function AccessLogSessionRow({ session, filters, reader }: Access
           <UserAvatar name={personName} className="size-5" />
           <span className="truncate">{personName}</span>
         </span>
-        <span className="col-start-2 flex flex-col md:col-start-auto">
-          <RelativeDate date={session.endedAt} hasTooltip={false} />
-          <span className="text-xs text-muted-foreground">{formatSessionTimes(session)}</span>
+        <span className="col-start-2 md:col-start-auto">
+          <RelativeDate date={session.endedAt} shownDate={formatSessionTimes(session)} />
         </span>
         <span className="col-start-2 md:col-start-auto">{describeSessionActivity(session)}</span>
         <span className="col-start-2 break-all text-muted-foreground md:col-start-auto">
@@ -69,23 +83,34 @@ export default function AccessLogSessionRow({ session, filters, reader }: Access
         </span>
       </button>
       <div id={entriesId} hidden={!isExpanded} className="mb-2 ml-7 rounded-md bg-muted/50 px-3 py-2 text-sm">
-        <ul className="flex flex-col gap-1">
+        {entries.length > 0 && (
+          <div aria-hidden className={`${ENTRY_COLUMNS} hidden pb-1 text-xs font-medium text-muted-foreground lg:grid`}>
+            <span>Time</span>
+            <span>What happened</span>
+            <span>Technical details</span>
+          </div>
+        )}
+        <ul className="flex flex-col gap-2 lg:gap-1">
           {entries.map((entry) => {
             const itemHref = getAccessLogItemHref(entry);
             return (
-              <li key={entry.id} className="flex flex-wrap items-center gap-x-3">
-                <RelativeDate date={entry.occurredAt} className="w-28 shrink-0 text-muted-foreground" />
-                <span className="w-28 shrink-0">{ACCESS_LOG_SOURCE_LABELS[entry.source]}</span>
-                <span className="min-w-0 flex-1 break-all">
-                  {entry.path}
+              <li key={entry.id} className={ENTRY_COLUMNS}>
+                <span className="text-muted-foreground">
+                  <RelativeDate date={entry.occurredAt} shownDate={formatEntryTime(entry.occurredAt)} isFocusable />
+                </span>
+                <span className="min-w-0">
+                  {describeAccessLogEntry(entry, ticketLabels)}
+                  {itemHref && (
+                    <Link href={itemHref} className="ml-2 inline-flex items-center gap-1 text-xs underline-offset-2 hover:underline">
+                      <ExternalLink aria-hidden className="size-3" />
+                      Open
+                    </Link>
+                  )}
+                </span>
+                <span className="min-w-0 break-all text-xs text-muted-foreground">
+                  {ACCESS_LOG_SOURCE_LABELS[entry.source]} · {entry.path}
                   {entry.outcome === "blocked-phone" && " · blocked (phone)"}
                 </span>
-                {itemHref && (
-                  <Link href={itemHref} className="flex items-center gap-1 text-xs underline-offset-2 hover:underline">
-                    <ExternalLink aria-hidden className="size-3" />
-                    Open
-                  </Link>
-                )}
               </li>
             );
           })}
