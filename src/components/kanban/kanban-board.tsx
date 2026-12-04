@@ -215,6 +215,10 @@ export default function KanbanBoard() {
     () => visibleColumns.flatMap((column) => visibleTasksByStatus[column.status]),
     [visibleColumns, visibleTasksByStatus],
   );
+  const allListTasks = useMemo(
+    () => KANBAN_COLUMNS.flatMap((column) => myWorkTasksByStatus[column.status]),
+    [myWorkTasksByStatus],
+  );
   const totalTaskCount = useMemo(
     () => Object.values(tasksByStatus).reduce((taskCount, tasks) => taskCount + tasks.length, 0),
     [tasksByStatus],
@@ -842,7 +846,12 @@ export default function KanbanBoard() {
           ))}
         </div>
       ) : (
-        <KanbanTaskList tasks={visibleListTasks} taskActions={kanbanTaskActions} />
+        <KanbanTaskList
+          tasks={visibleListTasks}
+          allTasks={allListTasks}
+          hasActiveFilters={activeFilterCount > 0}
+          taskActions={kanbanTaskActions}
+        />
       )}
 
       <DragOverlay>{activeTask ? <KanbanCardContent task={activeTask} isOverlay /> : null}</DragOverlay>

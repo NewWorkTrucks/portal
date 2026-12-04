@@ -3,6 +3,7 @@ import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { WORKDAY_TIME_ZONE } from "@/constants/time-zone";
 import type {
   KanbanEstimatedTurnaround,
+  KanbanListGroup,
   KanbanStatus,
   KanbanSubtaskProgress,
   KanbanTask,
@@ -61,6 +62,32 @@ export function findSubtasksOf(tasksByStatus: KanbanTasksByStatus, parentTaskId:
   return Object.values(tasksByStatus)
     .flat()
     .filter((task) => task.parentTaskId === parentTaskId);
+}
+
+/**
+ * The list view's rows: each parent in stage order with its matching subtasks under it, whatever
+ * stage they are in. A subtask whose parent this person can't see gets a row of its own.
+ */
+export function buildKanbanListGroups(
+  matchingTasks: readonly KanbanTask[],
+  allTasks: readonly KanbanTask[],
+): KanbanListGroup[] {
+  const matchingTaskIds = new Set(matchingTasks.map((task) => task.id));
+  const allTaskIds = new Set(allTasks.map((task) => task.id));
+  const subtasksByParentId = new Map<string, KanbanTask[]>();
+  for (const task of matchingTasks) {
+    if (task.parentTaskId && allTaskIds.has(task.parentTaskId)) {
+      subtasksByParentId.set(task.parentTaskId, [...(subtasksByParentId.get(task.parentTaskId) ?? []), task]);
+    }
+  }
+  return allTasks
+    .filter((task) => !task.parentTaskId || !allTaskIds.has(task.parentTaskId))
+    .map((task) => ({
+      task,
+      isContextOnly: !matchingTaskIds.has(task.id),
+      subtasks: subtasksByParentId.get(task.id) ?? [],
+    }))
+    .filter((group) => !group.isContextOnly || group.subtasks.length > 0);
 }
 
 /** How many of a card's subtasks are Done, for its progress (Epic 5). */

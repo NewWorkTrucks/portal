@@ -14,11 +14,8 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { motion, type TargetAndTransition, type Transition } from "framer-motion";
 import {
-  ClockAlert,
   CalendarClock,
-  CornerUpLeft,
   Eye,
-  BellRing,
   Paperclip,
   Repeat,
   Repeat2,
@@ -34,8 +31,10 @@ import { useDevicePreferences } from "@/components/device-preferences-provider";
 import HintTooltip from "@/components/hint-tooltip";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import KanbanCardPreview from "@/components/kanban/kanban-card-preview";
+import KanbanSubtaskOfLabel from "@/components/kanban/kanban-subtask-of-label";
 import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
 import KanbanTaskContextMenuContent from "@/components/kanban/kanban-task-context-menu-content";
+import KanbanTaskFlags from "@/components/kanban/kanban-task-flags";
 import MentionText from "@/components/mention-text";
 import { toPlainNoteText } from "@/lib/rich-note";
 import UserAvatar from "@/components/user-avatar";
@@ -131,6 +130,7 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
       <header className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col">
           <span className="text-[11px] font-medium text-muted-foreground tabular-nums">{task.ticketLabel}</span>
+          {task.parentTaskId && <KanbanSubtaskOfLabel parentTaskId={task.parentTaskId} className="text-[11px]" />}
           <h3 className="text-sm leading-snug font-medium">{task.title}</h3>
         </div>
         <span
@@ -145,29 +145,7 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
 
       {isFullCard && <p className="line-clamp-2 text-xs text-muted-foreground">{task.description}</p>}
 
-      {task.status === "working-on-it" && task.dailyUpdateMissedOn && (
-        <p className="flex w-fit items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
-          <ClockAlert aria-hidden className="size-3" />
-          Update missed
-        </p>
-      )}
-
-      {task.status === "needs-review" && task.reviewerName === currentUser.name && (
-        <p className="flex w-fit items-center gap-1 rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-900 dark:bg-red-500/20 dark:text-red-300">
-          <BellRing aria-hidden className="size-3" />
-          Needs your review
-        </p>
-      )}
-
-      {task.status === "working-on-it" && task.revisionNotes && (
-        <p className="flex gap-1.5 rounded-md bg-amber-100 px-2 py-1.5 text-xs text-amber-900 dark:bg-amber-500/15 dark:text-amber-300">
-          <CornerUpLeft aria-hidden className="mt-0.5 size-3 shrink-0" />
-          <span className="line-clamp-2">
-            <strong className="font-semibold">Returned for revisions:</strong>{" "}
-            {toPlainNoteText(task.revisionNotes)}
-          </span>
-        </p>
-      )}
+      <KanbanTaskFlags task={task} />
 
       {isFullCard && task.latestNote && task.latestNote !== task.revisionNotes && (
         <p className="flex gap-1.5 rounded-md bg-muted px-2 py-1.5 text-xs text-muted-foreground">
