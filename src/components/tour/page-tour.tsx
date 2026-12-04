@@ -33,6 +33,7 @@ export default function PageTour({ page }: PageTourProps) {
 
   function startTour() {
     tourDriverRef.current?.destroy();
+    const scrollListening = new AbortController();
 
     const tourDriver = driver({
       steps: buildOnboardingTourSteps(page, currentUser.role),
@@ -59,6 +60,7 @@ export default function PageTour({ page }: PageTourProps) {
         popover.footer.prepend(dismissButton);
       },
       onDestroyed: (_element, _step, { reason }) => {
+        scrollListening.abort();
         // Finishing counts as "seen"; closing early shows it again on the next visit.
         if (reason === "done") {
           dismissOnboardingTour(page);
@@ -70,6 +72,13 @@ export default function PageTour({ page }: PageTourProps) {
     tourDriverRef.current = tourDriver;
     markTourStarted(page);
     tourDriver.drive();
+    // driver.js only follows the window's scrolling, but the portal scrolls inside its own areas.
+    // Scroll events don't bubble, so catch them on the way down.
+    document.addEventListener("scroll", () => tourDriver.refresh(), {
+      capture: true,
+      passive: true,
+      signal: scrollListening.signal,
+    });
   }
 
   useEffect(() => {
