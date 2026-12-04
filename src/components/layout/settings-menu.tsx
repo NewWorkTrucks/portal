@@ -111,7 +111,7 @@ export default function SettingsMenu() {
               <SlidersHorizontal aria-hidden />
               All settings
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={requestTour}>
+            <DropdownMenuItem onClick={() => requestTour()}>
               <Route aria-hidden />
               Take the tour
             </DropdownMenuItem>

@@ -26,7 +26,6 @@ import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { KanbanCardContent } from "@/components/kanban/kanban-card";
 import KanbanBoardFilters from "@/components/kanban/kanban-board-filters";
 import KanbanColumn from "@/components/kanban/kanban-column";
-import KanbanOnboardingTour from "@/components/kanban/kanban-onboarding-tour";
 import KanbanOpenTaskFromUrl from "@/components/kanban/kanban-open-task-from-url";
 import KanbanOperationNoteDialog from "@/components/kanban/kanban-operation-note-dialog";
 import KanbanStageTransitionDialog from "@/components/kanban/kanban-stage-transition-dialog";
@@ -40,6 +39,8 @@ import KanbanTaskList from "@/components/kanban/kanban-task-list";
 import KanbanTaskRenameDialog from "@/components/kanban/kanban-task-rename-dialog";
 import DashboardLoadErrorPanel from "@/components/dashboard/dashboard-load-error";
 import HintTooltip from "@/components/hint-tooltip";
+import PageTour from "@/components/tour/page-tour";
+import PageTourButton from "@/components/tour/page-tour-button";
 import KeyboardShortcutsDialog from "@/components/keyboard-shortcuts-dialog";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { Empty, EmptyTitle } from "@/components/ui/empty";
@@ -214,6 +215,10 @@ export default function KanbanBoard() {
   const visibleListTasks = useMemo(
     () => visibleColumns.flatMap((column) => visibleTasksByStatus[column.status]),
     [visibleColumns, visibleTasksByStatus],
+  );
+  const allListTasks = useMemo(
+    () => KANBAN_COLUMNS.flatMap((column) => myWorkTasksByStatus[column.status]),
+    [myWorkTasksByStatus],
   );
   const totalTaskCount = useMemo(
     () => Object.values(tasksByStatus).reduce((taskCount, tasks) => taskCount + tasks.length, 0),
@@ -725,7 +730,10 @@ export default function KanbanBoard() {
     >
       <header className="flex flex-wrap items-end justify-between gap-4 px-4 pt-6 pb-4 sm:px-6">
         <div>
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{KANBAN_BOARD_NAME}</h1>
+          <div className="flex items-center gap-1">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{KANBAN_BOARD_NAME}</h1>
+            <PageTourButton page="kanban" />
+          </div>
           <p className="text-sm text-muted-foreground">
             {KANBAN_COLUMN_COUNT} statuses.{" "}
             {selectedView === "board" ? (
@@ -801,7 +809,7 @@ export default function KanbanBoard() {
         onSelectView={handleSelectView}
       />
 
-      <p role="status" className="sr-only">
+      <p role="status" className="sr-only" data-tour-loading={isLoading || undefined}>
         {isLoading ? "Loading cards" : ""}
       </p>
 
@@ -842,12 +850,17 @@ export default function KanbanBoard() {
           ))}
         </div>
       ) : (
-        <KanbanTaskList tasks={visibleListTasks} taskActions={kanbanTaskActions} />
+        <KanbanTaskList
+          tasks={visibleListTasks}
+          allTasks={allListTasks}
+          hasActiveFilters={activeFilterCount > 0}
+          taskActions={kanbanTaskActions}
+        />
       )}
 
       <DragOverlay>{activeTask ? <KanbanCardContent task={activeTask} isOverlay /> : null}</DragOverlay>
 
-      <KanbanOnboardingTour />
+      <PageTour page="kanban" />
       {/* Reads ?task= from a notification link; suspended so the board still prerenders. */}
       <Suspense fallback={null}>
         <KanbanOpenTaskFromUrl tasksByStatus={tasksByStatus} onOpenTask={openDetailsPanel} />

@@ -17,6 +17,7 @@ export default function DashboardCompliance({ compliance }: DashboardComplianceP
 
   return (
     <DashboardPanel
+      tourTarget="dashboard-compliance"
       title="Daily update compliance"
       description="Working on It cards updated by 6 PM Central, for the last 10 workdays."
     >

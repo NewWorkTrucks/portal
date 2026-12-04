@@ -200,7 +200,7 @@ export default function BoardSettingsSection() {
         </SettingsRow>
 
         <SettingsRow controlId="settings-take-tour" label="Onboarding tour" description="A short walk through the board's main features.">
-          <Button id="settings-take-tour" variant="outline" onClick={requestTour}>
+          <Button id="settings-take-tour" variant="outline" onClick={() => requestTour("kanban")}>
             <Route aria-hidden />
             Take the tour
           </Button>

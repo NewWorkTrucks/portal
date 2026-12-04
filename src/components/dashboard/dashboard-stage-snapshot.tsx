@@ -10,7 +10,7 @@ export default function DashboardStageSnapshot({ stageCounts }: DashboardStageSn
   const totalCardCount = stageCounts.byStatus.reduce((total, stageCount) => total + stageCount.count, 0);
 
   return (
-    <DashboardPanel title="Board snapshot" description={`${totalCardCount} cards on the board, not counting archived ones.`}>
+    <DashboardPanel tourTarget="dashboard-snapshot" title="Board snapshot" description={`${totalCardCount} cards on the board, not counting archived ones.`}>
       <ul className="flex flex-col gap-2">
         {KANBAN_COLUMNS.map((column) => {
           const count = stageCounts.byStatus.find((stageCount) => stageCount.status === column.status)?.count ?? 0;

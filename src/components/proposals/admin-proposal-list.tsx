@@ -75,7 +75,7 @@ export default function AdminProposalList({
   }
 
   return (
-    <section className="flex flex-col gap-2">
+    <section data-tour="proposals-all" className="flex flex-col gap-2">
       <div className="flex flex-col gap-1">
         <h2 className="text-sm font-medium text-muted-foreground">
           All other proposals ({visibleProposals.length}

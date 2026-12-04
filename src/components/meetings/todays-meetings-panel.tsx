@@ -152,7 +152,7 @@ export default function TodaysMeetingsPanel({
   if (loadState.status === "loading" || nowTimestamp === 0) {
     return (
       <DashboardPanel title="Today's meetings">
-        <p className="text-sm text-muted-foreground">Loading your meetings…</p>
+        <p data-tour-loading className="text-sm text-muted-foreground">Loading your meetings…</p>
       </DashboardPanel>
     );
   }
@@ -164,6 +164,7 @@ export default function TodaysMeetingsPanel({
 
   return (
     <DashboardPanel
+      tourTarget="dashboard-meetings"
       title="Today's meetings"
       description="Only meetings you're in. They're also to-dos in Daily Tasks on weekdays."
       action={

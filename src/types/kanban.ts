@@ -182,8 +182,37 @@ export type KanbanTaskMenuProps = {
 };
 
 export type KanbanTaskListProps = {
+  /** The cards that match the filters, in stage order. */
   tasks: KanbanTask[];
+  /** Every card this person sees, in stage order, so a match can show under its parent. */
+  allTasks: KanbanTask[];
+  hasActiveFilters: boolean;
   taskActions: KanbanTaskActions;
+};
+
+/** A list view row with the subtasks nested under it. */
+export type KanbanListGroup = {
+  task: KanbanTask;
+  /** Filtered or hidden itself; it shows only to say where its subtasks belong. */
+  isContextOnly: boolean;
+  subtasks: KanbanTask[];
+};
+
+export type KanbanTaskListRowProps = KanbanTaskMenuProps & {
+  /** Indented under its parent. */
+  isNested?: boolean;
+  isContextOnly?: boolean;
+  /** Set when the row has subtasks that can be hidden. */
+  expansion?: { isExpanded: boolean; onToggle: () => void };
+};
+
+export type KanbanTaskFlagsProps = {
+  task: KanbanTask;
+};
+
+export type KanbanSubtaskOfLabelProps = {
+  parentTaskId: string;
+  className?: string;
 };
 
 /** Only the first load counts; later reloads keep showing the cards. "error" means no cards have ever loaded. */

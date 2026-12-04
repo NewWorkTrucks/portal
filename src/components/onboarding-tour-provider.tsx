@@ -2,9 +2,9 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import type { OnboardingTourContextValue } from "@/types/onboarding-tour";
-
-const ONBOARDING_TOUR_PAGE_PATH = "/kanban";
+import { PAGE_TOURS } from "@/constants/onboarding-tour";
+import { getTourPageForPath } from "@/lib/onboarding-tour";
+import type { OnboardingTourContextValue, TourPage } from "@/types/onboarding-tour";
 
 const OnboardingTourContext = createContext<OnboardingTourContextValue | null>(null);
 
@@ -13,32 +13,31 @@ type OnboardingTourProviderProps = {
 };
 
 /**
- * Lets any page ask for the onboarding tour (E5-2). The tour itself runs on the board,
- * which reads the request; this provider just carries it across navigation.
+ * Lets any page ask for a tour (E5-2). Each tour runs on its own page, which reads the
+ * request; this provider just carries it across navigation.
  */
 export function OnboardingTourProvider({ children }: OnboardingTourProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const [hasPendingTourRequest, setHasPendingTourRequest] = useState(false);
-  const [hasAutoStartedThisVisit, setHasAutoStartedThisVisit] = useState(false);
+  const [pendingTourPage, setPendingTourPage] = useState<TourPage | null>(null);
+  const [startedTourPages, setStartedTourPages] = useState<readonly TourPage[]>([]);
 
-  function requestTour() {
-    setHasPendingTourRequest(true);
-    if (pathname !== ONBOARDING_TOUR_PAGE_PATH) {
-      router.push(ONBOARDING_TOUR_PAGE_PATH);
+  function requestTour(page?: TourPage) {
+    const requestedPage = page ?? getTourPageForPath(pathname) ?? "kanban";
+    setPendingTourPage(requestedPage);
+    if (pathname !== PAGE_TOURS[requestedPage].path) {
+      router.push(PAGE_TOURS[requestedPage].path);
     }
   }
 
-  function markTourStarted() {
-    setHasPendingTourRequest(false);
-    setHasAutoStartedThisVisit(true);
+  function markTourStarted(page: TourPage) {
+    setPendingTourPage(null);
+    setStartedTourPages((pages) => (pages.includes(page) ? pages : [...pages, page]));
   }
 
   return (
-    <OnboardingTourContext.Provider
-      value={{ requestTour, hasPendingTourRequest, markTourStarted, hasAutoStartedThisVisit }}
-    >
+    <OnboardingTourContext.Provider value={{ requestTour, pendingTourPage, markTourStarted, startedTourPages }}>
       {children}
     </OnboardingTourContext.Provider>
   );

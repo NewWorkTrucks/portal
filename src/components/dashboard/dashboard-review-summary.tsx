@@ -8,7 +8,7 @@ export default function DashboardReviewSummary({ review, generatedAt }: Dashboar
   const { oldestOpen } = review;
 
   return (
-    <DashboardPanel title="Time in Needs Review" description="Open reviews now, and reviews finished in the last 30 days.">
+    <DashboardPanel tourTarget="dashboard-review-time" title="Time in Needs Review" description="Open reviews now, and reviews finished in the last 30 days.">
       <dl className="grid grid-cols-2 gap-2">
         <DashboardStatTile
           label="Open now"

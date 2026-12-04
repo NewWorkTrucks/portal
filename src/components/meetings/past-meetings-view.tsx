@@ -9,6 +9,8 @@ import { useDataMode } from "@/components/data-mode-provider";
 import PastAttendanceTotalsList from "@/components/meetings/past-attendance-totals-list";
 import PastMeetingRecordList from "@/components/meetings/past-meeting-record-list";
 import PastMeetingsFilters from "@/components/meetings/past-meetings-filters";
+import PageTour from "@/components/tour/page-tour";
+import PageTourButton from "@/components/tour/page-tour-button";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getMockMeetingAttendanceTotals, getMockPastMeetingRecords } from "@/data/mock-meeting-records";
@@ -136,28 +138,34 @@ export default function PastMeetingsView() {
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4">
+      <PageTour page="meetings" />
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Meetings</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="text-xl font-semibold">Meetings</h1>
+          <PageTourButton page="meetings" />
+        </div>
         <p className="text-sm text-muted-foreground">
           Past meeting dates and who attended. These are kept permanently. Opens on the last 30 days (US Central).
         </p>
       </header>
 
       <Tabs value={activeTab} onValueChange={(nextTab) => setActiveTab(nextTab as PastMeetingsTab)}>
-        <TabsList className="w-fit">
+        <TabsList data-tour="meetings-tabs" className="w-fit">
           <TabsTrigger value="meetings">Meetings</TabsTrigger>
           <TabsTrigger value="people">People</TabsTrigger>
         </TabsList>
 
-        <PastMeetingsFilters filters={filters} teamMembers={teamMembers} onChange={handleChangeFilters} />
+        <div data-tour="meetings-filters">
+          <PastMeetingsFilters filters={filters} teamMembers={teamMembers} onChange={handleChangeFilters} />
+        </div>
 
         {activeTab === "meetings" && (
-          <div className="flex flex-col gap-4">
+          <div data-tour="meetings-records" className="flex flex-col gap-4">
             {recordsError ? (
               <DashboardLoadErrorPanel error={recordsError} onRetry={handleRetry} />
             ) : (
               <>
-                <p role="status" className="text-sm text-muted-foreground">
+                <p role="status" data-tour-loading={isLoadingRecords || undefined} className="text-sm text-muted-foreground">
                   {isLoadingRecords
                     ? "Loading…"
                     : `${recordPage.total} ${recordPage.total === 1 ? "meeting date" : "meeting dates"}`}
