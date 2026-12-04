@@ -13,7 +13,7 @@ export default function KanbanViewSwitcher({ selectedView, onSelectView }: Kanba
   }
 
   return (
-    <ToggleGroup aria-label="Task view" value={[selectedView]} onValueChange={handleChangeView}>
+    <ToggleGroup data-tour="view-switcher" aria-label="Task view" value={[selectedView]} onValueChange={handleChangeView}>
       {KANBAN_BOARD_VIEW_OPTIONS.map((viewOption) => (
         <ToggleGroupItem key={viewOption.value} value={viewOption.value}>
           <viewOption.Icon aria-hidden />

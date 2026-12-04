@@ -2,9 +2,9 @@ import { cn } from "@/lib/utils";
 import type { DashboardPanelProps, DashboardStatTileProps } from "@/types/dashboard";
 
 /** One dashboard widget: a titled card, with its main action beside the title. */
-export default function DashboardPanel({ title, description, action, className, children }: DashboardPanelProps) {
+export default function DashboardPanel({ title, description, action, className, tourTarget, children }: DashboardPanelProps) {
   return (
-    <section className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-5", className)}>
+    <section data-tour={tourTarget} className={cn("flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-5", className)}>
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 className="font-heading text-base font-semibold">{title}</h2>

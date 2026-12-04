@@ -8,6 +8,8 @@ import ProposalForm from "@/components/forms/proposal-form";
 import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import KanbanCardTemplateMenu from "@/components/kanban/kanban-card-template-menu";
 import AdminProposalList from "@/components/proposals/admin-proposal-list";
+import PageTour from "@/components/tour/page-tour";
+import PageTourButton from "@/components/tour/page-tour-button";
 import ProposalDetails from "@/components/proposals/proposal-details";
 import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
@@ -182,9 +184,9 @@ export default function ProposalsView() {
     return isProposalMatchingSearch(proposal, searchText);
   }
 
-  function renderProposalList(listTitle: string, listedProposals: Proposal[], emptyMessage: string) {
+  function renderProposalList(listTitle: string, listedProposals: Proposal[], emptyMessage: string, tourTarget?: string) {
     return (
-      <section className="flex flex-col gap-2">
+      <section data-tour={tourTarget} className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-muted-foreground">
           {listTitle} ({listedProposals.length})
         </h2>
@@ -354,6 +356,7 @@ export default function ProposalsView() {
 
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4">
+      <PageTour page="proposals" />
       <Suspense fallback={null}>
         <ProposalOpenFromUrl
           proposals={proposals}
@@ -364,16 +367,19 @@ export default function ProposalsView() {
       </Suspense>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <Lightbulb aria-hidden className="size-5" />
-            Proposals
-          </h1>
+          <div className="flex items-center gap-1">
+            <h1 className="flex items-center gap-2 text-xl font-semibold">
+              <Lightbulb aria-hidden className="size-5" />
+              Proposals
+            </h1>
+            <PageTourButton page="proposals" />
+          </div>
           <p className="text-sm text-muted-foreground">
             Suggest work for {currentBusiness.shortName}. It goes up your reporting chain and becomes a card once approved.
           </p>
         </div>
         {canPropose && (
-          <Button onClick={() => setOpenDialog({ kind: "propose" })}>
+          <Button data-tour="proposals-propose" onClick={() => setOpenDialog({ kind: "propose" })}>
             <Plus aria-hidden />
             Propose work
           </Button>
@@ -381,11 +387,11 @@ export default function ProposalsView() {
       </header>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading proposals…</p>
+        <p data-tour-loading className="text-sm text-muted-foreground">Loading proposals…</p>
       ) : (
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <div className="flex flex-col gap-6">
-            <div className="relative">
+            <div data-tour="proposals-search" className="relative">
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
@@ -396,8 +402,8 @@ export default function ProposalsView() {
                 className="pl-8"
               />
             </div>
-            {renderProposalList("Waiting for you", waitingForYou.filter(matchesProposalSearch), "Nothing needs your approval.")}
-            {renderProposalList("Your proposals", yourProposals.filter(matchesProposalSearch), canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.")}
+            {renderProposalList("Waiting for you", waitingForYou.filter(matchesProposalSearch), "Nothing needs your approval.", "proposals-waiting")}
+            {renderProposalList("Your proposals", yourProposals.filter(matchesProposalSearch), canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.", "proposals-yours")}
             {renderProposalList("From your team", yourTeamsProposals.filter(matchesProposalSearch), "Nothing else from your team.")}
             {isAdmin && (
               <AdminProposalList

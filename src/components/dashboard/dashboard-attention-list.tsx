@@ -55,6 +55,7 @@ export default function DashboardAttentionList({
 
   return (
     <DashboardPanel
+      tourTarget="dashboard-attention"
       title="Needs attention now"
       description="Stuck, late or overdue cards. Open one to act on it."
       className="lg:col-span-2"

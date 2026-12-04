@@ -77,7 +77,7 @@ export default function LeadershipDashboard() {
   }, [loadDashboard]);
 
   if (loadState.status === "loading") {
-    return <p className="text-sm text-muted-foreground">Loading the dashboard…</p>;
+    return <p data-tour-loading className="text-sm text-muted-foreground">Loading the dashboard…</p>;
   }
 
   if (loadState.status === "not-allowed") {
@@ -107,7 +107,7 @@ export default function LeadershipDashboard() {
         <p className="text-xs text-muted-foreground" aria-live="polite">
           {currentBusiness.shortName} · Updated <RelativeDate date={dashboard.generatedAt} />
         </p>
-        <Button variant="outline" size="sm" onClick={handleClickRefresh} disabled={isRefreshing}>
+        <Button data-tour="dashboard-refresh" variant="outline" size="sm" onClick={handleClickRefresh} disabled={isRefreshing}>
           <RefreshCw aria-hidden className={isRefreshing ? "animate-spin motion-reduce:animate-none" : undefined} />
           {isRefreshing ? "Refreshing…" : "Refresh"}
         </Button>

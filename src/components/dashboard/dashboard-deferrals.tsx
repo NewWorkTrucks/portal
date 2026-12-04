@@ -8,7 +8,7 @@ import type { DashboardDeferralsProps } from "@/types/dashboard";
 /** Cards stuck or deferred now, cards that keep getting deferred, and why cards were deferred. */
 export default function DashboardDeferrals({ deferrals }: DashboardDeferralsProps) {
   return (
-    <DashboardPanel title="Stuck and deferred" description="What's blocked or postponed, and why.">
+    <DashboardPanel tourTarget="dashboard-deferrals" title="Stuck and deferred" description="What's blocked or postponed, and why.">
       <dl className="grid grid-cols-2 gap-2">
         <DashboardStatTile label="Stuck now" value={String(deferrals.stuckCount)} />
         <DashboardStatTile label="Deferred now" value={String(deferrals.deferredCount)} />

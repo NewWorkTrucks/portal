@@ -142,6 +142,8 @@ export type DashboardPanelProps = {
   /** The section's main action, beside its title. Every section keeps its action here, not at the bottom. */
   action?: ReactNode;
   className?: string;
+  /** The `data-tour` value, when a page tour highlights this panel. */
+  tourTarget?: string;
   children: ReactNode;
 };
 

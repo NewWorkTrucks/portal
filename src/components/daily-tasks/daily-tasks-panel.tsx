@@ -81,7 +81,7 @@ export default function DailyTasksPanel({
   }, []);
 
   if (loadState.status === "loading") {
-    return <p className="text-sm text-muted-foreground">Loading your Daily Tasks…</p>;
+    return <p data-tour-loading className="text-sm text-muted-foreground">Loading your Daily Tasks…</p>;
   }
   if (loadState.status === "error") {
     return <DashboardLoadErrorPanel error={loadState.error} onRetry={handleClickRetry} />;
@@ -93,6 +93,7 @@ export default function DailyTasksPanel({
 
   return (
     <section
+      data-tour="dashboard-daily-tasks"
       aria-labelledby="daily-tasks-heading"
       className="flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-4 text-card-foreground sm:p-5"
     >
