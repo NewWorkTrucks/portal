@@ -1,16 +1,21 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { WORKDAY_TIME_ZONE } from "@/constants/time-zone";
+import { sortTableRows } from "@/lib/table-sort";
 import type {
   KanbanEstimatedTurnaround,
   KanbanListGroup,
   KanbanStatus,
   KanbanSubtaskProgress,
   KanbanTask,
+  KanbanTaskPriority,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import type { KanbanListSortKey, TableSort, TableSortValue } from "@/types/table-sort";
 
 const NOT_SET_LABEL = "Not set";
+// Ascending shows the most urgent first.
+const PRIORITY_SORT_RANKS: Record<KanbanTaskPriority, number> = { high: 0, medium: 1, low: 2 };
 
 const KANBAN_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
   month: "short",
@@ -88,6 +93,40 @@ export function buildKanbanListGroups(
       subtasks: subtasksByParentId.get(task.id) ?? [],
     }))
     .filter((group) => !group.isContextOnly || group.subtasks.length > 0);
+}
+
+/** What a card sorts by in a list view column. */
+export function getKanbanListSortValue(task: KanbanTask, sortKey: KanbanListSortKey): TableSortValue {
+  switch (sortKey) {
+    case "ticket":
+      return task.ticketLabel;
+    case "task":
+      return task.title;
+    case "stage":
+      return KANBAN_COLUMNS.findIndex((column) => column.status === task.status);
+    case "owner":
+      return task.ownerName;
+    case "priority":
+      return PRIORITY_SORT_RANKS[task.priority];
+    case "due":
+      return task.dueDate;
+    case "follow-up":
+      return task.followUpDate ?? task.revisitDate ?? null;
+    case "turnaround":
+      return task.estimatedTurnaround
+        ? task.estimatedTurnaround.amount * (task.estimatedTurnaround.unit === "days" ? 24 : 1)
+        : null;
+  }
+}
+
+/** Parents sorted among themselves, and each parent's subtasks the same way beneath it. */
+export function sortKanbanListGroups(
+  listGroups: readonly KanbanListGroup[],
+  sort: TableSort<KanbanListSortKey>,
+): KanbanListGroup[] {
+  return sortTableRows(listGroups, sort, (group, sortKey) => getKanbanListSortValue(group.task, sortKey)).map(
+    (group) => ({ ...group, subtasks: sortTableRows(group.subtasks, sort, getKanbanListSortValue) }),
+  );
 }
 
 /** How many of a card's subtasks are Done, for its progress (Epic 5). */

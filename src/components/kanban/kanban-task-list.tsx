@@ -10,6 +10,7 @@ import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
 import KanbanTaskContextMenuContent from "@/components/kanban/kanban-task-context-menu-content";
 import KanbanTaskFlags from "@/components/kanban/kanban-task-flags";
 import MentionText from "@/components/mention-text";
+import SortableTableHeading from "@/components/sortable-table-heading";
 import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
@@ -22,13 +23,26 @@ import {
   findSubtasksOf,
   formatEstimatedTurnaround,
   getSubtaskProgress,
+  sortKanbanListGroups,
 } from "@/lib/kanban";
+import { getNextTableSort } from "@/lib/table-sort";
 import { toPlainNoteText } from "@/lib/rich-note";
 import { cn } from "@/lib/utils";
 import type { KanbanTaskListProps, KanbanTaskListRowProps } from "@/types/kanban";
+import type { KanbanListSortKey, TableColumn, TableSort } from "@/types/table-sort";
 
 const EMPTY_CELL_LABEL = "None";
-const TABLE_HEADINGS = ["Ticket", "Task", "Stage", "Owner", "Priority", "Due", "Follow-up", "Turnaround", "Latest note"];
+const TABLE_COLUMNS: TableColumn<KanbanListSortKey>[] = [
+  { label: "Ticket", sortKey: "ticket" },
+  { label: "Task", sortKey: "task" },
+  { label: "Stage", sortKey: "stage" },
+  { label: "Owner", sortKey: "owner" },
+  { label: "Priority", sortKey: "priority" },
+  { label: "Due", sortKey: "due" },
+  { label: "Follow-up", sortKey: "follow-up" },
+  { label: "Turnaround", sortKey: "turnaround" },
+  { label: "Latest note" },
+];
 
 function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly = false, expansion }: KanbanTaskListRowProps) {
   const { mentionables, tasksByStatus } = useKanbanBoard();
@@ -177,11 +191,20 @@ function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly 
   );
 }
 
-/** Every visible task as a table, in stage order with subtasks under their parents. */
+/** Every visible task as a sortable table, normally in stage order, with subtasks under their parents. */
 export default function KanbanTaskList({ tasks, allTasks, hasActiveFilters, taskActions }: KanbanTaskListProps) {
   const [collapsedTaskIds, setCollapsedTaskIds] = useState<string[]>([]);
 
-  const listGroups = useMemo(() => buildKanbanListGroups(tasks, allTasks), [tasks, allTasks]);
+  const [sort, setSort] = useState<TableSort<KanbanListSortKey>>(null);
+
+  const listGroups = useMemo(
+    () => sortKanbanListGroups(buildKanbanListGroups(tasks, allTasks), sort),
+    [tasks, allTasks, sort],
+  );
+
+  function handleClickSortColumn(sortKey: KanbanListSortKey) {
+    setSort((currentSort) => getNextTableSort(currentSort, sortKey));
+  }
 
   function handleToggleSubtasks(taskId: string) {
     setCollapsedTaskIds((taskIds) =>
@@ -204,15 +227,15 @@ export default function KanbanTaskList({ tasks, allTasks, hasActiveFilters, task
           <caption className="sr-only">Kanban tasks</caption>
           <thead className="sticky top-0 z-10 bg-popover text-xs text-muted-foreground backdrop-blur-xl">
             <tr>
-              {TABLE_HEADINGS.map((tableHeading) => (
-                <th
-                  key={tableHeading}
-                  scope="col"
+              {TABLE_COLUMNS.map((column) => (
+                <SortableTableHeading
+                  key={column.label}
+                  column={column}
+                  sort={sort}
+                  onSort={handleClickSortColumn}
                   // "Ticket" lines up with the numbers, past the accent bar and the arrow.
-                  className={cn("px-3 py-2 font-medium whitespace-nowrap", tableHeading === "Ticket" && "pl-10")}
-                >
-                  {tableHeading}
-                </th>
+                  className={column.sortKey === "ticket" ? "pl-10" : undefined}
+                />
               ))}
               <th scope="col" className="sticky right-0 bg-popover px-3 py-2">
                 <span className="sr-only">Actions</span>

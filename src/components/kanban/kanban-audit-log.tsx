@@ -1,17 +1,52 @@
 "use client";
 
 import { Archive, Bell } from "lucide-react";
+import { useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import RichNoteText from "@/components/rich-note-text";
+import SortableTableHeading from "@/components/sortable-table-heading";
 import UserAvatar from "@/components/user-avatar";
 import { AUDIT_LOG_ACTION_DISPLAY } from "@/constants/audit-log-actions";
 import { getColumnTitle } from "@/lib/kanban";
+import { getNextTableSort, sortTableRows } from "@/lib/table-sort";
+import type { KanbanAuditLogEntry } from "@/types/audit-log";
+import type { KanbanAuditLogSortKey, TableColumn, TableSort } from "@/types/table-sort";
+
+const ACTIVITY_COLUMNS: TableColumn<KanbanAuditLogSortKey>[] = [
+  { label: "When", sortKey: "when" },
+  { label: "Who", sortKey: "who" },
+  { label: "Action", sortKey: "action" },
+  { label: "Card", sortKey: "card" },
+  { label: "Details" },
+  { label: "Note" },
+];
+
+function getActivitySortValue(auditLogEntry: KanbanAuditLogEntry, sortKey: KanbanAuditLogSortKey) {
+  switch (sortKey) {
+    case "when":
+      return Date.parse(auditLogEntry.occurredAt);
+    case "who":
+      return auditLogEntry.actorName;
+    case "action":
+      return AUDIT_LOG_ACTION_DISPLAY[auditLogEntry.action].label;
+    case "card":
+      return auditLogEntry.taskTitle;
+  }
+}
 
 export default function KanbanAuditLog() {
   const { auditLogEntries, archivedTasks, mentionables } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
+
+  const [sort, setSort] = useState<TableSort<KanbanAuditLogSortKey>>(null);
+
+  const sortedEntries = useMemo(() => sortTableRows(auditLogEntries, sort, getActivitySortValue), [auditLogEntries, sort]);
+
+  function handleClickSortColumn(sortKey: KanbanAuditLogSortKey) {
+    setSort((currentSort) => getNextTableSort(currentSort, sortKey));
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -29,16 +64,13 @@ export default function KanbanAuditLog() {
             <table className="w-full min-w-[800px] text-left text-sm">
               <thead className="bg-muted/50 text-xs text-muted-foreground">
                 <tr>
-                  <th scope="col" className="px-3 py-2 font-medium">When</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Who</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Action</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Card</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Details</th>
-                  <th scope="col" className="px-3 py-2 font-medium">Note</th>
+                  {ACTIVITY_COLUMNS.map((column) => (
+                    <SortableTableHeading key={column.label} column={column} sort={sort} onSort={handleClickSortColumn} />
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {auditLogEntries.map((auditLogEntry) => {
+                {sortedEntries.map((auditLogEntry) => {
                   const { label, Icon } = AUDIT_LOG_ACTION_DISPLAY[auditLogEntry.action];
 
                   return (

@@ -23,7 +23,7 @@ export default function KanbanAuditLogPage() {
         <div>
           <h1 className="font-heading text-2xl font-semibold tracking-tight">Audit log</h1>
           <p className="text-sm text-muted-foreground">
-            Every create, edit, rename, move, reassignment and archive, newest first. Entries can&rsquo;t
+            Every create, edit, rename, move, reassignment and archive, newest first unless you sort a column. Entries can&rsquo;t
             be edited or deleted.
           </p>
         </div>
