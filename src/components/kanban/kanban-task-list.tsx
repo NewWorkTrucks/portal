@@ -1,7 +1,7 @@
 "use client";
 
-import { ChevronDown, ChevronRight, CornerDownRight, MoreHorizontal } from "lucide-react";
-import { Fragment, type MouseEvent, useMemo, useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { type MouseEvent, useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
@@ -9,14 +9,17 @@ import KanbanSubtaskOfLabel from "@/components/kanban/kanban-subtask-of-label";
 import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
 import KanbanTaskContextMenuContent from "@/components/kanban/kanban-task-context-menu-content";
 import KanbanTaskFlags from "@/components/kanban/kanban-task-flags";
+import {
+  KanbanListActionsButton,
+  KanbanListOwner,
+  KanbanListPriority,
+  KanbanListStage,
+} from "@/components/kanban/kanban-task-list-cells";
+import KanbanTaskListSubtasks from "@/components/kanban/kanban-task-list-subtasks";
 import MentionText from "@/components/mention-text";
-import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
-import UserAvatar from "@/components/user-avatar";
-import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
-import { KANBAN_PRIORITY_BADGE_CLASS_NAMES } from "@/constants/kanban-task-priorities";
 import {
   buildKanbanListGroups,
   findSubtasksOf,
@@ -30,11 +33,10 @@ import type { KanbanTaskListProps, KanbanTaskListRowProps } from "@/types/kanban
 const EMPTY_CELL_LABEL = "None";
 const TABLE_HEADINGS = ["Ticket", "Task", "Stage", "Owner", "Priority", "Due", "Follow-up", "Turnaround", "Latest note"];
 
-function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly = false, expansion }: KanbanTaskListRowProps) {
+function KanbanTaskListRow({ task, taskActions, isContextOnly = false, expansion }: KanbanTaskListRowProps) {
   const { mentionables, tasksByStatus } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
 
-  const taskColumn = KANBAN_COLUMNS.find((column) => column.status === task.status);
   const scheduledDate = task.followUpDate ?? task.revisitDate;
   const scheduledDateLabel = task.followUpDate ? "Follow up" : "Revisit";
 
@@ -45,48 +47,41 @@ function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly 
     expansion?.onToggle();
   }
 
-  function handleClickActions(event: MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    taskActions.onOpenCardActions(task);
-  }
-
   return (
     <ContextMenu>
       <ContextMenuTrigger
         render={<tr />}
-        // Faded cell by cell: fading the row would let scrolled columns show through the fixed ones.
+        // Faded cell by cell: fading the row would let the fixed actions column show through.
         className={cn("cursor-pointer transition-colors hover:bg-muted/50", isContextOnly && "[&>td>*]:opacity-60")}
         onClick={() => taskActions.onOpenDetails(task)}
       >
-        <td className="sticky left-0 bg-popover px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums backdrop-blur-xl">
+        <td className="px-3 py-2 text-xs font-medium whitespace-nowrap text-muted-foreground tabular-nums">
           <span>{task.ticketLabel}</span>
         </td>
         <td className="max-w-80 min-w-64 px-3 py-2">
-          <div className={cn("flex items-start gap-1.5", isNested && "pl-7")}>
-            {isNested && <CornerDownRight aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />}
-            {!isNested &&
-              (expansion ? (
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="shrink-0"
-                  aria-expanded={expansion.isExpanded}
-                  aria-label={`${expansion.isExpanded ? "Hide" : "Show"} subtasks of ${task.title}`}
-                  onClick={handleClickToggleSubtasks}
-                >
-                  {expansion.isExpanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
-                </Button>
-              ) : (
-                // Keeps titles lined up with rows that have the arrow.
-                <span aria-hidden className="size-6 shrink-0" />
-              ))}
+          <div className="flex items-start gap-1.5">
+            {expansion ? (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0"
+                aria-expanded={expansion.isExpanded}
+                aria-label={`${expansion.isExpanded ? "Hide" : "Show"} subtasks of ${task.title}`}
+                onClick={handleClickToggleSubtasks}
+              >
+                {expansion.isExpanded ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+              </Button>
+            ) : (
+              // Keeps titles lined up with rows that have the arrow.
+              <span aria-hidden className="size-6 shrink-0" />
+            )}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
               {/* The row handles the click, so keyboard users get the same action from this button. */}
               <button type="button" className="block w-full rounded-sm text-left font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="line-clamp-2">{task.title}</span>
                 {isContextOnly && <span className="sr-only"> (shown for its subtasks)</span>}
               </button>
-              {!isNested && task.parentTaskId && <KanbanSubtaskOfLabel parentTaskId={task.parentTaskId} className="text-xs" />}
+              {task.parentTaskId && <KanbanSubtaskOfLabel parentTaskId={task.parentTaskId} className="text-xs" />}
               <KanbanTaskFlags task={task} />
               {subtaskProgress && subtaskProgress.totalCount > 0 && (
                 <KanbanSubtaskProgress subtaskProgress={subtaskProgress} className="w-40" />
@@ -95,26 +90,13 @@ function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly 
           </div>
         </td>
         <td className="px-3 py-2 whitespace-nowrap">
-          <span className="flex items-center gap-2">
-            <span aria-hidden className={cn("size-2 shrink-0 rounded-full", taskColumn?.accentClassName)} />
-            {taskColumn?.title}
-          </span>
+          <KanbanListStage task={task} />
         </td>
         <td className="px-3 py-2 whitespace-nowrap">
-          <span className="flex items-center gap-1.5">
-            <UserAvatar name={task.ownerName} />
-            {task.ownerName}
-          </span>
+          <KanbanListOwner task={task} />
         </td>
         <td className="px-3 py-2">
-          <span
-            className={cn(
-              "rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
-              KANBAN_PRIORITY_BADGE_CLASS_NAMES[task.priority],
-            )}
-          >
-            {task.priority}
-          </span>
+          <KanbanListPriority task={task} />
         </td>
         <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">
           {task.dueDate ? <RelativeDate date={task.dueDate} /> : EMPTY_CELL_LABEL}
@@ -145,16 +127,7 @@ function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly 
           )}
         </td>
         <td className="sticky right-0 bg-popover px-2 py-1 text-right backdrop-blur-xl">
-          <HintTooltip label="More actions" side="left">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Actions for ${task.title}`}
-              onClick={handleClickActions}
-            >
-              <MoreHorizontal aria-hidden />
-            </Button>
-          </HintTooltip>
+          <KanbanListActionsButton task={task} taskActions={taskActions} />
         </td>
       </ContextMenuTrigger>
       <KanbanTaskContextMenuContent task={task} taskActions={taskActions} />
@@ -190,11 +163,7 @@ export default function KanbanTaskList({ tasks, allTasks, hasActiveFilters, task
           <thead className="sticky top-0 z-10 bg-popover text-xs text-muted-foreground backdrop-blur-xl">
             <tr>
               {TABLE_HEADINGS.map((tableHeading) => (
-                <th
-                  key={tableHeading}
-                  scope="col"
-                  className={cn("px-3 py-2 font-medium whitespace-nowrap", tableHeading === "Ticket" && "sticky left-0 bg-popover")}
-                >
+                <th key={tableHeading} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
                   {tableHeading}
                 </th>
               ))}
@@ -203,27 +172,30 @@ export default function KanbanTaskList({ tasks, allTasks, hasActiveFilters, task
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
-            {listGroups.map((group) => {
-              // While filtering, nothing is tucked away: a collapsed parent would hide a match.
-              const canCollapse = !hasActiveFilters && group.subtasks.length > 0;
-              const isExpanded = !canCollapse || !collapsedTaskIds.includes(group.task.id);
-              return (
-                <Fragment key={group.task.id}>
-                  <KanbanTaskListRow
-                    task={group.task}
+          {listGroups.map((group) => {
+            // While filtering, nothing is tucked away: a collapsed parent would hide a match.
+            const canCollapse = !hasActiveFilters && group.subtasks.length > 0;
+            const isExpanded = !canCollapse || !collapsedTaskIds.includes(group.task.id);
+            return (
+              // One body per group, so the divider falls between groups and not above a subtask box.
+              <tbody key={group.task.id} className="border-t">
+                <KanbanTaskListRow
+                  task={group.task}
+                  taskActions={taskActions}
+                  isContextOnly={group.isContextOnly}
+                  expansion={canCollapse ? { isExpanded, onToggle: () => handleToggleSubtasks(group.task.id) } : undefined}
+                />
+                {isExpanded && group.subtasks.length > 0 && (
+                  <KanbanTaskListSubtasks
+                    parentTask={group.task}
+                    subtasks={group.subtasks}
+                    columnSpan={TABLE_HEADINGS.length}
                     taskActions={taskActions}
-                    isContextOnly={group.isContextOnly}
-                    expansion={canCollapse ? { isExpanded, onToggle: () => handleToggleSubtasks(group.task.id) } : undefined}
                   />
-                  {isExpanded &&
-                    group.subtasks.map((subtask) => (
-                      <KanbanTaskListRow key={subtask.id} task={subtask} taskActions={taskActions} isNested />
-                    ))}
-                </Fragment>
-              );
-            })}
-          </tbody>
+                )}
+              </tbody>
+            );
+          })}
         </table>
       </div>
     </div>

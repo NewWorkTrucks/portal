@@ -199,11 +199,17 @@ export type KanbanListGroup = {
 };
 
 export type KanbanTaskListRowProps = KanbanTaskMenuProps & {
-  /** Indented under its parent. */
-  isNested?: boolean;
   isContextOnly?: boolean;
   /** Set when the row has subtasks that can be hidden. */
   expansion?: { isExpanded: boolean; onToggle: () => void };
+};
+
+export type KanbanTaskListSubtasksProps = {
+  parentTask: KanbanTask;
+  subtasks: KanbanTask[];
+  /** How many table columns the box stretches across, after the Ticket column. */
+  columnSpan: number;
+  taskActions: KanbanTaskActions;
 };
 
 export type KanbanTaskFlagsProps = {
