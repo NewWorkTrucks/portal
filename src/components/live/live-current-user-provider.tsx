@@ -4,16 +4,19 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { getProfilePhotoUrls, replaceMyProfilePhoto, updateMyProfile } from "@/api/profile";
+import { setPermissionGrantsInBusiness } from "@/api/permissions";
 import { updateTeamMemberInBusiness } from "@/api/team";
 import { CurrentUserContext } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { Button } from "@/components/ui/button";
 import { shrinkProfilePhoto } from "@/lib/profile-photo";
 import { signOut } from "@/api/auth";
+import { doesPersonHavePermission, replacePermissionGrantsForBusiness } from "@/lib/permissions";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { Business } from "@/types/business";
 import type { CurrentUserContextValue } from "@/types/current-user";
-import type { BusinessMembershipRow, BusinessRow, ProfileRow } from "@/types/live/rows";
+import type { BusinessMembershipRow, BusinessRow, PermissionGrantRow, ProfileRow } from "@/types/live/rows";
+import type { PermissionGrant, PermissionGrantsByPermission, PermissionKey } from "@/types/permissions";
 import type { ProfileFormValues } from "@/types/profile";
 import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
@@ -34,6 +37,7 @@ type LiveUserLoadState =
       businesses: BusinessRow[];
       /** Signed profile photo links by storage path. */
       photoUrlByPath: Map<string, string>;
+      permissionGrants: PermissionGrant[];
     };
 
 function LiveStatusMessage({ title, children }: { title: string; children: ReactNode }) {
@@ -83,6 +87,8 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
     if (!currentBusiness) {
       return null;
     }
+
+    const permissionGrants = loadState.permissionGrants;
 
     // A person's role is per business, so TeamMember.role is their role in the current one.
     const teamMembers: TeamMember[] = loadState.profiles
@@ -171,6 +177,29 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
         );
         return null;
       },
+      permissionGrants,
+      hasPermission: (permission: PermissionKey) =>
+        doesPersonHavePermission(signedInUser, permission, currentBusiness.id, permissionGrants),
+      updatePermissionGrants: async (grantsByPermission: PermissionGrantsByPermission) => {
+        try {
+          await setPermissionGrantsInBusiness(currentBusiness.id, grantsByPermission);
+        } catch (updateError) {
+          return updateError instanceof Error ? updateError.message : "Couldn't save these permissions.";
+        }
+        setLoadState((previousLoadState) =>
+          previousLoadState.status === "ready"
+            ? {
+                ...previousLoadState,
+                permissionGrants: replacePermissionGrantsForBusiness(
+                  previousLoadState.permissionGrants,
+                  currentBusiness.id,
+                  grantsByPermission,
+                ),
+              }
+            : previousLoadState,
+        );
+        return null;
+      },
       updateSignedInUserPhoto: async (photoFile: File | null) => {
         const previousPhotoPath =
           loadState.profiles.find((profile) => profile.id === signedInUser.id)?.avatar_path ?? null;
@@ -219,12 +248,14 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
         return;
       }
 
-      const [profilesResult, membershipsResult, businessesResult] = await Promise.all([
+      const [profilesResult, membershipsResult, businessesResult, permissionGrantsResult] = await Promise.all([
         supabase.from("profiles").select("id, full_name, mention_handle, job_title, email, avatar_path, reports_to"),
         supabase.from("business_memberships").select("business_id, user_id, role"),
         supabase.from("businesses").select("id, slug, name, short_name").order("name"),
+        supabase.from("permission_grants").select("business_id, user_id, permission"),
       ]);
-      const loadError = profilesResult.error ?? membershipsResult.error ?? businessesResult.error;
+      const loadError =
+        profilesResult.error ?? membershipsResult.error ?? businessesResult.error ?? permissionGrantsResult.error;
 
       if (isCancelled) {
         return;
@@ -249,6 +280,11 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
         photoUrlByPath,
         memberships: membershipsResult.data as BusinessMembershipRow[],
         businesses: businessesResult.data as BusinessRow[],
+        permissionGrants: (permissionGrantsResult.data as PermissionGrantRow[]).map((permissionGrantRow) => ({
+          businessId: permissionGrantRow.business_id,
+          userId: permissionGrantRow.user_id,
+          permission: permissionGrantRow.permission,
+        })),
       });
     }
 

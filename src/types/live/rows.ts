@@ -3,6 +3,7 @@ import type { KanbanTaskPriority, KanbanTurnaroundUnit } from "@/types/kanban";
 import type { KanbanRecurrenceRule } from "@/types/kanban-recurrence";
 import type { MeetingAudience } from "@/types/meeting";
 import type { ProposalNotificationReason } from "@/types/notification";
+import type { PermissionKey } from "@/types/permissions";
 import type { PortalFeature } from "@/types/portal-features";
 import type { ProposalEventAction, ProposalEventDetails, ProposalStatus } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
@@ -30,6 +31,12 @@ export type BusinessMembershipRow = {
   business_id: string;
   user_id: string;
   role: PortalRole;
+};
+
+export type PermissionGrantRow = {
+  business_id: string;
+  user_id: string;
+  permission: PermissionKey;
 };
 
 export type PortalFeatureFlagRow = {

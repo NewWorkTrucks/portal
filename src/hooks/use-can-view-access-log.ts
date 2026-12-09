@@ -8,7 +8,7 @@ import { useDataMode } from "@/components/data-mode-provider";
 /** Whether the signed-in person sees the access log link (US-9.3). Starts as no; mock mode shows it to admins. */
 export function useCanViewAccessLog(): boolean {
   const { dataMode } = useDataMode();
-  const { currentUser } = useCurrentUser();
+  const { hasPermission } = useCurrentUser();
 
   const [canView, setCanView] = useState(false);
 
@@ -27,5 +27,5 @@ export function useCanViewAccessLog(): boolean {
     };
   }, [dataMode]);
 
-  return dataMode === "live" ? canView : currentUser.role === "admin";
+  return dataMode === "live" ? canView : hasPermission("insights");
 }

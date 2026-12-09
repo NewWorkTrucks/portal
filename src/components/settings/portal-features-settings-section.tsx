@@ -12,7 +12,7 @@ import type { PortalFeature } from "@/types/portal-features";
 
 /** Turns proposals and meetings on or off for the current business. Admins only; the database enforces it. */
 export default function PortalFeaturesSettingsSection() {
-  const { currentUser, currentBusiness } = useCurrentUser();
+  const { currentBusiness, hasPermission } = useCurrentUser();
   const { status, isFeatureOn, setFeature } = usePortalFeatures();
 
   const [isSaving, setIsSaving] = useState(false);
@@ -28,7 +28,7 @@ export default function PortalFeaturesSettingsSection() {
     }
   }
 
-  if (currentUser.role !== "admin") {
+  if (!hasPermission("portal_settings")) {
     return null;
   }
 

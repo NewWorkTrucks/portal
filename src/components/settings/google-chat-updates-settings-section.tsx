@@ -13,7 +13,7 @@ import type { GoogleChatUpdateFlags, GoogleChatUpdateKind } from "@/types/google
 
 /** Turns each Google Chat update on or off for the current business. Admins only; the database enforces it. */
 export default function GoogleChatUpdatesSettingsSection() {
-  const { currentUser, currentBusiness } = useCurrentUser();
+  const { currentBusiness, hasPermission } = useCurrentUser();
   const { dataMode } = useDataMode();
 
   // Null until the saved flags load, so a switch never shows a setting that isn't the real one.
@@ -23,7 +23,7 @@ export default function GoogleChatUpdatesSettingsSection() {
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const isAdmin = currentUser.role === "admin";
+  const canManagePortalSettings = hasPermission("portal_settings");
   const businessId = currentBusiness.id;
 
   async function handleChangeUpdateFlag(updateKind: GoogleChatUpdateKind, isEnabled: boolean) {
@@ -49,7 +49,7 @@ export default function GoogleChatUpdatesSettingsSection() {
   }
 
   useEffect(() => {
-    if (dataMode !== "live" || !isAdmin) {
+    if (dataMode !== "live" || !canManagePortalSettings) {
       return;
     }
     let isCancelled = false;
@@ -68,9 +68,9 @@ export default function GoogleChatUpdatesSettingsSection() {
     return () => {
       isCancelled = true;
     };
-  }, [businessId, dataMode, isAdmin]);
+  }, [businessId, dataMode, canManagePortalSettings]);
 
-  if (!isAdmin) {
+  if (!canManagePortalSettings) {
     return null;
   }
 

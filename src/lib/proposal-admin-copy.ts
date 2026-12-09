@@ -1,6 +1,5 @@
 import { getCurrentApproverId } from "@/lib/proposals";
 import type { Proposal, ProposalDialog } from "@/types/proposal";
-import type { PortalRole } from "@/types/roles";
 
 type ProposalActionKind = Exclude<ProposalDialog["kind"], "propose">;
 
@@ -18,9 +17,9 @@ export function isAdminActingForAnother(
   actionKind: ProposalActionKind,
   proposal: Proposal,
   actorId: string,
-  actorRole: PortalRole,
+  canManageAllProposals: boolean,
 ): boolean {
-  if (actorRole !== "admin") {
+  if (!canManageAllProposals) {
     return false;
   }
   const isProposerAction = actionKind === "withdraw" || actionKind === "edit";
@@ -32,10 +31,10 @@ export function getProposalAdminCopy(
   actionKind: ProposalActionKind,
   proposal: Proposal,
   actorId: string,
-  actorRole: PortalRole,
+  canManageAllProposals: boolean,
   getPersonName: (personId: string) => string,
 ): ProposalAdminCopy | null {
-  if (!isAdminActingForAnother(actionKind, proposal, actorId, actorRole)) {
+  if (!isAdminActingForAnother(actionKind, proposal, actorId, canManageAllProposals)) {
     return null;
   }
   const approverName = getPersonName(getCurrentApproverId(proposal) ?? proposal.approverIds[proposal.currentStep]);
