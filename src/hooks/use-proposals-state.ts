@@ -46,7 +46,8 @@ import type {
  */
 export function useProposalsState(): ProposalsState {
   const { dataMode } = useDataMode();
-  const { currentUser, currentBusiness, teamMembers } = useCurrentUser();
+  const { currentUser, currentBusiness, teamMembers, hasPermission } = useCurrentUser();
+  const canManageAllProposals = hasPermission("proposals");
   const { status: featuresStatus, isFeatureAvailable } = usePortalFeatures();
 
   const isLiveMode = dataMode === "live";
@@ -67,9 +68,9 @@ export function useProposalsState(): ProposalsState {
       allProposals.filter(
         (proposal) =>
           proposal.businessId === businessId &&
-          (isLiveMode || canViewProposal(proposal, currentUser.id, currentUser.role)),
+          (isLiveMode || canViewProposal(proposal, currentUser.id, canManageAllProposals)),
       ),
-    [allProposals, businessId, isLiveMode, currentUser.id, currentUser.role],
+    [allProposals, businessId, isLiveMode, currentUser.id, canManageAllProposals],
   );
   const waitingForYou = useMemo(
     () => proposals.filter((proposal) => getCurrentApproverId(proposal) === currentUser.id),

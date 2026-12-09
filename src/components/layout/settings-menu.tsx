@@ -89,6 +89,7 @@ export default function SettingsMenu() {
     ACCENT_COLOR_OPTIONS.find((option) => option.value === accentColor) ?? ACCENT_COLOR_OPTIONS[0];
   // G13: only heads and admins can widen the board; members always see their own cards.
   const canViewAllCards = KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canViewAllCards;
+  const canViewAllBusinesses = KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canViewAllBusinesses;
   const activeCardScopeOption =
     BOARD_CARD_SCOPE_OPTIONS.find((option) => option.value === boardCardScope) ?? BOARD_CARD_SCOPE_OPTIONS[0];
   const activeBusinessScopeOption =
@@ -153,6 +154,7 @@ export default function SettingsMenu() {
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
 
+                {canViewAllBusinesses && (
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>
                     <activeBusinessScopeOption.Icon aria-hidden />
@@ -173,6 +175,7 @@ export default function SettingsMenu() {
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
+                )}
               </DropdownMenuGroup>
 
               <DropdownMenuSeparator />

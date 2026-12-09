@@ -5,14 +5,15 @@ import type { KanbanRoleDefinition, PortalRole } from "@/types/roles";
 export const KANBAN_ROLE_DEFINITIONS: Record<PortalRole, KanbanRoleDefinition> = {
   member: {
     label: "Member",
-    description: "Works on the cards they're given: moves them, posts updates and submits them for review.",
+    description: "Works on the cards they're given, moves them, posts updates and submits them for review. Can read and comment on every card in the business.",
     capabilities: {
       canCreateTasks: false,
       canEditAnyTask: false,
       canMoveAnyTask: false,
       canReassignAnyTask: false,
       canArchiveTasks: false,
-      canViewAllCards: false,
+      canViewAllCards: true,
+      canViewAllBusinesses: false,
     },
   },
   department_head: {
@@ -25,6 +26,7 @@ export const KANBAN_ROLE_DEFINITIONS: Record<PortalRole, KanbanRoleDefinition> =
       canReassignAnyTask: true,
       canArchiveTasks: true,
       canViewAllCards: true,
+      canViewAllBusinesses: true,
     },
   },
   admin: {
@@ -37,6 +39,7 @@ export const KANBAN_ROLE_DEFINITIONS: Record<PortalRole, KanbanRoleDefinition> =
       canReassignAnyTask: true,
       canArchiveTasks: true,
       canViewAllCards: true,
+      canViewAllBusinesses: true,
     },
   },
 };

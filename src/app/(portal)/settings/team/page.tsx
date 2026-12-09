@@ -1,10 +1,10 @@
-import AdminSettingsGate from "@/components/settings/admin-settings-gate";
+import SettingsPermissionGate from "@/components/settings/settings-permission-gate";
 import TeamSettingsSection from "@/components/settings/team-settings-section";
 
 export default function TeamSettingsPage() {
   return (
-    <AdminSettingsGate>
+    <SettingsPermissionGate permission="people">
       <TeamSettingsSection />
-    </AdminSettingsGate>
+    </SettingsPermissionGate>
   );
 }

@@ -18,10 +18,10 @@ import type { TeamMember, TeamMemberFormValues } from "@/types/team";
  * with the development lead for now.
  */
 export default function TeamSettingsSection() {
-  const { currentUser, teamMembers, currentBusiness, updateTeamMember } = useCurrentUser();
+  const { teamMembers, currentBusiness, updateTeamMember, hasPermission } = useCurrentUser();
   const [editingTeamMember, setEditingTeamMember] = useState<TeamMember | null>(null);
 
-  if (currentUser.role !== "admin") {
+  if (!hasPermission("people")) {
     return null;
   }
 

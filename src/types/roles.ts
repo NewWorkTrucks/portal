@@ -13,8 +13,10 @@ export type KanbanRoleCapabilities = {
   canMoveAnyTask: boolean;
   canReassignAnyTask: boolean;
   canArchiveTasks: boolean;
-  /** See every card in their businesses, and pick "All cards" or "All businesses" (G13, US-3.6). */
+  /** See every card in the business they're viewing, and pick "All cards" (G13, US-3.6). Everyone has it. */
   canViewAllCards: boolean;
+  /** Pick "All businesses" to see cards from every business they belong to. Department heads and admins only. */
+  canViewAllBusinesses: boolean;
 };
 
 export type KanbanRoleDefinition = {

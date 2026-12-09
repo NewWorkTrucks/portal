@@ -8,12 +8,16 @@ import { SETTINGS_NAVIGATION_GROUPS } from "@/constants/settings-navigation";
 import { cn } from "@/lib/utils";
 
 export default function SettingsSidebar() {
-  const { currentUser } = useCurrentUser();
+  const { currentUser, hasPermission } = useCurrentUser();
   const pathname = usePathname();
 
   const visibleNavigationGroups = SETTINGS_NAVIGATION_GROUPS.map((navigationGroup) => ({
     ...navigationGroup,
-    items: navigationGroup.items.filter((navigationItem) => !navigationItem.isAdminOnly || currentUser.role === "admin"),
+    items: navigationGroup.items.filter(
+      (navigationItem) =>
+        (!navigationItem.isAdminOnly || currentUser.role === "admin") &&
+        (!navigationItem.permission || hasPermission(navigationItem.permission)),
+    ),
   })).filter((navigationGroup) => navigationGroup.items.length > 0);
 
   return (

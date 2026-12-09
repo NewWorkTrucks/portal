@@ -76,7 +76,7 @@ export default function ProposalsView() {
     declineProposal,
     withdrawProposal,
   } = useProposals();
-  const { currentUser, currentBusiness, teamMembers } = useCurrentUser();
+  const { currentUser, currentBusiness, teamMembers, hasPermission } = useCurrentUser();
 
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
@@ -100,10 +100,10 @@ export default function ProposalsView() {
     [proposals, currentUser.id],
   );
   // Admins see proposals outside their chain too, read-only (decided 2026-12-03).
-  const isAdmin = currentUser.role === "admin";
+  const canManageAllProposals = hasPermission("proposals");
   const adminOtherProposals = useMemo(
-    () => (isAdmin ? proposals.filter((proposal) => !isInProposalChain(proposal, currentUser.id)) : []),
-    [isAdmin, proposals, currentUser.id],
+    () => (canManageAllProposals ? proposals.filter((proposal) => !isInProposalChain(proposal, currentUser.id)) : []),
+    [canManageAllProposals, proposals, currentUser.id],
   );
   const selectedProposal = proposals.find((proposal) => proposal.id === selectedProposalId) ?? null;
   // Changes with every step in its history, whoever made it.
@@ -245,7 +245,7 @@ export default function ProposalsView() {
           />
         );
       case "approve": {
-        const permissions = getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role);
+        const permissions = getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role, canManageAllProposals);
         const skippedApproverNames = getSkippedApproverIds(dialog.proposal).map(getPersonName);
         // An admin on someone else's turn picks the next manager from the ones after this step.
         const overrideNextApprovers = permissions.isAdminOverride
@@ -325,7 +325,7 @@ export default function ProposalsView() {
   function getAdminCopyForDialog(dialog: ProposalDialog) {
     return dialog.kind === "propose"
       ? null
-      : getProposalAdminCopy(dialog.kind, dialog.proposal, currentUser.id, currentUser.role, getPersonName);
+      : getProposalAdminCopy(dialog.kind, dialog.proposal, currentUser.id, canManageAllProposals, getPersonName);
   }
 
   function getDialogDescription(dialog: ProposalDialog): string {
@@ -342,7 +342,7 @@ export default function ProposalsView() {
         if (dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1) {
           return `You're the last approver, so this adds "${dialog.proposal.title}" to the board.`;
         }
-        return getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role).canAddEarly
+        return getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role, canManageAllProposals).canAddEarly
           ? `Choose what happens to "${dialog.proposal.title}".`
           : `It goes to ${getPersonName(dialog.proposal.approverIds[dialog.proposal.currentStep + 1])} next.`;
       case "request-changes":
@@ -405,7 +405,7 @@ export default function ProposalsView() {
             {renderProposalList("Waiting for you", waitingForYou.filter(matchesProposalSearch), "Nothing needs your approval.", "proposals-waiting")}
             {renderProposalList("Your proposals", yourProposals.filter(matchesProposalSearch), canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.", "proposals-yours")}
             {renderProposalList("From your team", yourTeamsProposals.filter(matchesProposalSearch), "Nothing else from your team.")}
-            {isAdmin && (
+            {canManageAllProposals && (
               <AdminProposalList
                 proposals={adminOtherProposals}
                 teamMembers={teamMembers}
@@ -426,7 +426,7 @@ export default function ProposalsView() {
               proposal={selectedProposal}
               events={eventsByProposalId[selectedProposal.id]}
               teamMembers={teamMembers}
-              permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role)}
+              permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role, canManageAllProposals)}
               onOpenDialog={setOpenDialog}
               />
             </>

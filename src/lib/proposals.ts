@@ -44,8 +44,8 @@ export function canSeeProposal(proposal: Proposal, personId: string): boolean {
 }
 
 /** Admins also see every proposal in their business, read-only outside the chain (decided 2026-12-03). */
-export function canViewProposal(proposal: Proposal, personId: string, personRole: PortalRole): boolean {
-  return canSeeProposal(proposal, personId) || personRole === "admin";
+export function canViewProposal(proposal: Proposal, personId: string, canManageAllProposals: boolean): boolean {
+  return canSeeProposal(proposal, personId) || canManageAllProposals;
 }
 
 /** The managers who'd be skipped if the current approver added the proposal now. */
@@ -87,11 +87,12 @@ export function getProposalPermissions(
   proposal: Proposal,
   currentUserId: string,
   currentUserRole: PortalRole,
+  canManageAllProposals: boolean,
 ): ProposalPermissions {
   const isOpen = isProposalOpen(proposal);
   const isProposer = proposal.proposedById === currentUserId;
   const isApprover = proposal.approverIds.includes(currentUserId);
-  const isAdmin = currentUserRole === "admin";
+  const isAdmin = canManageAllProposals;
   const currentApproverId = getCurrentApproverId(proposal);
   const isMyTurn = currentApproverId === currentUserId;
   // Admins can approve on someone else's turn, picking who it goes to next.

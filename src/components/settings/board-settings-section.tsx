@@ -51,6 +51,7 @@ export default function BoardSettingsSection() {
 
   // G13: only heads and admins can widen the board; members always see their own cards.
   const canViewAllCards = KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canViewAllCards;
+  const canViewAllBusinesses = KANBAN_ROLE_DEFINITIONS[currentUser.role].capabilities.canViewAllBusinesses;
 
   function handleChangeDefaultBusiness(selectedValue: string | null) {
     setDefaultBusinessId(!selectedValue || selectedValue === FIRST_BUSINESS_VALUE ? null : selectedValue);
@@ -125,6 +126,7 @@ export default function BoardSettingsSection() {
               </Select>
             </SettingsRow>
 
+            {canViewAllBusinesses && (
             <SettingsRow
               controlId="settings-board-business-scope"
               label="Businesses"
@@ -148,6 +150,7 @@ export default function BoardSettingsSection() {
                 </SelectContent>
               </Select>
             </SettingsRow>
+            )}
           </>
         )}
 

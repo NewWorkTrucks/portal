@@ -3,8 +3,10 @@
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { IS_USER_SIMULATION_ENABLED } from "@/constants/feature-flags";
+import { doesPersonHavePermission, replacePermissionGrantsForBusiness } from "@/lib/permissions";
 import type { Business } from "@/types/business";
 import type { CurrentUserContextValue } from "@/types/current-user";
+import type { PermissionGrant, PermissionGrantsByPermission, PermissionKey } from "@/types/permissions";
 import type { ProfileFormValues } from "@/types/profile";
 import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
@@ -13,6 +15,7 @@ export const CurrentUserContext = createContext<CurrentUserContextValue | null>(
 
 type CurrentUserProviderProps = {
   teamMembers: TeamMember[];
+  permissionGrants: PermissionGrant[];
   businesses: Business[];
   signedInUserId: string;
   children: ReactNode;
@@ -27,6 +30,7 @@ type CurrentUserProviderProps = {
 /** Mock mode: the sample team, with development-only "view as" and business switching. */
 export function CurrentUserProvider({
   teamMembers: initialTeamMembers,
+  permissionGrants: initialPermissionGrants,
   businesses,
   signedInUserId,
   children,
@@ -36,6 +40,7 @@ export function CurrentUserProvider({
   const [teamMembers, setTeamMembers] = useState(initialTeamMembers);
   const [simulatedUserId, setSimulatedUserId] = useState<string | null>(null);
   const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
+  const [permissionGrants, setPermissionGrants] = useState(initialPermissionGrants);
 
   const signedInUser =
     teamMembers.find((teamMember) => teamMember.id === signedInUserId) ?? teamMembers[0];
@@ -103,6 +108,14 @@ export function CurrentUserProvider({
     return null;
   }
 
+  async function updatePermissionGrants(grantsByPermission: PermissionGrantsByPermission) {
+    // Mock mode: kept in this browser tab only.
+    setPermissionGrants((previousGrants) =>
+      replacePermissionGrantsForBusiness(previousGrants, currentBusiness.id, grantsByPermission),
+    );
+    return null;
+  }
+
   function selectBusiness(businessId: string) {
     if (IS_USER_SIMULATION_ENABLED) {
       setSelectedBusinessId(businessId);
@@ -123,6 +136,10 @@ export function CurrentUserProvider({
         updateSignedInUserProfile,
         updateSignedInUserPhoto,
         updateTeamMember,
+        permissionGrants,
+        hasPermission: (permission: PermissionKey) =>
+          doesPersonHavePermission(currentUser, permission, currentBusiness.id, permissionGrants),
+        updatePermissionGrants,
       }}
     >
       {children}

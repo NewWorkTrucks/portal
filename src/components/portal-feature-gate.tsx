@@ -10,7 +10,7 @@ import type { PortalFeatureGateProps } from "@/types/portal-features";
  * decides what's shown; the database is what blocks a feature that's off.
  */
 export default function PortalFeatureGate({ feature, isPage = false, children }: PortalFeatureGateProps) {
-  const { currentBusiness, currentUser } = useCurrentUser();
+  const { currentBusiness, hasPermission } = useCurrentUser();
   const { status, isFeatureAvailable } = usePortalFeatures();
 
   if (status === "ready" && isFeatureAvailable(feature)) {
@@ -29,7 +29,7 @@ export default function PortalFeatureGate({ feature, isPage = false, children }:
         {status === "loading" && "Loading…"}
         {status === "error" && "The portal couldn't check whether this is on. Reload the page to try again."}
         {status === "ready" &&
-          (currentUser.role === "admin"
+          (hasPermission("portal_settings")
             ? `This is off for ${currentBusiness.shortName}. To turn it on, go to Settings, then Board, then Portal features.`
             : `This is off for ${currentBusiness.shortName}. Ask an admin if you need it.`)}
       </p>

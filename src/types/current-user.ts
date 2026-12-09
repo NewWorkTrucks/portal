@@ -1,4 +1,5 @@
 import type { Business } from "@/types/business";
+import type { PermissionGrant, PermissionGrantsByPermission, PermissionKey } from "@/types/permissions";
 import type { ProfileFormValues } from "@/types/profile";
 import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
@@ -21,6 +22,12 @@ export type CurrentUserContextValue = {
   updateSignedInUserProfile: (profileFormValues: ProfileFormValues) => Promise<string | null>;
   /** Admins only: saves a person's name, title, manager and role in the current business; resolves to an error message, or null when saved. */
   updateTeamMember: (teamMemberId: string, teamMemberFormValues: TeamMemberFormValues) => Promise<string | null>;
+  /** Extra permissions people hold, in every business the signed-in person can see (Settings → Permissions). */
+  permissionGrants: PermissionGrant[];
+  /** Whether the current user holds a permission in the current business. Admins always do. */
+  hasPermission: (permission: PermissionKey) => boolean;
+  /** Admins only: replaces who holds each permission in the current business; resolves to an error message, or null when saved. */
+  updatePermissionGrants: (grantsByPermission: PermissionGrantsByPermission) => Promise<string | null>;
   /** Uploads a new profile photo, or removes it when null; resolves to an error message, or null when saved. */
   updateSignedInUserPhoto: (photoFile: File | null) => Promise<string | null>;
 };

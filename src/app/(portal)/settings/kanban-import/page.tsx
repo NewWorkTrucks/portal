@@ -1,10 +1,10 @@
-import AdminSettingsGate from "@/components/settings/admin-settings-gate";
+import SettingsPermissionGate from "@/components/settings/settings-permission-gate";
 import MondayImportSettingsSection from "@/components/settings/monday-import-settings-section";
 
 export default function KanbanImportSettingsPage() {
   return (
-    <AdminSettingsGate>
+    <SettingsPermissionGate permission="portal_settings">
       <MondayImportSettingsSection />
-    </AdminSettingsGate>
+    </SettingsPermissionGate>
   );
 }

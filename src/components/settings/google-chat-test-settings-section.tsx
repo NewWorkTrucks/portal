@@ -26,14 +26,14 @@ function describeTestResult(businessName: string, testKind: GoogleChatTestKind, 
 }
 
 export default function GoogleChatTestSettingsSection() {
-  const { currentUser, currentBusiness } = useCurrentUser();
+  const { currentBusiness, hasPermission } = useCurrentUser();
   const { dataMode } = useDataMode();
 
   const [runningTestKind, setRunningTestKind] = useState<GoogleChatTestKind | null>(null);
   const [testResultMessage, setTestResultMessage] = useState<string | null>(null);
   const [testErrorMessage, setTestErrorMessage] = useState<string | null>(null);
 
-  if (currentUser.role !== "admin") {
+  if (!hasPermission("portal_settings")) {
     return null;
   }
 

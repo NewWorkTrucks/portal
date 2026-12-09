@@ -1,4 +1,4 @@
-import { AtSign, Bell, FileUp, KanbanSquare, Palette, UserRound, UsersRound } from "lucide-react";
+import { AtSign, Bell, FileUp, KanbanSquare, Palette, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import type { SettingsNavigationGroup } from "@/types/settings";
 
 export const DEFAULT_SETTINGS_PATH = "/settings/profile";
@@ -19,14 +19,15 @@ export const SETTINGS_NAVIGATION_GROUPS: SettingsNavigationGroup[] = [
     label: "Kanban",
     items: [
       { label: "Board", href: "/settings/board", Icon: KanbanSquare },
-      { label: "Import from Monday", href: "/settings/kanban-import", Icon: FileUp, isAdminOnly: true, isBeta: true },
+      { label: "Import from Monday", href: "/settings/kanban-import", Icon: FileUp, permission: "portal_settings", isBeta: true },
     ],
   },
   {
     label: "Organization",
     items: [
-      { label: "Team and access", href: "/settings/team", Icon: UsersRound, isAdminOnly: true },
-      { label: "Mention groups", href: "/settings/mention-groups", Icon: AtSign, isAdminOnly: true },
+      { label: "Team and access", href: "/settings/team", Icon: UsersRound, permission: "people" },
+      { label: "Mention groups", href: "/settings/mention-groups", Icon: AtSign, permission: "people" },
+      { label: "Permissions", href: "/settings/permissions", Icon: ShieldCheck, isAdminOnly: true },
     ],
   },
 ];

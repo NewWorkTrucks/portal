@@ -31,12 +31,12 @@ const EMPTY_MENTION_GROUP_FORM_VALUES: MentionGroupFormValues = { label: "", han
 export default function MentionGroupsSettingsSection() {
   const { mentionGroups, isLoading, errorMessage, createGroup, deleteGroup, addMember, removeMember } =
     useMentionGroups();
-  const { currentUser, teamMembers, currentBusiness } = useCurrentUser();
+  const { teamMembers, currentBusiness, hasPermission } = useCurrentUser();
 
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
   const [groupPendingDelete, setGroupPendingDelete] = useState<EditableMentionGroup | null>(null);
 
-  if (currentUser.role !== "admin") {
+  if (!hasPermission("people")) {
     return null;
   }
 

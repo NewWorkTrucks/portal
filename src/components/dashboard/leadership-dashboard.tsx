@@ -23,20 +23,22 @@ import type { DashboardLoadState, LeadershipDashboardResult } from "@/types/dash
  * read them (Leadership and admins) and computes every number when asked, so a reload is current.
  */
 export default function LeadershipDashboard() {
-  const { currentUser, currentBusiness } = useCurrentUser();
+  const { currentUser, currentBusiness, hasPermission } = useCurrentUser();
   const { dataMode } = useDataMode();
   const latestRequestIdRef = useRef(0);
 
   const [loadState, setLoadState] = useState<DashboardLoadState>({ status: "loading" });
 
+  const canViewInsights = hasPermission("insights");
+
   // Mock mode copies the database rule, since there is no database to ask.
   const isAllowedInMockMode = useMemo(
     () =>
-      currentUser.role === "admin" ||
+      canViewInsights ||
       MOCK_MENTION_GROUPS.some(
         (mentionGroup) => mentionGroup.handle === "Leadership" && mentionGroup.memberNames.includes(currentUser.name),
       ),
-    [currentUser],
+    [currentUser, canViewInsights],
   );
 
   function handleClickRefresh() {
