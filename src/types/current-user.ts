@@ -1,6 +1,6 @@
 import type { Business } from "@/types/business";
 import type { ProfileFormValues } from "@/types/profile";
-import type { TeamMember } from "@/types/team";
+import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
 export type CurrentUserContextValue = {
   teamMembers: TeamMember[];
@@ -19,6 +19,8 @@ export type CurrentUserContextValue = {
   selectBusiness: (businessId: string) => void;
   /** Saves the signed-in person's name and job title; resolves to an error message, or null when saved. */
   updateSignedInUserProfile: (profileFormValues: ProfileFormValues) => Promise<string | null>;
+  /** Admins only: saves a person's name, title, manager and role in the current business; resolves to an error message, or null when saved. */
+  updateTeamMember: (teamMemberId: string, teamMemberFormValues: TeamMemberFormValues) => Promise<string | null>;
   /** Uploads a new profile photo, or removes it when null; resolves to an error message, or null when saved. */
   updateSignedInUserPhoto: (photoFile: File | null) => Promise<string | null>;
 };

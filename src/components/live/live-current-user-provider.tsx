@@ -4,6 +4,7 @@ import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { getProfilePhotoUrls, replaceMyProfilePhoto, updateMyProfile } from "@/api/profile";
+import { updateTeamMemberInBusiness } from "@/api/team";
 import { CurrentUserContext } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import type { Business } from "@/types/business";
 import type { CurrentUserContextValue } from "@/types/current-user";
 import type { BusinessMembershipRow, BusinessRow, ProfileRow } from "@/types/live/rows";
 import type { ProfileFormValues } from "@/types/profile";
-import type { TeamMember } from "@/types/team";
+import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
 type LiveCurrentUserProviderProps = {
   children: ReactNode;
@@ -139,6 +140,36 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
           );
         }
         return errorMessage;
+      },
+      updateTeamMember: async (teamMemberId: string, teamMemberFormValues: TeamMemberFormValues) => {
+        try {
+          await updateTeamMemberInBusiness(currentBusiness.id, teamMemberId, teamMemberFormValues);
+        } catch (updateError) {
+          return updateError instanceof Error ? updateError.message : "Couldn't save this person.";
+        }
+        setLoadState((previousLoadState) =>
+          previousLoadState.status === "ready"
+            ? {
+                ...previousLoadState,
+                profiles: previousLoadState.profiles.map((profile) =>
+                  profile.id === teamMemberId
+                    ? {
+                        ...profile,
+                        full_name: teamMemberFormValues.fullName,
+                        job_title: teamMemberFormValues.jobTitle,
+                        reports_to: teamMemberFormValues.reportsToId || null,
+                      }
+                    : profile,
+                ),
+                memberships: previousLoadState.memberships.map((membership) =>
+                  membership.user_id === teamMemberId && membership.business_id === currentBusiness.id
+                    ? { ...membership, role: teamMemberFormValues.role }
+                    : membership,
+                ),
+              }
+            : previousLoadState,
+        );
+        return null;
       },
       updateSignedInUserPhoto: async (photoFile: File | null) => {
         const previousPhotoPath =
