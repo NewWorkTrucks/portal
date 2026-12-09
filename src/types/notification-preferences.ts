@@ -8,4 +8,6 @@ export type NotificationPreferences = {
   isLeadershipAlertOn: boolean;
   /** It's my turn to approve a proposal, or something happened to mine (US-3.9). */
   isProposalOn: boolean;
+  /** Friday's accomplishments and Monday's priorities by email (Weekly reports). Email only. */
+  isWeeklyReportOn: boolean;
 };

@@ -14,6 +14,7 @@ function toNotificationPreferences(row: NotificationPreferencesRow | null): Noti
     isReviewRequestOn: row.notify_on_review_request,
     isLeadershipAlertOn: row.notify_on_leadership_alert,
     isProposalOn: row.notify_on_proposal,
+    isWeeklyReportOn: row.notify_on_weekly_report,
   };
 }
 
@@ -25,7 +26,7 @@ export async function getMyNotificationPreferences(): Promise<NotificationPrefer
   }
   const { data, error } = await supabase
     .from("notification_preferences")
-    .select("notify_on_mention, notify_on_review_request, notify_on_leadership_alert, notify_on_proposal")
+    .select("notify_on_mention, notify_on_review_request, notify_on_leadership_alert, notify_on_proposal, notify_on_weekly_report")
     .maybeSingle();
   if (error) {
     throw error;
@@ -47,5 +48,11 @@ export async function saveMyNotificationPreferences(
     p_notify_on_leadership_alert: notificationPreferences.isLeadershipAlertOn,
     p_notify_on_proposal: notificationPreferences.isProposalOn,
   });
-  return error ? error.message : null;
+  if (error) {
+    return error.message;
+  }
+  const { error: weeklyReportError } = await supabase.rpc("kanban_set_weekly_report_preference", {
+    p_enabled: notificationPreferences.isWeeklyReportOn,
+  });
+  return weeklyReportError ? weeklyReportError.message : null;
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** Features an admin can turn on for a business. These names match kanban_feature_flags in the database. */
-export type PortalFeature = "proposals" | "meetings";
+export type PortalFeature = "proposals" | "meetings" | "weekly-reports";
 
 /** A feature that's turned on in one business. */
 export type EnabledPortalFeature = {

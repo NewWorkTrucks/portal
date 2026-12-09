@@ -180,6 +180,7 @@ export type NotificationPreferencesRow = {
   notify_on_review_request: boolean;
   notify_on_leadership_alert: boolean;
   notify_on_proposal: boolean;
+  notify_on_weekly_report: boolean;
 };
 
 export type GoogleChatUpdateFlagRow = {
