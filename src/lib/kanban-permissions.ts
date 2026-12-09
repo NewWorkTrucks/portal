@@ -34,7 +34,7 @@ export function getTaskReviewerName(task: KanbanTask, teamMembers: TeamMember[])
 /**
  * Whether `task` is part of `user`'s own work (G13, US-3.6): they own it, gave it out or review it,
  * it is the parent of a subtask they own, or they were @mentioned on it. Mirrors
- * kanban_private.can_see_task, which shows members only these cards.
+ * kanban_private.can_see_task. Used for the "My cards" filter; everyone can see every card in their business.
  */
 export function isTaskPartOfUsersWork(
   task: KanbanTask,
