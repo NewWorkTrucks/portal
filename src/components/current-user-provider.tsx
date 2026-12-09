@@ -6,7 +6,7 @@ import { IS_USER_SIMULATION_ENABLED } from "@/constants/feature-flags";
 import type { Business } from "@/types/business";
 import type { CurrentUserContextValue } from "@/types/current-user";
 import type { ProfileFormValues } from "@/types/profile";
-import type { TeamMember } from "@/types/team";
+import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
 /** Filled by the mock provider below or by LiveCurrentUserProvider, depending on data mode. */
 export const CurrentUserContext = createContext<CurrentUserContextValue | null>(null);
@@ -85,6 +85,24 @@ export function CurrentUserProvider({
     return null;
   }
 
+  async function updateTeamMember(teamMemberId: string, teamMemberFormValues: TeamMemberFormValues) {
+    // Mock mode: kept in this browser tab only.
+    setTeamMembers((previousTeamMembers) =>
+      previousTeamMembers.map((teamMember) =>
+        teamMember.id === teamMemberId
+          ? {
+              ...teamMember,
+              name: teamMemberFormValues.fullName,
+              jobTitle: teamMemberFormValues.jobTitle,
+              reportsToId: teamMemberFormValues.reportsToId || undefined,
+              role: teamMemberFormValues.role,
+            }
+          : teamMember,
+      ),
+    );
+    return null;
+  }
+
   function selectBusiness(businessId: string) {
     if (IS_USER_SIMULATION_ENABLED) {
       setSelectedBusinessId(businessId);
@@ -104,6 +122,7 @@ export function CurrentUserProvider({
         selectBusiness,
         updateSignedInUserProfile,
         updateSignedInUserPhoto,
+        updateTeamMember,
       }}
     >
       {children}

@@ -1,18 +1,25 @@
 "use client";
 
+import { Pencil } from "lucide-react";
+import { useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
+import TeamMemberForm from "@/components/forms/team-member-form";
 import SettingsSection from "@/components/settings/settings-section";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
+import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
 /**
- * Admins only: who is in the current business, their roles and who they report to (G3). Read-only
- * for now; the reporting chain is set with `yarn update-user <email> --reports-to <manager email>`.
- * TODO: Role changes, mention groups and invites, once those are built (see the settings roadmap).
+ * Admins only: who is in the current business, their roles and who they report to (G3). Admins can
+ * edit each person's name, job title, manager and role here. Adding people and removing access stay
+ * with the development lead for now.
  */
 export default function TeamSettingsSection() {
-  const { currentUser, teamMembers, currentBusiness } = useCurrentUser();
+  const { currentUser, teamMembers, currentBusiness, updateTeamMember } = useCurrentUser();
+  const [editingTeamMember, setEditingTeamMember] = useState<TeamMember | null>(null);
 
   if (currentUser.role !== "admin") {
     return null;
@@ -20,10 +27,27 @@ export default function TeamSettingsSection() {
 
   const businessMembers = teamMembers.filter((teamMember) => teamMember.businessIds.includes(currentBusiness.id));
 
+  function handleChangeEditDialogOpen(isOpen: boolean) {
+    if (!isOpen) {
+      setEditingTeamMember(null);
+    }
+  }
+
+  async function handleSubmitTeamMember(teamMemberFormValues: TeamMemberFormValues) {
+    if (!editingTeamMember) {
+      return null;
+    }
+    const errorMessage = await updateTeamMember(editingTeamMember.id, teamMemberFormValues);
+    if (!errorMessage) {
+      setEditingTeamMember(null);
+    }
+    return errorMessage;
+  }
+
   return (
     <SettingsSection
       title={`Team and access · ${currentBusiness.shortName}`}
-      description="Everyone in this business and their role. Ask the development lead to add people or change roles."
+      description="Everyone in this business and their role. Select Edit to change someone's name, title, manager or role."
     >
       <ul className="flex flex-col divide-y">
         {businessMembers.map((teamMember) => (
@@ -41,9 +65,43 @@ export default function TeamSettingsSection() {
             <Badge variant="secondary" title={KANBAN_ROLE_DEFINITIONS[teamMember.role].description}>
               {KANBAN_ROLE_DEFINITIONS[teamMember.role].label}
             </Badge>
+            <Button variant="outline" size="sm" onClick={() => setEditingTeamMember(teamMember)}>
+              <Pencil aria-hidden />
+              Edit
+            </Button>
           </li>
         ))}
       </ul>
+
+      <Dialog open={editingTeamMember !== null} onOpenChange={handleChangeEditDialogOpen}>
+        <DialogContent>
+          {editingTeamMember && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Edit {editingTeamMember.name}</DialogTitle>
+                <DialogDescription>
+                  Name, job title and manager apply everywhere they work. The role applies to {currentBusiness.shortName}{" "}
+                  only.
+                </DialogDescription>
+              </DialogHeader>
+              <TeamMemberForm
+                key={editingTeamMember.id}
+                initialValues={{
+                  fullName: editingTeamMember.name,
+                  jobTitle: editingTeamMember.jobTitle,
+                  reportsToId: editingTeamMember.reportsToId ?? "",
+                  role: editingTeamMember.role,
+                }}
+                managerOptions={businessMembers
+                  .filter((teamMember) => teamMember.id !== editingTeamMember.id)
+                  .map((teamMember) => ({ id: teamMember.id, name: teamMember.name }))}
+                onSubmit={handleSubmitTeamMember}
+                onCancel={() => setEditingTeamMember(null)}
+              />
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </SettingsSection>
   );
 }

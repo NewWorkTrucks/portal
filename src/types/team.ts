@@ -16,3 +16,12 @@ export type TeamMember = {
   /** Businesses this person can see and work in (E4-2). */
   businessIds: string[];
 };
+
+/** The admin-editable details of one person in the current business (Settings → Team and access). */
+export type TeamMemberFormValues = {
+  fullName: string;
+  jobTitle: string;
+  /** Who they report to; an empty string means nobody. */
+  reportsToId: string;
+  role: PortalRole;
+};
