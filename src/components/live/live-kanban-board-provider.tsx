@@ -8,6 +8,7 @@ import {
   ATTACHMENT_URL_LIFETIME_SECONDS,
   MAX_ATTACHMENT_SIZE_BYTES,
 } from "@/constants/attachments";
+import { compressImageForUpload } from "@/lib/attachments";
 import { useBoardBusinesses } from "@/hooks/use-board-businesses";
 import { findStatusOfDraggable, findTaskById, groupTasksByStatus } from "@/lib/kanban";
 import {
@@ -227,7 +228,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     }
 
     const uploadedFiles: { fileName: string; sizeBytes: number; mimeType: string; storagePath: string }[] = [];
-    for (const file of files) {
+    for (const originalFile of files) {
+      const file = await compressImageForUpload(originalFile);
       const storagePath = `${task.businessId}/${task.id}/${crypto.randomUUID()}-${toSafeFileName(file.name)}`;
       const { error: uploadError } = await supabase.storage
         .from(ATTACHMENT_BUCKET)
@@ -430,7 +432,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       return;
     }
 
-    for (const file of files) {
+    for (const originalFile of files) {
+      const file = await compressImageForUpload(originalFile);
       const storagePath = `${task.businessId}/${task.id}/${crypto.randomUUID()}-${toSafeFileName(file.name)}`;
       const { error: uploadError } = await supabase.storage
         .from(ATTACHMENT_BUCKET)
