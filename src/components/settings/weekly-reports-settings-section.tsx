@@ -1,25 +1,41 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getWeeklyReportRecipients, requestWeeklyReportTest, saveWeeklyReportRecipients } from "@/api/weekly-reports";
+import { getReportRecipients, requestWeeklyReportTest, saveReportRecipients } from "@/api/weekly-reports";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
-import WeeklyReportRecipientsForm from "@/components/forms/weekly-report-recipients-form";
+import ReportRecipientsForm from "@/components/forms/report-recipients-form";
 import WeeklyReportTestForm from "@/components/forms/weekly-report-test-form";
 import SettingsSection from "@/components/settings/settings-section";
-import type { WeeklyReportRecipient, WeeklyReportTestValues } from "@/types/weekly-reports";
+import type { ReportKind, ReportRecipient, WeeklyReportTestValues } from "@/types/weekly-reports";
+
+const RECIPIENT_LISTS: { reportKind: ReportKind; title: string; description: string }[] = [
+  {
+    reportKind: "daily",
+    title: "Daily report recipients",
+    description: "Who gets the daily report by email. Admins only.",
+  },
+  {
+    reportKind: "weekly",
+    title: "Weekly report recipients",
+    description:
+      "Each Friday and Monday, these people get one combined email for the business: totals, then each person's section. Admins only.",
+  },
+];
+
+const EMPTY_RECIPIENTS_BY_REPORT: Record<ReportKind, ReportRecipient[]> = { daily: [], weekly: [] };
 
 /**
- * Weekly reports for the current business. Friday evening: what each person finished. Monday morning:
- * their priorities. Turn the feature on under Portal features. Recipients are admin-only; testing needs
- * the Portal settings permission.
+ * Reports for the current business: the daily and weekly recipient lists (admins only) and test sends
+ * (Portal settings permission). Turn weekly reports on under Portal features.
  */
 export default function WeeklyReportsSettingsSection() {
   const { currentUser, currentBusiness, teamMembers, signedInUser } = useCurrentUser();
   const { dataMode } = useDataMode();
 
   const isAdmin = currentUser.role === "admin";
-  const [weeklyReportRecipients, setWeeklyReportRecipients] = useState<WeeklyReportRecipient[]>([]);
+  const [recipientsByReport, setRecipientsByReport] =
+    useState<Record<ReportKind, ReportRecipient[]>>(EMPTY_RECIPIENTS_BY_REPORT);
   const [isLoadingRecipients, setIsLoadingRecipients] = useState(dataMode === "live" && isAdmin);
   const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
 
@@ -32,10 +48,10 @@ export default function WeeklyReportsSettingsSection() {
       return;
     }
     let isCancelled = false;
-    getWeeklyReportRecipients()
-      .then((loadedRecipients) => {
+    Promise.all([getReportRecipients("daily"), getReportRecipients("weekly")])
+      .then(([dailyRecipients, weeklyRecipients]) => {
         if (!isCancelled) {
-          setWeeklyReportRecipients(loadedRecipients);
+          setRecipientsByReport({ daily: dailyRecipients, weekly: weeklyRecipients });
         }
       })
       .catch((loadError: Error) => {
@@ -53,10 +69,10 @@ export default function WeeklyReportsSettingsSection() {
     };
   }, [dataMode, isAdmin]);
 
-  async function handleSaveRecipients(nextRecipients: WeeklyReportRecipient[]): Promise<string | null> {
-    const saveErrorMessage = await saveWeeklyReportRecipients(nextRecipients);
+  async function handleSaveRecipients(reportKind: ReportKind, nextRecipients: ReportRecipient[]): Promise<string | null> {
+    const saveErrorMessage = await saveReportRecipients(reportKind, nextRecipients);
     if (!saveErrorMessage) {
-      setWeeklyReportRecipients(nextRecipients);
+      setRecipientsByReport((previousRecipients) => ({ ...previousRecipients, [reportKind]: nextRecipients }));
     }
     return saveErrorMessage;
   }
@@ -67,26 +83,28 @@ export default function WeeklyReportsSettingsSection() {
 
   return (
     <div className="flex flex-col gap-6">
-      {isAdmin && (
-        <SettingsSection
-          title={`Leadership recipients · ${currentBusiness.shortName}`}
-          description="Each Friday and Monday, these people get one combined email for the business: totals, then each person's section. Admins only."
-        >
-          {isLoadingRecipients && <p className="text-sm text-muted-foreground">Loading recipients…</p>}
-          {loadErrorMessage && (
-            <p role="alert" className="text-sm text-destructive">
-              {loadErrorMessage}
-            </p>
-          )}
-          {!isLoadingRecipients && !loadErrorMessage && (
-            <WeeklyReportRecipientsForm
-              key={dataMode}
-              initialRecipients={weeklyReportRecipients}
-              onSubmit={handleSaveRecipients}
-            />
-          )}
-        </SettingsSection>
-      )}
+      {isAdmin &&
+        RECIPIENT_LISTS.map((recipientList) => (
+          <SettingsSection
+            key={recipientList.reportKind}
+            title={`${recipientList.title} · ${currentBusiness.shortName}`}
+            description={recipientList.description}
+          >
+            {isLoadingRecipients && <p className="text-sm text-muted-foreground">Loading recipients…</p>}
+            {loadErrorMessage && (
+              <p role="alert" className="text-sm text-destructive">
+                {loadErrorMessage}
+              </p>
+            )}
+            {!isLoadingRecipients && !loadErrorMessage && (
+              <ReportRecipientsForm
+                key={`${dataMode}-${recipientList.reportKind}`}
+                initialRecipients={recipientsByReport[recipientList.reportKind]}
+                onSubmit={(nextRecipients) => handleSaveRecipients(recipientList.reportKind, nextRecipients)}
+              />
+            )}
+          </SettingsSection>
+        ))}
 
       <SettingsSection
         title={`Testing · ${currentBusiness.shortName}`}

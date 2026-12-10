@@ -1,8 +1,11 @@
-/** Who gets the combined leadership emails (Settings → Weekly reports). */
-export type WeeklyReportRecipient = {
+/** Who gets a report by email (Settings → Reports). */
+export type ReportRecipient = {
   email: string;
   name: string;
 };
+
+/** Which report a recipient list belongs to. */
+export type ReportKind = "daily" | "weekly";
 
 /** Which weekly email a test sends: Friday or Monday, for one person or for leadership. */
 export type WeeklyReportTestKind =
