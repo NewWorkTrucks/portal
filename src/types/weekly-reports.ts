@@ -1,3 +1,5 @@
+import type { ReportTemplateKey } from "@/types/report-templates";
+
 /** Who gets a report by email (Settings → Reports). */
 export type ReportRecipient = {
   email: string;
@@ -7,12 +9,8 @@ export type ReportRecipient = {
 /** Which report a recipient list belongs to. */
 export type ReportKind = "daily" | "weekly";
 
-/** Which weekly email a test sends: Friday or Monday, for one person or for leadership. */
-export type WeeklyReportTestKind =
-  | "accomplishments"
-  | "priorities"
-  | "leadership-accomplishments"
-  | "leadership-priorities";
+/** Which report a test sends: one of the six templates. */
+export type WeeklyReportTestKind = ReportTemplateKey;
 
 export type WeeklyReportTestValues = {
   kind: WeeklyReportTestKind;

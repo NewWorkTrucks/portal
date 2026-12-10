@@ -6,6 +6,8 @@ import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import ReportRecipientsForm from "@/components/forms/report-recipients-form";
 import WeeklyReportTestForm from "@/components/forms/weekly-report-test-form";
+import ReportSendLogSection from "@/components/settings/report-send-log-section";
+import ReportTemplatesSettingsSection from "@/components/settings/report-templates-settings-section";
 import SettingsSection from "@/components/settings/settings-section";
 import type { ReportKind, ReportRecipient, WeeklyReportTestValues } from "@/types/weekly-reports";
 
@@ -13,7 +15,7 @@ const RECIPIENT_LISTS: { reportKind: ReportKind; title: string; description: str
   {
     reportKind: "daily",
     title: "Daily report recipients",
-    description: "Who gets the daily report by email. Admins only.",
+    description: "Monday to Thursday at 6:30 PM, these people get the team's daily report, on top of each person's own. Admins only.",
   },
   {
     reportKind: "weekly",
@@ -26,8 +28,8 @@ const RECIPIENT_LISTS: { reportKind: ReportKind; title: string; description: str
 const EMPTY_RECIPIENTS_BY_REPORT: Record<ReportKind, ReportRecipient[]> = { daily: [], weekly: [] };
 
 /**
- * Reports for the current business: the daily and weekly recipient lists (admins only) and test sends
- * (Portal settings permission). Turn weekly reports on under Portal features.
+ * Reports for the current business: the email templates, the send log, the daily and weekly recipient
+ * lists (admins only) and test sends (Portal settings permission). Turn reports on under Portal features.
  */
 export default function WeeklyReportsSettingsSection() {
   const { currentUser, currentBusiness, teamMembers, signedInUser } = useCurrentUser();
@@ -38,6 +40,7 @@ export default function WeeklyReportsSettingsSection() {
     useState<Record<ReportKind, ReportRecipient[]>>(EMPTY_RECIPIENTS_BY_REPORT);
   const [isLoadingRecipients, setIsLoadingRecipients] = useState(dataMode === "live" && isAdmin);
   const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
+  const [sendLogRefreshKey, setSendLogRefreshKey] = useState(0);
 
   const personOptions = teamMembers
     .filter((teamMember) => teamMember.businessIds.includes(currentBusiness.id))
@@ -77,8 +80,12 @@ export default function WeeklyReportsSettingsSection() {
     return saveErrorMessage;
   }
 
-  function handleSubmitTest(testValues: WeeklyReportTestValues): Promise<string | null> {
-    return requestWeeklyReportTest(currentBusiness.id, testValues);
+  async function handleSubmitTest(testValues: WeeklyReportTestValues): Promise<string | null> {
+    const testErrorMessage = await requestWeeklyReportTest(currentBusiness.id, testValues);
+    if (!testErrorMessage) {
+      setSendLogRefreshKey((previousKey) => previousKey + 1);
+    }
+    return testErrorMessage;
   }
 
   return (
@@ -106,9 +113,13 @@ export default function WeeklyReportsSettingsSection() {
           </SettingsSection>
         ))}
 
+      <ReportTemplatesSettingsSection />
+
+      <ReportSendLogSection refreshKey={sendLogRefreshKey} />
+
       <SettingsSection
         title={`Testing · ${currentBusiness.shortName}`}
-        description="Send one of the weekly emails to a company address to check it. The test is marked [Test] and logged. Scheduled emails are not affected."
+        description="Send one of the report emails to a company address to check it. The test is marked [Test] and logged. Scheduled emails are not affected."
       >
         <WeeklyReportTestForm
           key={currentBusiness.id}

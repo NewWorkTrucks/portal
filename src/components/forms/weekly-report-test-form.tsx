@@ -25,7 +25,7 @@ type WeeklyReportTestFormProps = {
 
 /** Sends one weekly email as a test, to a company address only. The test is marked [Test] and logged. */
 export default function WeeklyReportTestForm({ personOptions, defaultToEmail, onSubmit }: WeeklyReportTestFormProps) {
-  const [selectedKind, setSelectedKind] = useState<WeeklyReportTestKind>("accomplishments");
+  const [selectedKind, setSelectedKind] = useState<WeeklyReportTestKind>("friday-person");
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(personOptions[0]?.id ?? null);
   const [toEmail, setToEmail] = useState(defaultToEmail);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
