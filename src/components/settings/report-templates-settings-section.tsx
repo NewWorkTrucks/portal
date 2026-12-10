@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { getReportTemplates, resetReportTemplate, saveReportTemplate } from "@/api/report-templates";
 import ReportTemplateForm from "@/components/forms/report-template-form";
+import RequestErrorNotice from "@/components/request-error-notice";
 import ReportTemplatePreview from "@/components/settings/report-template-preview";
 import SettingsSection from "@/components/settings/settings-section";
 import { useDataMode } from "@/components/data-mode-provider";
 import { REPORT_TEMPLATE_OPTIONS } from "@/constants/report-templates";
+import { describeRequestError } from "@/lib/request-error";
+import type { RequestErrorDescription } from "@/types/request-error";
 import type { ReportTemplateKey, ReportTemplateRow } from "@/types/report-templates";
 
 type ReportDraft = {
@@ -26,7 +29,7 @@ export default function ReportTemplatesSettingsSection() {
   const [selectedKey, setSelectedKey] = useState<ReportTemplateKey>(DEFAULT_TEMPLATE_KEY);
   const [draft, setDraft] = useState<ReportDraft | null>(null);
   const [isLoadingTemplates, setIsLoadingTemplates] = useState(dataMode === "live");
-  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
 
   const selectedTemplate = templates.find((template) => template.key === selectedKey);
 
@@ -35,12 +38,12 @@ export default function ReportTemplatesSettingsSection() {
       .then((loadedTemplates) => {
         if (!isCancelled()) {
           setTemplates(loadedTemplates);
-          setLoadErrorMessage(null);
+          setLoadError(null);
         }
       })
-      .catch((loadError: Error) => {
+      .catch((templateLoadError: unknown) => {
         if (!isCancelled()) {
-          setLoadErrorMessage(`Couldn't load the report templates: ${loadError.message}`);
+          setLoadError(describeRequestError(templateLoadError, "load the report templates"));
         }
       })
       .finally(() => {
@@ -70,22 +73,22 @@ export default function ReportTemplatesSettingsSection() {
     setDraft(nextDraft);
   }
 
-  async function handleSaveTemplate(nextDraft: ReportDraft): Promise<string | null> {
-    const saveErrorMessage = await saveReportTemplate(selectedKey, nextDraft.subject, nextDraft.body);
-    if (!saveErrorMessage) {
+  async function handleSaveTemplate(nextDraft: ReportDraft): Promise<RequestErrorDescription | null> {
+    const saveError = await saveReportTemplate(selectedKey, nextDraft.subject, nextDraft.body);
+    if (!saveError) {
       setDraft(null);
       await reloadTemplates();
     }
-    return saveErrorMessage;
+    return saveError;
   }
 
-  async function handleResetTemplate(): Promise<string | null> {
-    const resetErrorMessage = await resetReportTemplate(selectedKey);
-    if (!resetErrorMessage) {
+  async function handleResetTemplate(): Promise<RequestErrorDescription | null> {
+    const resetError = await resetReportTemplate(selectedKey);
+    if (!resetError) {
       setDraft(null);
       await reloadTemplates();
     }
-    return resetErrorMessage;
+    return resetError;
   }
 
   if (dataMode !== "live") {
@@ -102,11 +105,7 @@ export default function ReportTemplatesSettingsSection() {
       description="One set for the whole company. Each template is the text of one email: placeholders are filled in for each person when the email is sent. Saving applies to the next email; emails already queued use the version saved when they were built."
     >
       {isLoadingTemplates && <p className="text-sm text-muted-foreground">Loading templates…</p>}
-      {loadErrorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {loadErrorMessage}
-        </p>
-      )}
+      {loadError && <RequestErrorNotice error={loadError} />}
       {!isLoadingTemplates && selectedTemplate && (
         <div className="flex flex-col gap-4">
           <div role="group" aria-label="Choose a template" className="flex flex-wrap gap-2">

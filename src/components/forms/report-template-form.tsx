@@ -7,7 +7,9 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { REPORT_VALUE_GROUPS } from "@/constants/report-templates";
+import RequestErrorNotice from "@/components/request-error-notice";
 import { findUnknownPlaceholders } from "@/lib/report-template-preview";
+import type { RequestErrorDescription } from "@/types/request-error";
 
 type ReportTemplateDraft = {
   subject: string;
@@ -21,9 +23,9 @@ type ReportTemplateFormProps = {
   isCustom: boolean;
   onDraftChange: (draft: ReportTemplateDraft) => void;
   /** Saves the draft; resolves to an error message, or null when saved. */
-  onSave: (draft: ReportTemplateDraft) => Promise<string | null>;
+  onSave: (draft: ReportTemplateDraft) => Promise<RequestErrorDescription | null>;
   /** Puts the template back to the default; resolves to an error message, or null when reset. */
-  onReset: () => Promise<string | null>;
+  onReset: () => Promise<RequestErrorDescription | null>;
 };
 
 /** A "{{" typed before the cursor, with whatever was typed after it, to match against the placeholders. */
@@ -46,7 +48,7 @@ export default function ReportTemplateForm({
   const [subject, setSubject] = useState(savedSubject);
   const [body, setBody] = useState(savedBody);
   const [autocompleteQuery, setAutocompleteQuery] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<RequestErrorDescription | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -114,18 +116,26 @@ export default function ReportTemplateForm({
   async function handleSubmitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (unknownPlaceholders.length > 0) {
-      setErrorMessage(`{{${unknownPlaceholders[0]}}} isn't a known value. Pick one from the list, or remove it.`);
+      setErrorMessage({
+        title: "This template uses a value that doesn't exist",
+        description: `{{${unknownPlaceholders[0]}}} isn't a known value. Pick one from the list, or remove it, then save again.`,
+        technicalDetails: `unknown placeholder: ${unknownPlaceholders[0]}`,
+      });
       return;
     }
     if (subject.trim() === "" || body.trim() === "") {
-      setErrorMessage("The subject and the body both need text.");
+      setErrorMessage({
+        title: "The template is missing text",
+        description: "The subject and the body both need text before it can be saved.",
+        technicalDetails: "subject or body is empty",
+      });
       return;
     }
     setIsSubmitting(true);
     try {
-      const saveErrorMessage = await onSave({ subject, body });
-      setErrorMessage(saveErrorMessage);
-      setStatusMessage(saveErrorMessage ? null : "Saved. Emails sent from now on use this version.");
+      const saveError = await onSave({ subject, body });
+      setErrorMessage(saveError);
+      setStatusMessage(saveError ? null : "Saved. Emails sent from now on use this version.");
     } finally {
       setIsSubmitting(false);
     }
@@ -134,9 +144,9 @@ export default function ReportTemplateForm({
   async function handleClickResetToDefault() {
     setIsSubmitting(true);
     try {
-      const resetErrorMessage = await onReset();
-      setErrorMessage(resetErrorMessage);
-      setStatusMessage(resetErrorMessage ? null : "Back to the default template.");
+      const resetError = await onReset();
+      setErrorMessage(resetError);
+      setStatusMessage(resetError ? null : "Back to the default template.");
     } finally {
       setIsSubmitting(false);
     }
@@ -145,11 +155,7 @@ export default function ReportTemplateForm({
   return (
     <form onSubmit={handleSubmitForm} noValidate className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {errorMessage && (
-          <p role="alert" className="mr-auto text-sm text-destructive">
-            {errorMessage}
-          </p>
-        )}
+        {errorMessage && <RequestErrorNotice error={errorMessage} className="mr-auto w-full sm:w-auto" />}
         {statusMessage && (
           <p role="status" className="mr-auto text-sm text-muted-foreground">
             {statusMessage}

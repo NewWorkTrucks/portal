@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { getReportSendLog } from "@/api/report-templates";
 import { useDataMode } from "@/components/data-mode-provider";
 import SettingsSection from "@/components/settings/settings-section";
+import RequestErrorNotice from "@/components/request-error-notice";
 import { REPORT_TEMPLATE_OPTIONS } from "@/constants/report-templates";
+import { describeRequestError } from "@/lib/request-error";
+import type { RequestErrorDescription } from "@/types/request-error";
 import type { ReportSendLogRow, ReportSendLogStatus } from "@/types/report-templates";
 
 const SEND_LOG_LIMIT = 50;
@@ -39,7 +42,7 @@ export default function ReportSendLogSection({ refreshKey }: ReportSendLogSectio
   const { dataMode } = useDataMode();
   const [sendLogRows, setSendLogRows] = useState<ReportSendLogRow[]>([]);
   const [isLoadingSendLog, setIsLoadingSendLog] = useState(dataMode === "live");
-  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
 
   useEffect(() => {
     if (dataMode !== "live") {
@@ -50,12 +53,12 @@ export default function ReportSendLogSection({ refreshKey }: ReportSendLogSectio
       .then((loadedRows) => {
         if (!isCancelled) {
           setSendLogRows(loadedRows);
-          setLoadErrorMessage(null);
+          setLoadError(null);
         }
       })
-      .catch((loadError: Error) => {
+      .catch((sendLogLoadError: unknown) => {
         if (!isCancelled) {
-          setLoadErrorMessage(`Couldn't load the send log: ${loadError.message}`);
+          setLoadError(describeRequestError(sendLogLoadError, "load the send log"));
         }
       })
       .finally(() => {
@@ -74,12 +77,8 @@ export default function ReportSendLogSection({ refreshKey }: ReportSendLogSectio
       description={`The latest ${SEND_LOG_LIMIT} report emails. Failed emails show the reason; ask an admin to check the SendGrid settings if they keep failing.`}
     >
       {isLoadingSendLog && <p className="text-sm text-muted-foreground">Loading the log…</p>}
-      {loadErrorMessage && (
-        <p role="alert" className="text-sm text-destructive">
-          {loadErrorMessage}
-        </p>
-      )}
-      {!isLoadingSendLog && !loadErrorMessage && sendLogRows.length === 0 && (
+      {loadError && <RequestErrorNotice error={loadError} />}
+      {!isLoadingSendLog && !loadError && sendLogRows.length === 0 && (
         <p className="text-sm text-muted-foreground">No report emails yet.</p>
       )}
       {!isLoadingSendLog && sendLogRows.length > 0 && (

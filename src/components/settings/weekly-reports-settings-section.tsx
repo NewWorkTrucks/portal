@@ -8,7 +8,10 @@ import ReportRecipientsForm from "@/components/forms/report-recipients-form";
 import WeeklyReportTestForm from "@/components/forms/weekly-report-test-form";
 import ReportSendLogSection from "@/components/settings/report-send-log-section";
 import ReportTemplatesSettingsSection from "@/components/settings/report-templates-settings-section";
+import RequestErrorNotice from "@/components/request-error-notice";
 import SettingsSection from "@/components/settings/settings-section";
+import { describeRequestError } from "@/lib/request-error";
+import type { RequestErrorDescription } from "@/types/request-error";
 import type { ReportKind, ReportRecipient, WeeklyReportTestValues } from "@/types/weekly-reports";
 
 const RECIPIENT_LISTS: { reportKind: ReportKind; title: string; description: string }[] = [
@@ -39,7 +42,7 @@ export default function WeeklyReportsSettingsSection() {
   const [recipientsByReport, setRecipientsByReport] =
     useState<Record<ReportKind, ReportRecipient[]>>(EMPTY_RECIPIENTS_BY_REPORT);
   const [isLoadingRecipients, setIsLoadingRecipients] = useState(dataMode === "live" && isAdmin);
-  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
   const [sendLogRefreshKey, setSendLogRefreshKey] = useState(0);
 
   const personOptions = teamMembers
@@ -57,9 +60,9 @@ export default function WeeklyReportsSettingsSection() {
           setRecipientsByReport({ daily: dailyRecipients, weekly: weeklyRecipients });
         }
       })
-      .catch((loadError: Error) => {
+      .catch((recipientLoadError: unknown) => {
         if (!isCancelled) {
-          setLoadErrorMessage(`Couldn't load the recipients: ${loadError.message}`);
+          setLoadError(describeRequestError(recipientLoadError, "load the report recipients"));
         }
       })
       .finally(() => {
@@ -98,12 +101,8 @@ export default function WeeklyReportsSettingsSection() {
             description={recipientList.description}
           >
             {isLoadingRecipients && <p className="text-sm text-muted-foreground">Loading recipients…</p>}
-            {loadErrorMessage && (
-              <p role="alert" className="text-sm text-destructive">
-                {loadErrorMessage}
-              </p>
-            )}
-            {!isLoadingRecipients && !loadErrorMessage && (
+            {loadError && <RequestErrorNotice error={loadError} />}
+            {!isLoadingRecipients && !loadError && (
               <ReportRecipientsForm
                 key={`${dataMode}-${recipientList.reportKind}`}
                 initialRecipients={recipientsByReport[recipientList.reportKind]}
