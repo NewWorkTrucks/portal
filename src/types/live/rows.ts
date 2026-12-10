@@ -147,6 +147,7 @@ export type KanbanNotificationRow = {
   id: string;
   business_id: string;
   task_id: string;
+  reason: string;
   created_at: string;
   read_at: string | null;
   activity: {
@@ -182,6 +183,22 @@ export type NotificationPreferencesRow = {
   notify_on_proposal: boolean;
   notify_on_weekly_report: boolean;
   notify_on_daily_report: boolean;
+  notify_on_assigned: boolean;
+  notify_on_reminders: boolean;
+  notify_on_extra_updates: boolean;
+};
+
+/** portal_reminders: a scheduled reminder in the bell. */
+export type PortalReminderRow = {
+  id: string;
+  kind: string;
+  business_id: string | null;
+  task_id: string | null;
+  meeting_id: string | null;
+  title: string;
+  message: string;
+  created_at: string;
+  read_at: string | null;
 };
 
 export type GoogleChatUpdateFlagRow = {

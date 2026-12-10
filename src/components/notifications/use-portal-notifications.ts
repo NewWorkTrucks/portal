@@ -28,7 +28,7 @@ function markListRead(
 }
 
 /**
- * The signed-in person's card and proposal notifications (E3-3, US-3.9). Mock mode uses sample data in memory; live mode
+ * The signed-in person's card and proposal notifications and reminders (E3-3, US-3.9). Mock mode uses sample data in memory; live mode
  * loads from Supabase and reloads whenever a notification of theirs arrives or changes.
  */
 export function usePortalNotifications(): PortalNotificationsHookValue {
@@ -101,6 +101,16 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
           event: "*",
           schema: "public",
           table: "kanban_proposal_notifications",
+          filter: `recipient_id=eq.${signedInUser.id}`,
+        },
+        () => void loadNotifications(),
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "portal_reminders",
           filter: `recipient_id=eq.${signedInUser.id}`,
         },
         () => void loadNotifications(),

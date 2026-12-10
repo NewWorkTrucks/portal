@@ -3,8 +3,18 @@ import { getTaskBoardHref } from "@/lib/dashboard";
 import { getColumnTitle } from "@/lib/kanban";
 import type { CardNotification, PortalNotification, ProposalNotification } from "@/types/notification";
 
+const MEETINGS_HREF = "/meetings";
+const BOARD_HREF = "/kanban";
+
 function describeCardNotification(notification: CardNotification, actorName: string): string {
   const taskTitle = `“${notification.taskTitle}”`;
+
+  if (notification.reason === "assigned") {
+    return `${actorName} assigned you ${taskTitle}`;
+  }
+  if (notification.reason === "extra-update" && notification.toStatus) {
+    return `${actorName} moved ${taskTitle}, a card you gave out, to ${getColumnTitle(notification.toStatus)}`;
+  }
 
   // A review being decided: the owner hears, and the assigned reviewer when someone else decided.
   if (notification.fromStatus === "needs-review") {
@@ -48,14 +58,26 @@ function describeProposalNotification(notification: ProposalNotification, actorN
 
 /** One line saying what happened, e.g. "Sam asked you to review “Weekly report”". */
 export function describeNotification(notification: PortalNotification): string {
+  if (notification.kind === "reminder") {
+    return notification.message;
+  }
   const actorName = notification.actorName ?? "Someone";
   return notification.kind === "card"
     ? describeCardNotification(notification, actorName)
     : describeProposalNotification(notification, actorName);
 }
 
-/** The card or proposal it's about. A proposal on the board opens its card, if this person can see it. */
+/**
+ * The card, proposal or meeting it's about. A proposal on the board opens its card, if this person can see it.
+ * A daily update reminder about several cards opens the board.
+ */
 export function getNotificationHref(notification: PortalNotification): string {
+  if (notification.kind === "reminder") {
+    if (notification.taskId) {
+      return getTaskBoardHref(notification.taskId);
+    }
+    return notification.meetingId ? MEETINGS_HREF : BOARD_HREF;
+  }
   if (notification.kind === "card") {
     return getTaskBoardHref(notification.taskId);
   }

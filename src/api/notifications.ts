@@ -1,18 +1,23 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { KanbanStatus } from "@/types/kanban";
-import type { KanbanNotificationRow, KanbanProposalNotificationRow } from "@/types/live/rows";
+import type { KanbanNotificationRow, KanbanProposalNotificationRow, PortalReminderRow } from "@/types/live/rows";
 import type {
   CardNotification,
+  CardNotificationReason,
   PortalNotification,
   PortalNotificationsState,
   ProposalNotification,
+  ReminderKind,
+  ReminderNotification,
 } from "@/types/notification";
 
 const NOTIFICATION_LIST_LIMIT = 30;
 
 const NOTIFICATION_COLUMNS =
-  "id, business_id, task_id, created_at, read_at, " +
+  "id, business_id, task_id, reason, created_at, read_at, " +
   "activity:kanban_activity(note, from_status, to_status, actor:profiles(full_name)), task:kanban_tasks(title)";
+
+const REMINDER_COLUMNS = "id, kind, business_id, task_id, meeting_id, title, message, created_at, read_at";
 
 // Links are named because proposals and people are connected in more than one way.
 const PROPOSAL_NOTIFICATION_COLUMNS =
@@ -26,6 +31,7 @@ const PROPOSAL_NOTIFICATION_COLUMNS =
 function toCardNotification(row: KanbanNotificationRow): CardNotification {
   return {
     kind: "card",
+    reason: row.reason as CardNotificationReason,
     id: row.id,
     businessId: row.business_id,
     taskId: row.task_id,
@@ -58,6 +64,23 @@ function toProposalNotification(row: KanbanProposalNotificationRow): ProposalNot
   };
 }
 
+function toReminderNotification(row: PortalReminderRow): ReminderNotification {
+  return {
+    kind: "reminder",
+    reminderKind: row.kind as ReminderKind,
+    id: row.id,
+    businessId: row.business_id,
+    title: row.title,
+    message: row.message,
+    taskId: row.task_id,
+    meetingId: row.meeting_id,
+    actorName: null,
+    note: "",
+    createdAt: row.created_at,
+    isRead: row.read_at !== null,
+  };
+}
+
 /** The signed-in person's latest notifications and unread count (live mode). RLS limits rows to their own. */
 export async function listNotifications(): Promise<PortalNotificationsState> {
   const supabase = getSupabaseBrowserClient();
@@ -65,7 +88,8 @@ export async function listNotifications(): Promise<PortalNotificationsState> {
     return { notifications: [], unreadCount: 0 };
   }
 
-  const [cardResult, proposalResult, unreadCardResult, unreadProposalResult] = await Promise.all([
+  const [cardResult, proposalResult, reminderResult, unreadCardResult, unreadProposalResult, unreadReminderResult] =
+    await Promise.all([
     supabase
       .from("kanban_notifications")
       .select(NOTIFICATION_COLUMNS)
@@ -76,12 +100,23 @@ export async function listNotifications(): Promise<PortalNotificationsState> {
       .select(PROPOSAL_NOTIFICATION_COLUMNS)
       .order("created_at", { ascending: false })
       .limit(NOTIFICATION_LIST_LIMIT),
+    supabase
+      .from("portal_reminders")
+      .select(REMINDER_COLUMNS)
+      .order("created_at", { ascending: false })
+      .limit(NOTIFICATION_LIST_LIMIT),
     supabase.from("kanban_notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     supabase.from("kanban_proposal_notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    supabase.from("portal_reminders").select("id", { count: "exact", head: true }).is("read_at", null),
   ]);
-  const failedResult = [cardResult, proposalResult, unreadCardResult, unreadProposalResult].find(
-    (result) => result.error,
-  );
+  const failedResult = [
+    cardResult,
+    proposalResult,
+    reminderResult,
+    unreadCardResult,
+    unreadProposalResult,
+    unreadReminderResult,
+  ].find((result) => result.error);
   if (failedResult) {
     throw failedResult.error;
   }
@@ -89,6 +124,7 @@ export async function listNotifications(): Promise<PortalNotificationsState> {
   const notifications: PortalNotification[] = [
     ...(cardResult.data as unknown as KanbanNotificationRow[]).map(toCardNotification),
     ...(proposalResult.data as unknown as KanbanProposalNotificationRow[]).map(toProposalNotification),
+    ...(reminderResult.data as unknown as PortalReminderRow[]).map(toReminderNotification),
   ];
   return {
     notifications: notifications
@@ -97,7 +133,7 @@ export async function listNotifications(): Promise<PortalNotificationsState> {
           Date.parse(secondNotification.createdAt) - Date.parse(firstNotification.createdAt),
       )
       .slice(0, NOTIFICATION_LIST_LIMIT),
-    unreadCount: (unreadCardResult.count ?? 0) + (unreadProposalResult.count ?? 0),
+    unreadCount: (unreadCardResult.count ?? 0) + (unreadProposalResult.count ?? 0) + (unreadReminderResult.count ?? 0),
   };
 }
 
@@ -107,10 +143,16 @@ export async function markNotificationsRead(notification: PortalNotification | n
   if (!supabase) {
     return;
   }
-  const parameters = { p_notification_ids: notification ? [notification.id] : null };
+  const notificationIds = notification ? [notification.id] : null;
+  const parameters = { p_notification_ids: notificationIds };
+  // One notification marks only its own kind; null marks every kind.
+  function isMarking(kind: PortalNotification["kind"]) {
+    return notification === null || notification.kind === kind;
+  }
   const results = await Promise.all([
-    ...(notification?.kind !== "proposal" ? [supabase.rpc("kanban_mark_notifications_read", parameters)] : []),
-    ...(notification?.kind !== "card" ? [supabase.rpc("kanban_mark_proposal_notifications_read", parameters)] : []),
+    ...(isMarking("card") ? [supabase.rpc("kanban_mark_notifications_read", parameters)] : []),
+    ...(isMarking("proposal") ? [supabase.rpc("kanban_mark_proposal_notifications_read", parameters)] : []),
+    ...(isMarking("reminder") ? [supabase.rpc("kanban_mark_reminders_read", { p_reminder_ids: notificationIds })] : []),
   ]);
   const failedResult = results.find((result) => result.error);
   if (failedResult) {
