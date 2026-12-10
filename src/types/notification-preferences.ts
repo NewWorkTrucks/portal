@@ -10,4 +10,6 @@ export type NotificationPreferences = {
   isProposalOn: boolean;
   /** Friday's accomplishments and Monday's priorities by email (Weekly reports). Email only. */
   isWeeklyReportOn: boolean;
+  /** Each weekday's daily report by email (Reports). Email only. */
+  isDailyReportOn: boolean;
 };

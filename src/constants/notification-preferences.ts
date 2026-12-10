@@ -6,6 +6,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   isLeadershipAlertOn: true,
   isProposalOn: true,
   isWeeklyReportOn: true,
+  isDailyReportOn: true,
 };
 
 export const NOTIFICATION_PREFERENCE_OPTIONS: {
@@ -33,6 +34,11 @@ export const NOTIFICATION_PREFERENCE_OPTIONS: {
     label: "Proposals",
     description:
       "One needs your approval, or yours is sent back, edited, declined or added to the board, or one is added without your approval. Bell only, no email.",
+  },
+  {
+    preferenceName: "isDailyReportOn",
+    label: "Daily report",
+    description: "Your day at a glance, Monday to Thursday at 6:30 PM. Email only, and only when the business has daily reports on.",
   },
   {
     preferenceName: "isWeeklyReportOn",

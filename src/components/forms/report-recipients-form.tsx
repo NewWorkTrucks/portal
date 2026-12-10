@@ -5,7 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isValidEmailAddress } from "@/lib/weekly-reports";
-import type { WeeklyReportRecipient } from "@/types/weekly-reports";
+import type { ReportRecipient } from "@/types/weekly-reports";
 
 type RecipientRow = {
   rowKey: string;
@@ -13,13 +13,13 @@ type RecipientRow = {
   email: string;
 };
 
-type WeeklyReportRecipientsFormProps = {
-  initialRecipients: WeeklyReportRecipient[];
+type ReportRecipientsFormProps = {
+  initialRecipients: ReportRecipient[];
   /** Saves the whole list; resolves to an error message, or null when saved. */
-  onSubmit: (recipients: WeeklyReportRecipient[]) => Promise<string | null>;
+  onSubmit: (recipients: ReportRecipient[]) => Promise<string | null>;
 };
 
-function createRecipientRows(recipients: WeeklyReportRecipient[]): RecipientRow[] {
+function createRecipientRows(recipients: ReportRecipient[]): RecipientRow[] {
   return recipients.map((recipient) => ({
     rowKey: crypto.randomUUID(),
     name: recipient.name,
@@ -46,8 +46,8 @@ function getValidationMessage(recipientRows: RecipientRow[]): string | null {
   return null;
 }
 
-/** The people who get the combined leadership email. Admins only; one Save replaces the whole list. */
-export default function WeeklyReportRecipientsForm({ initialRecipients, onSubmit }: WeeklyReportRecipientsFormProps) {
+/** The people who get a report by email. Admins only; one Save replaces the whole list. */
+export default function ReportRecipientsForm({ initialRecipients, onSubmit }: ReportRecipientsFormProps) {
   const [recipientRows, setRecipientRows] = useState<RecipientRow[]>(() => createRecipientRows(initialRecipients));
   const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
   const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
@@ -127,7 +127,7 @@ export default function WeeklyReportRecipientsForm({ initialRecipients, onSubmit
 
       <div className="flex flex-col gap-2">
         {recipientRows.length === 0 && (
-          <p className="text-sm text-muted-foreground">No one yet. Add the people who get the leadership summary.</p>
+          <p className="text-sm text-muted-foreground">No one yet. Add the people who should get this report.</p>
         )}
         {recipientRows.map((recipientRow) => (
           <div key={recipientRow.rowKey} className="flex flex-wrap items-center gap-2">

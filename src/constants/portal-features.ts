@@ -13,6 +13,11 @@ export const PORTAL_FEATURE_OPTIONS: PortalFeatureOption[] = [
       "Shows Today's meetings on the dashboard. Someone who's also in another business with meetings on still sees it there.",
   },
   {
+    feature: "daily-reports",
+    label: "Daily reports",
+    description: "Monday to Thursday at 6:30 PM, each person gets their day at a glance, and the daily recipients get the team's day. Turned on per business; Friday uses the weekly report instead.",
+  },
+  {
     feature: "weekly-reports",
     label: "Weekly reports",
     description:

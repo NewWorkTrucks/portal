@@ -20,7 +20,7 @@ export const SETTINGS_NAVIGATION_GROUPS: SettingsNavigationGroup[] = [
     items: [
       { label: "Board", href: "/settings/board", Icon: KanbanSquare },
       { label: "Import from Monday", href: "/settings/kanban-import", Icon: FileUp, permission: "portal_settings", isBeta: true },
-      { label: "Weekly reports", href: "/settings/weekly-reports", Icon: CalendarDays, permission: "portal_settings" },
+      { label: "Reports", href: "/settings/weekly-reports", Icon: CalendarDays, permission: "portal_settings" },
     ],
   },
   {
