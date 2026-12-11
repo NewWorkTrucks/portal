@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { PortalFeature } from "@/types/portal-features";
+import type { PermissionKey } from "@/types/permissions";
 
 export type PortalNavigationItem = {
   label: string;
@@ -7,6 +8,10 @@ export type PortalNavigationItem = {
   Icon: LucideIcon;
   /** Hides the link while this feature is off. */
   feature?: PortalFeature;
+  /** Shows the link only to people with this permission in the current business. */
+  permission?: PermissionKey;
+  /** Shows the link only to people on the access log viewer list (US-9.3). */
+  isAccessLogViewerOnly?: boolean;
 };
 
 export type PortalNavigationGroup = {

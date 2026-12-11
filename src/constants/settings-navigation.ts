@@ -1,4 +1,4 @@
-import { AtSign, Bell, CalendarDays, FileUp, KanbanSquare, Palette, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { AtSign, Bell, FileUp, KanbanSquare, Palette, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import type { SettingsNavigationGroup } from "@/types/settings";
 
 export const DEFAULT_SETTINGS_PATH = "/settings/profile";
@@ -20,7 +20,6 @@ export const SETTINGS_NAVIGATION_GROUPS: SettingsNavigationGroup[] = [
     items: [
       { label: "Board", href: "/settings/board", Icon: KanbanSquare },
       { label: "Import from Monday", href: "/settings/kanban-import", Icon: FileUp, permission: "portal_settings", isBeta: true },
-      { label: "Reports", href: "/settings/weekly-reports", Icon: CalendarDays, permission: "portal_settings" },
     ],
   },
   {

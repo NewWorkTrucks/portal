@@ -1,10 +1,6 @@
-import SettingsPermissionGate from "@/components/settings/settings-permission-gate";
-import WeeklyReportsSettingsSection from "@/components/settings/weekly-reports-settings-section";
+import { redirect } from "next/navigation";
 
+/** Reports moved to its own page under Admin. Old links land there. */
 export default function WeeklyReportsSettingsPage() {
-  return (
-    <SettingsPermissionGate permission="portal_settings">
-      <WeeklyReportsSettingsSection />
-    </SettingsPermissionGate>
-  );
+  redirect("/reports");
 }

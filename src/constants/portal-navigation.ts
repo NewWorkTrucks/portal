@@ -1,4 +1,4 @@
-import { CalendarCheck, KanbanSquare, LayoutDashboard, Lightbulb, ScrollText } from "lucide-react";
+import { CalendarCheck, CalendarDays, KanbanSquare, LayoutDashboard, Lightbulb, ScrollText } from "lucide-react";
 import type { PortalNavigationGroup } from "@/types/portal-navigation";
 
 export const PORTAL_SIDEBAR_COLLAPSED_STORAGE_KEY = "ffl-portal-sidebar-collapsed";
@@ -13,10 +13,11 @@ export const PORTAL_NAVIGATION_GROUPS: PortalNavigationGroup[] = [
       { label: "Meetings", href: "/meetings", Icon: CalendarCheck, feature: "meetings" },
     ],
   },
+  {
+    label: "Admin",
+    items: [
+      { label: "Access log", href: "/access-log", Icon: ScrollText, isAccessLogViewerOnly: true },
+      { label: "Reports", href: "/reports", Icon: CalendarDays, permission: "portal_settings" },
+    ],
+  },
 ];
-
-/** Shown only to people on the access log viewer list (US-9.3). See useCanViewAccessLog. */
-export const PORTAL_VIEWER_NAVIGATION_GROUP: PortalNavigationGroup = {
-  label: "Admin",
-  items: [{ label: "Access log", href: "/access-log", Icon: ScrollText }],
-};
