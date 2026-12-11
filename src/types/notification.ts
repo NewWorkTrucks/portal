@@ -2,7 +2,8 @@ import type { KanbanStatus } from "@/types/kanban";
 
 type PortalNotificationBase = {
   id: string;
-  businessId: string;
+  /** Null for a meeting reminder, which isn't tied to one business. */
+  businessId: string | null;
   /** Who caused it; null when their account was removed. */
   actorName: string | null;
   note: string;
@@ -10,9 +11,14 @@ type PortalNotificationBase = {
   isRead: boolean;
 };
 
+/** Why someone heard about a card; mirrors kanban_notification_reason. */
+export type CardNotificationReason = "mention" | "review-request" | "leadership-alert" | "assigned" | "extra-update";
+
 /** About a card (E3-3). */
 export type CardNotification = PortalNotificationBase & {
   kind: "card";
+  businessId: string;
+  reason: CardNotificationReason;
   taskId: string;
   taskTitle: string;
   /** The stages the card moved between, when the notification is about a move. */
@@ -33,6 +39,7 @@ export type ProposalNotificationReason =
 /** About a proposal (US-3.9). For "approval-needed", actorName is the person who proposed it. */
 export type ProposalNotification = PortalNotificationBase & {
   kind: "proposal";
+  businessId: string;
   reason: ProposalNotificationReason;
   proposalId: string;
   proposalTitle: string;
@@ -40,8 +47,22 @@ export type ProposalNotification = PortalNotificationBase & {
   taskId: string | null;
 };
 
+export type ReminderKind = "daily-update" | "revisit" | "due-tomorrow" | "overdue" | "meeting";
+
+/** A scheduled reminder (portal_reminders): shown in the bell only, never in card history. */
+export type ReminderNotification = PortalNotificationBase & {
+  kind: "reminder";
+  reminderKind: ReminderKind;
+  /** The card or meeting title, or "3 cards" for a daily update reminder about several. */
+  title: string;
+  /** Plain sentence saying what to do, e.g. "Post today's update on “Q1 pricing” before 6:00 PM." */
+  message: string;
+  taskId: string | null;
+  meetingId: string | null;
+};
+
 /** One in-app notification for the signed-in person. */
-export type PortalNotification = CardNotification | ProposalNotification;
+export type PortalNotification = CardNotification | ProposalNotification | ReminderNotification;
 
 export type PortalNotificationsState = {
   /** Most recent first. */

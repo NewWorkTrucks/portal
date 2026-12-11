@@ -4,6 +4,7 @@ import type { PortalNotification } from "@/types/notification";
 export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   {
     kind: "card",
+    reason: "mention",
     id: "notification-6",
     businessId: "business-nwt",
     taskId: "task-5",
@@ -43,6 +44,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   },
   {
     kind: "card",
+    reason: "review-request",
     id: "notification-1",
     businessId: "business-nwt",
     taskId: "task-5",
@@ -56,6 +58,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   },
   {
     kind: "card",
+    reason: "mention",
     id: "notification-2",
     businessId: "business-nwt",
     taskId: "task-7",
@@ -69,6 +72,7 @@ export const MOCK_NOTIFICATIONS: PortalNotification[] = [
   },
   {
     kind: "card",
+    reason: "mention",
     id: "notification-3",
     businessId: "business-nwt",
     taskId: "task-9",

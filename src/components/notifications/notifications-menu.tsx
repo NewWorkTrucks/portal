@@ -39,14 +39,16 @@ export default function NotificationsMenu() {
     if (!notification.isRead) {
       void markRead(notification);
     }
-    const isInAnotherBusiness = notification.businessId !== currentBusiness.id;
+    // A meeting reminder has no business, so it opens without switching.
+    const notificationBusinessId = notification.businessId;
     if (
-      isInAnotherBusiness &&
+      notificationBusinessId &&
+      notificationBusinessId !== currentBusiness.id &&
       availableBusinesses.some(
-        (business) => business.id === notification.businessId,
+        (business) => business.id === notificationBusinessId,
       )
     ) {
-      selectBusiness(notification.businessId);
+      selectBusiness(notificationBusinessId);
     }
     // The board or the Proposals page opens it from the URL once it has loaded.
     router.push(getNotificationHref(notification));
