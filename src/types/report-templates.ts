@@ -47,3 +47,6 @@ export type PreviewData = {
   values: Record<string, string>;
   stages: Partial<Record<ReportStage, PreviewCard[]>>;
 };
+
+/** Where the email preview's data comes from: made-up sample data, or the business's real cards. */
+export type PreviewDataSource = "sample" | "live";

@@ -2,17 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { Eye, PencilLine } from "lucide-react";
-import { getReportTemplates, resetReportTemplate, saveReportTemplate } from "@/api/report-templates";
+import {
+  getReportLivePreview,
+  getReportTemplates,
+  resetReportTemplate,
+  saveReportTemplate,
+} from "@/api/report-templates";
+import { useCurrentUser } from "@/components/current-user-provider";
 import ReportTemplateForm from "@/components/forms/report-template-form";
 import RequestErrorNotice from "@/components/request-error-notice";
 import ReportTemplatePreview from "@/components/reports/report-template-preview";
 import SettingsSection from "@/components/settings/settings-section";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useDataMode } from "@/components/data-mode-provider";
-import { REPORT_TEMPLATE_OPTIONS } from "@/constants/report-templates";
+import { REPORT_TEMPLATE_OPTIONS, SAMPLE_PREVIEW_DATA } from "@/constants/report-templates";
 import { describeRequestError } from "@/lib/request-error";
 import type { RequestErrorDescription } from "@/types/request-error";
-import type { ReportTemplateKey, ReportTemplateRow } from "@/types/report-templates";
+import type { PreviewData, PreviewDataSource, ReportTemplateKey, ReportTemplateRow } from "@/types/report-templates";
 
 type TemplateView = "edit" | "preview";
 
@@ -25,16 +31,20 @@ const DEFAULT_TEMPLATE_KEY: ReportTemplateKey = "daily-person";
 
 /**
  * Editor for the six report templates, shared by the whole company. Edit and Preview are separate full-width
- * views; the preview shows the unsaved draft with sample data, as the server will send it.
+ * views; the preview shows the unsaved draft with sample or live data, as the server will send it.
  */
 export default function ReportTemplatesSection() {
   const { dataMode } = useDataMode();
+  const { currentUser, currentBusiness } = useCurrentUser();
   const [templates, setTemplates] = useState<ReportTemplateRow[]>([]);
   const [selectedKey, setSelectedKey] = useState<ReportTemplateKey>(DEFAULT_TEMPLATE_KEY);
   const [templateView, setTemplateView] = useState<TemplateView>("edit");
   const [draft, setDraft] = useState<ReportDraft | null>(null);
   const [isLoadingTemplates, setIsLoadingTemplates] = useState(dataMode === "live");
   const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
+  const [previewDataSource, setPreviewDataSource] = useState<PreviewDataSource>("sample");
+  const [livePreviewData, setLivePreviewData] = useState<PreviewData | null>(null);
+  const [livePreviewError, setLivePreviewError] = useState<RequestErrorDescription | null>(null);
 
   const selectedTemplate = templates.find((template) => template.key === selectedKey);
 
@@ -69,9 +79,43 @@ export default function ReportTemplatesSection() {
     };
   }, [dataMode]);
 
+  // Live data is fetched only while the preview is open on live data, for the template and business shown.
+  useEffect(() => {
+    if (dataMode !== "live" || templateView !== "preview" || previewDataSource !== "live") {
+      return;
+    }
+    let isCancelled = false;
+    const firstName = currentUser.name.split(" ")[0] ?? currentUser.name;
+    getReportLivePreview(currentBusiness.id, selectedKey)
+      .then((loadedPreviewData) => {
+        if (!isCancelled) {
+          setLivePreviewData({
+            ...loadedPreviewData,
+            values: { ...loadedPreviewData.values, recipient_first_name: firstName },
+          });
+        }
+      })
+      .catch((previewLoadError: unknown) => {
+        if (!isCancelled) {
+          setLivePreviewError(describeRequestError(previewLoadError, "load the live report data"));
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [dataMode, templateView, previewDataSource, selectedKey, currentBusiness.id, currentUser.name]);
+
   function handleClickSelectTemplate(nextKey: ReportTemplateKey) {
     setSelectedKey(nextKey);
     setDraft(null);
+    setLivePreviewData(null);
+    setLivePreviewError(null);
+  }
+
+  function handleChangePreviewDataSource(nextSource: PreviewDataSource) {
+    setPreviewDataSource(nextSource);
+    setLivePreviewData(null);
+    setLivePreviewError(null);
   }
 
   // Clicking the open view would clear the group, but one view is always shown.
@@ -171,6 +215,10 @@ export default function ReportTemplatesSection() {
             <ReportTemplatePreview
               subject={draft?.subject ?? selectedTemplate.subject}
               body={draft?.body ?? selectedTemplate.body}
+              dataSource={previewDataSource}
+              onChangeDataSource={handleChangePreviewDataSource}
+              previewData={previewDataSource === "sample" ? SAMPLE_PREVIEW_DATA : livePreviewData}
+              loadError={previewDataSource === "live" ? livePreviewError : null}
             />
           )}
         </div>

@@ -1,7 +1,14 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { describeRequestError } from "@/lib/request-error";
 import type { RequestErrorDescription } from "@/types/request-error";
-import type { ReportSendLogRow, ReportTemplateKey, ReportTemplateRow } from "@/types/report-templates";
+import type {
+  PreviewCard,
+  PreviewData,
+  ReportSendLogRow,
+  ReportStage,
+  ReportTemplateKey,
+  ReportTemplateRow,
+} from "@/types/report-templates";
 
 const LIVE_MODE_UNAVAILABLE: RequestErrorDescription = {
   title: "Live mode isn't set up",
@@ -45,6 +52,27 @@ export async function getReportTemplates(): Promise<ReportTemplateRow[]> {
     updatedByName: row.updated_by_name,
     updatedAt: row.updated_at,
   }));
+}
+
+type ReportLivePreviewDatabaseRow = {
+  values: Record<string, string>;
+  stages: Partial<Record<ReportStage, PreviewCard[]>>;
+};
+
+/**
+ * The real data one template would be built from, for this business, right now (live mode). Person templates
+ * use the signed-in person's cards; leadership templates use every card. Nothing is sent. Throws on failure.
+ */
+export async function getReportLivePreview(businessId: string, templateKey: ReportTemplateKey): Promise<PreviewData> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) throw new Error("The Supabase browser client is not configured.");
+  const { data, error } = await supabase.rpc("kanban_get_report_live_preview", {
+    p_business_id: businessId,
+    p_key: templateKey,
+  });
+  if (error) throw error;
+  const row = data as ReportLivePreviewDatabaseRow;
+  return { values: row.values ?? {}, stages: row.stages ?? {} };
 }
 
 /** Saves a template (live mode). Resolves to a plain-words error, or null when saved. */
