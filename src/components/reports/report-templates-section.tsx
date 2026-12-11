@@ -1,16 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Eye, PencilLine } from "lucide-react";
 import { getReportTemplates, resetReportTemplate, saveReportTemplate } from "@/api/report-templates";
 import ReportTemplateForm from "@/components/forms/report-template-form";
 import RequestErrorNotice from "@/components/request-error-notice";
-import ReportTemplatePreview from "@/components/settings/report-template-preview";
+import ReportTemplatePreview from "@/components/reports/report-template-preview";
 import SettingsSection from "@/components/settings/settings-section";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useDataMode } from "@/components/data-mode-provider";
 import { REPORT_TEMPLATE_OPTIONS } from "@/constants/report-templates";
 import { describeRequestError } from "@/lib/request-error";
 import type { RequestErrorDescription } from "@/types/request-error";
 import type { ReportTemplateKey, ReportTemplateRow } from "@/types/report-templates";
+
+type TemplateView = "edit" | "preview";
 
 type ReportDraft = {
   subject: string;
@@ -20,13 +24,14 @@ type ReportDraft = {
 const DEFAULT_TEMPLATE_KEY: ReportTemplateKey = "daily-person";
 
 /**
- * Editor for the six report templates, shared by the whole company. The live preview sits beside the
- * editor and shows the same text the server will send, with sample data.
+ * Editor for the six report templates, shared by the whole company. Edit and Preview are separate full-width
+ * views; the preview shows the unsaved draft with sample data, as the server will send it.
  */
-export default function ReportTemplatesSettingsSection() {
+export default function ReportTemplatesSection() {
   const { dataMode } = useDataMode();
   const [templates, setTemplates] = useState<ReportTemplateRow[]>([]);
   const [selectedKey, setSelectedKey] = useState<ReportTemplateKey>(DEFAULT_TEMPLATE_KEY);
+  const [templateView, setTemplateView] = useState<TemplateView>("edit");
   const [draft, setDraft] = useState<ReportDraft | null>(null);
   const [isLoadingTemplates, setIsLoadingTemplates] = useState(dataMode === "live");
   const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
@@ -69,6 +74,13 @@ export default function ReportTemplatesSettingsSection() {
     setDraft(null);
   }
 
+  // Clicking the open view would clear the group, but one view is always shown.
+  function handleChangeTemplateView(selectedViews: TemplateView[]) {
+    if (selectedViews.length > 0) {
+      setTemplateView(selectedViews[0]);
+    }
+  }
+
   function handleDraftChange(nextDraft: ReportDraft) {
     setDraft(nextDraft);
   }
@@ -108,21 +120,33 @@ export default function ReportTemplatesSettingsSection() {
       {loadError && <RequestErrorNotice error={loadError} />}
       {!isLoadingTemplates && selectedTemplate && (
         <div className="flex flex-col gap-4">
-          <div role="group" aria-label="Choose a template" className="flex flex-wrap gap-2">
-            {REPORT_TEMPLATE_OPTIONS.map((templateOption) => {
-              const isSelected = templateOption.key === selectedKey;
-              return (
-                <button
-                  key={templateOption.key}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => handleClickSelectTemplate(templateOption.key)}
-                  className={`rounded-md border px-3 py-1.5 text-sm ${isSelected ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}
-                >
-                  {templateOption.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div role="group" aria-label="Choose a template" className="flex flex-wrap gap-2">
+              {REPORT_TEMPLATE_OPTIONS.map((templateOption) => {
+                const isSelected = templateOption.key === selectedKey;
+                return (
+                  <button
+                    key={templateOption.key}
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => handleClickSelectTemplate(templateOption.key)}
+                    className={`rounded-md border px-3 py-1.5 text-sm ${isSelected ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"}`}
+                  >
+                    {templateOption.label}
+                  </button>
+                );
+              })}
+            </div>
+            <ToggleGroup aria-label="Template view" value={[templateView]} onValueChange={handleChangeTemplateView}>
+              <ToggleGroupItem value="edit">
+                <PencilLine aria-hidden />
+                Edit
+              </ToggleGroupItem>
+              <ToggleGroupItem value="preview">
+                <Eye aria-hidden />
+                Preview
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
 
           <p className="text-xs text-muted-foreground">
@@ -131,7 +155,8 @@ export default function ReportTemplatesSettingsSection() {
               : "Using the default template."}
           </p>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          {/* The editor stays mounted while previewing, so unsaved edits survive the switch. */}
+          <div className={templateView === "edit" ? undefined : "hidden"}>
             <ReportTemplateForm
               key={`${selectedKey}-${selectedTemplate.updatedAt ?? "default"}`}
               savedSubject={selectedTemplate.subject}
@@ -141,11 +166,13 @@ export default function ReportTemplatesSettingsSection() {
               onSave={handleSaveTemplate}
               onReset={handleResetTemplate}
             />
+          </div>
+          {templateView === "preview" && (
             <ReportTemplatePreview
               subject={draft?.subject ?? selectedTemplate.subject}
               body={draft?.body ?? selectedTemplate.body}
             />
-          </div>
+          )}
         </div>
       )}
     </SettingsSection>

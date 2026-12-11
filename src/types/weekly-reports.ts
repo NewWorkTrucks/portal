@@ -19,3 +19,6 @@ export type WeeklyReportTestValues = {
   /** Where the test goes. Must be a company address. */
   toEmail: string;
 };
+
+/** The tabs on the Reports page; the open one is kept in the address as ?tab=. */
+export type ReportsTab = "recipients" | "templates" | "testing" | "send-log";
