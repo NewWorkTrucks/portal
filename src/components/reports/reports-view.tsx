@@ -7,6 +7,7 @@ import { getReportRecipients, requestWeeklyReportTest, saveReportRecipients } fr
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import ReportRecipientsForm from "@/components/forms/report-recipients-form";
+import ReportRecipientsList from "@/components/reports/report-recipients-list";
 import WeeklyReportTestForm from "@/components/forms/weekly-report-test-form";
 import ReportSendLogSection from "@/components/reports/report-send-log-section";
 import ReportTemplatesSection from "@/components/reports/report-templates-section";
@@ -28,8 +29,8 @@ function isReportsTab(value: string | null): value is ReportsTab {
 }
 
 /**
- * The Reports page for the current business: recipient lists (admins only), the email templates, test sends and
- * the send log, one tab each. Turn reports on under Portal features.
+ * The Reports page for the current business: recipient lists (admins edit, others read), the email templates,
+ * test sends and the send log, one tab each. Turn reports on under Portal features.
  */
 export default function ReportsView() {
   const { currentUser, currentBusiness, teamMembers, signedInUser } = useCurrentUser();
@@ -41,7 +42,7 @@ export default function ReportsView() {
   const isAdmin = currentUser.role === "admin";
   const [recipientsByReport, setRecipientsByReport] =
     useState<Record<ReportKind, ReportRecipient[]>>(EMPTY_RECIPIENTS_BY_REPORT);
-  const [isLoadingRecipients, setIsLoadingRecipients] = useState(dataMode === "live" && isAdmin);
+  const [isLoadingRecipients, setIsLoadingRecipients] = useState(dataMode === "live");
   const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
   const [sendLogRefreshKey, setSendLogRefreshKey] = useState(0);
 
@@ -52,7 +53,7 @@ export default function ReportsView() {
     .map((teamMember) => ({ id: teamMember.id, name: teamMember.name }));
 
   useEffect(() => {
-    if (dataMode !== "live" || !isAdmin) {
+    if (dataMode !== "live") {
       return;
     }
     let isCancelled = false;
@@ -78,7 +79,7 @@ export default function ReportsView() {
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, isAdmin]);
+  }, [dataMode]);
 
   // The open tab lives in the address, so a link or the back button opens the same tab.
   function handleChangeTab(nextTab: ReportsTab) {
@@ -133,33 +134,33 @@ export default function ReportsView() {
         {/* Kept mounted so unsaved recipient, template and test edits survive a tab switch. */}
         <TabsContent value="recipients" keepMounted>
           {!isAdmin && (
-            <p className="flex items-center gap-2 rounded-lg border bg-card p-4 text-sm text-muted-foreground">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Lock aria-hidden className="size-4 shrink-0" />
-              Only admins can see and change who gets the daily and weekly reports. Ask an admin to add or remove
-              someone.
+              Only admins can change who gets these reports. Ask an admin to add or remove someone.
             </p>
           )}
-          {isAdmin && (
-            <div className="grid gap-6 lg:grid-cols-2">
-              {RECIPIENT_LISTS.map((recipientList) => (
-                <SettingsSection
-                  key={recipientList.reportKind}
-                  title={recipientList.title}
-                  description={recipientList.description}
-                >
-                  {isLoadingRecipients && <p className="text-sm text-muted-foreground">Loading recipients…</p>}
-                  {loadError && <RequestErrorNotice error={loadError} />}
-                  {!isLoadingRecipients && !loadError && (
-                    <ReportRecipientsForm
-                      key={`${dataMode}-${recipientList.reportKind}`}
-                      initialRecipients={recipientsByReport[recipientList.reportKind]}
-                      onSubmit={(nextRecipients) => handleSaveRecipients(recipientList.reportKind, nextRecipients)}
-                    />
-                  )}
-                </SettingsSection>
-              ))}
-            </div>
-          )}
+          <div className="grid gap-6 lg:grid-cols-2">
+            {RECIPIENT_LISTS.map((recipientList) => (
+              <SettingsSection
+                key={recipientList.reportKind}
+                title={recipientList.title}
+                description={recipientList.description}
+              >
+                {isLoadingRecipients && <p className="text-sm text-muted-foreground">Loading recipients…</p>}
+                {loadError && <RequestErrorNotice error={loadError} />}
+                {!isLoadingRecipients && !loadError && isAdmin && (
+                  <ReportRecipientsForm
+                    key={`${dataMode}-${recipientList.reportKind}`}
+                    initialRecipients={recipientsByReport[recipientList.reportKind]}
+                    onSubmit={(nextRecipients) => handleSaveRecipients(recipientList.reportKind, nextRecipients)}
+                  />
+                )}
+                {!isLoadingRecipients && !loadError && !isAdmin && (
+                  <ReportRecipientsList recipients={recipientsByReport[recipientList.reportKind]} />
+                )}
+              </SettingsSection>
+            ))}
+          </div>
         </TabsContent>
 
         <TabsContent value="templates" keepMounted>
