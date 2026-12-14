@@ -97,3 +97,14 @@ export default function KanbanBoard() {
   );
 }
 ```
+
+## Versioning
+
+This repo follows semantic versioning, separately from `../server`. The portal is in UAT on `0.x`; `1.0.0` is the monday.com cutover.
+
+- Every commit message is a Conventional Commit. `fix:` bumps the patch and `feat:` the minor. `chore:`, `docs:`, `refactor:`, `test:`, `build:` and `ci:` release nothing.
+- A breaking change is marked `feat!:` with a `BREAKING CHANGE:` footer: a migration that drops or reshapes data, a removed workflow, or a change the client and server must deploy together. Before `1.0.0` it bumps the minor, after it the major.
+- release-please opens a release pull request on `main` with the new version and `CHANGELOG.md`; merging it creates the `vX.Y.Z` tag. Then pull `main` back into `dev`.
+- Never hand-edit the version in `package.json` or `.release-please-manifest.json`, and never create a release tag by hand.
+- Before pushing or releasing, say which version bump the commits imply. Do not skip the hook with `--no-verify`.
+- If a client release depends on a server change, add "Needs server vX.Y.Z or later" to the release pull request's description before merging it.
