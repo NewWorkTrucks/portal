@@ -24,8 +24,6 @@ type CurrentUserProviderProps = {
 /**
  * Knows who is signed in and, in development only, who we are "viewing as".
  * Simulation only changes what this client shows and who it attributes actions to.
- * TODO: Once auth exists, the backend must authorize every request by the real session,
- * never by the simulated user.
  */
 /** Mock mode: the sample team, with development-only "view as" and business switching. */
 export function CurrentUserProvider({
