@@ -6,6 +6,7 @@ const MOCK_PROPOSAL_DEFAULTS = {
   dueDate: null,
   estimatedTurnaround: null,
   approverIds: ["member-morgan", "member-avery"],
+  approversAssignedById: null,
   version: 1,
   taskId: null,
 } as const;
@@ -26,6 +27,7 @@ export const MOCK_PROPOSALS: Proposal[] = [
   { ...MOCK_PROPOSAL_DEFAULTS, approverIds: [...MOCK_PROPOSAL_DEFAULTS.approverIds], id: "proposal-9", ticketLabel: "NWT-49", proposedById: "member-rowan", title: "Forklift training", description: "Certify two more operators by the end of the month. Trainer: Dana from the supplier.", status: "pending", currentStep: 0, version: 2, createdAt: "2026-11-27T09:00:00Z" },
   // Avery approved for Morgan (away this week), so it now waits for Jordan.
   { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-morgan", "member-jordan"], id: "proposal-10", ticketLabel: "NWT-50", proposedById: "member-sam", title: "Cold storage", description: "Rent the spare cold room for the summer stock.", status: "pending", currentStep: 1, createdAt: "2026-12-02T15:00:00Z" },
+  { ...MOCK_PROPOSAL_DEFAULTS, approverIds: ["member-riley", "member-jordan"], approversAssignedById: "member-avery", id: "proposal-13", ticketLabel: "NWT-51", proposedById: "member-sam", title: "Customer survey", description: "A two-question survey after every delivery. Riley's team owns customer feedback.", status: "pending", currentStep: 0, createdAt: "2026-12-04T09:00:00Z" },
   { ...MOCK_PROPOSAL_DEFAULTS, businessId: "business-verilot", approverIds: ["member-avery"], id: "proposal-11", ticketLabel: "VIM-1", proposedById: "member-rowan", title: "Quote template", description: "One quote template for every Verilot customer.", status: "pending", currentStep: 0, createdAt: "2026-12-02T10:00:00Z" },
   { ...MOCK_PROPOSAL_DEFAULTS, businessId: "business-rwt", approverIds: ["member-avery"], id: "proposal-12", ticketLabel: "RWT-1", proposedById: "member-morgan", title: "Yard sweep", description: "Sweep the yard every Friday before the weekend crew.", status: "pending", currentStep: 0, createdAt: "2026-12-03T08:00:00Z" },
 ];
@@ -88,6 +90,13 @@ export const MOCK_PROPOSAL_EVENTS: Record<string, ProposalEvent[]> = {
     {
       ...buildMockEvent("proposal-10", 2, "approved", "member-avery", "Morgan is away this week.", "2026-12-02T16:00:00Z"),
       details: { adminOverride: true, approverId: "member-morgan", nextApproverId: "member-jordan" },
+    },
+  ],
+  "proposal-13": [
+    buildMockEvent("proposal-13", 1, "proposed", "member-sam", "", "2026-12-04T09:00:00Z"),
+    {
+      ...buildMockEvent("proposal-13", 2, "approvers-changed", "member-avery", "Customer feedback sits with Riley's team, not Morgan's.", "2026-12-04T10:00:00Z"),
+      details: { fromApproverIds: ["member-morgan", "member-avery"], toApproverIds: ["member-riley", "member-jordan"], backToChain: false },
     },
   ],
   "proposal-11": [buildMockEvent("proposal-11", 1, "proposed", "member-rowan", "", "2026-12-02T10:00:00Z")],

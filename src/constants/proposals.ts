@@ -19,6 +19,7 @@ export const PROPOSAL_EVENT_LABELS: Record<ProposalEventAction, string> = {
   "added-to-board": "added it to the board",
   declined: "declined it",
   withdrawn: "withdrew it",
+  "approvers-changed": "changed who approves it",
 };
 
 export const PROPOSAL_FIELD_LABELS: Record<keyof ProposalFields, string> = {

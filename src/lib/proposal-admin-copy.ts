@@ -1,7 +1,7 @@
 import { getCurrentApproverId } from "@/lib/proposals";
 import type { Proposal, ProposalDialog } from "@/types/proposal";
 
-type ProposalActionKind = Exclude<ProposalDialog["kind"], "propose">;
+type ProposalActionKind = Exclude<ProposalDialog["kind"], "propose" | "change-approvers">;
 
 export type ProposalAdminCopy = {
   title: string;
@@ -68,7 +68,7 @@ export function getProposalAdminCopy(
     case "edit":
       return {
         title: `Edit "${proposal.title}" for ${proposerName}?`,
-        description: `Any change clears the approvals so far and starts again from the nearest manager. Your name is shown in the history.`,
+        description: `Any change clears the approvals so far and starts again from the first approver. Your name is shown in the history.`,
         submitLabel: "Save changes",
       };
   }

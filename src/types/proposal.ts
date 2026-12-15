@@ -11,7 +11,8 @@ export type ProposalEventAction =
   | "approved"
   | "added-to-board"
   | "declined"
-  | "withdrawn";
+  | "withdrawn"
+  | "approvers-changed";
 
 /** The fields a proposal shares with the card it becomes. */
 export type ProposalFields = {
@@ -32,6 +33,8 @@ export type Proposal = ProposalFields & {
   status: ProposalStatus;
   /** The proposer's managers, nearest first. The last one adds it to the board. */
   approverIds: string[];
+  /** Who replaced the chain of command with their own list of approvers; null while the chain is used. */
+  approversAssignedById: string | null;
   /** Index into approverIds of whose turn it is; everyone before it approved this version. */
   currentStep: number;
   /** Goes up with every change, which clears the approvals so far. */
@@ -70,6 +73,10 @@ export type ProposalEventDetails = {
   approverId?: string;
   /** An admin's approval: the manager it went to next. */
   nextApproverId?: string;
+  /** When the approvers were changed: the list before and after, and whether it went back to the chain. */
+  fromApproverIds?: string[];
+  toApproverIds?: string[];
+  backToChain?: boolean;
 };
 
 /** What the signed-in person may do with a proposal right now. */
@@ -85,6 +92,8 @@ export type ProposalPermissions = {
   canRequestChanges: boolean;
   canDecline: boolean;
   canWithdraw: boolean;
+  /** Admins and people with the Proposals permission choose who approves an open proposal. */
+  canChangeApprovers: boolean;
 };
 
 export type ProposalFormValues = ProposalFields & {
@@ -136,9 +145,32 @@ export type ProposalApprovalFormProps = {
   initialValues: ProposalApprovalFormValues;
   /** When adding the card: the people the approver may assign it to. */
   ownerOptions: TeamMember[];
+  /** True when the approver may pick anyone in the business, not only their own team. */
+  isOwnerAnyone: boolean;
   /** Set when an admin approves on someone else's turn: the managers after this step, in order. */
   overrideNextApprovers: TeamMember[] | null;
   onSubmit: (formValues: ProposalApprovalFormValues) => Promise<void>;
+  onCancel: () => void;
+};
+
+export type ProposalApproversFormValues = {
+  /** The approvers in the order they approve. The last one adds the card. */
+  approverIds: string[];
+  /** Why the approvers are being changed. Required. */
+  note: string;
+  /** Replaces the list with the proposer's chain of command. */
+  isBackToChain: boolean;
+};
+
+export type ProposalApproversFormProps = {
+  initialApproverIds: string[];
+  /** People the proposal can go to: everyone in the business except the proposer. */
+  candidates: TeamMember[];
+  /** People on the current person's own team, so the others can be marked as outside it. */
+  ownTeamIds: string[];
+  /** Shown when the list was chosen by someone, so it can go back to the chain. */
+  canGoBackToChain: boolean;
+  onSubmit: (formValues: ProposalApproversFormValues) => Promise<void>;
   onCancel: () => void;
 };
 
@@ -149,7 +181,8 @@ export type ProposalDialog =
   | { kind: "approve"; proposal: Proposal }
   | { kind: "request-changes"; proposal: Proposal }
   | { kind: "decline"; proposal: Proposal }
-  | { kind: "withdraw"; proposal: Proposal };
+  | { kind: "withdraw"; proposal: Proposal }
+  | { kind: "change-approvers"; proposal: Proposal };
 
 export type ProposalsState = {
   proposals: Proposal[];
@@ -167,6 +200,7 @@ export type ProposalsState = {
   requestProposalChanges: (proposal: Proposal, note: string) => Promise<void>;
   declineProposal: (proposal: Proposal, note: string) => Promise<void>;
   withdrawProposal: (proposal: Proposal, note: string) => Promise<void>;
+  changeProposalApprovers: (proposal: Proposal, formValues: ProposalApproversFormValues) => Promise<void>;
 };
 
 export type ProposalOpenFromUrlProps = {

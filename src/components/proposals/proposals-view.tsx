@@ -4,6 +4,7 @@ import { Lightbulb, Plus, Search } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
+import ProposalApproversForm from "@/components/forms/proposal-approvers-form";
 import ProposalForm from "@/components/forms/proposal-form";
 import ProposalNoteForm from "@/components/forms/proposal-note-form";
 import KanbanCardTemplateMenu from "@/components/kanban/kanban-card-template-menu";
@@ -35,6 +36,7 @@ import type { TeamMember } from "@/types/team";
 import type {
   Proposal,
   ProposalApprovalFormValues,
+  ProposalApproversFormValues,
   ProposalDialog,
   ProposalFormValues,
 } from "@/types/proposal";
@@ -55,6 +57,7 @@ const DIALOG_TITLES: Record<ProposalDialog["kind"], string> = {
   "request-changes": "Ask for changes",
   decline: "Decline proposal",
   withdraw: "Withdraw proposal",
+  "change-approvers": "Change approvers",
 };
 
 /**
@@ -75,6 +78,7 @@ export default function ProposalsView() {
     requestProposalChanges,
     declineProposal,
     withdrawProposal,
+    changeProposalApprovers,
   } = useProposals();
   const { currentUser, currentBusiness, teamMembers, hasPermission } = useCurrentUser();
 
@@ -123,8 +127,30 @@ export default function ProposalsView() {
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
   }
 
-  /** The approver may assign the new card to themselves or anyone below them, like any card. */
+  function getTeamMemberIdsInBusiness(): string[] {
+    return teamMembers.filter((teamMember) => teamMember.businessIds.includes(currentBusiness.id)).map((teamMember) => teamMember.id);
+  }
+
+  /** People on the current person's own team: themselves and everyone who reports up to them. */
+  function getOwnTeamIds(): string[] {
+    return teamMembers
+      .filter(
+        (teamMember) =>
+          teamMember.businessIds.includes(currentBusiness.id) &&
+          (teamMember.id === currentUser.id ||
+            getProposalApproverIds(teamMembers, currentBusiness.id, teamMember.id).includes(currentUser.id)),
+      )
+      .map((teamMember) => teamMember.id);
+  }
+
+  /**
+   * An approver with the Proposals permission may give the new card to anyone in the business. Others
+   * assign it to themselves or anyone below them, like any card.
+   */
   function getCardOwnerOptions() {
+    if (canManageAllProposals) {
+      return teamMembers.filter((teamMember) => teamMember.businessIds.includes(currentBusiness.id));
+    }
     return teamMembers.filter(
       (teamMember) =>
         teamMember.businessIds.includes(currentBusiness.id) &&
@@ -177,6 +203,14 @@ export default function ProposalsView() {
       () => approveProposal(proposal, approvalValues),
       approvalValues.isAddedEarly ? "add this proposal to the board" : "approve this proposal",
       isAddingCard ? "Approved and added to the board" : `Approved. It goes to ${nextApproverName} next.`,
+    );
+  }
+
+  async function handleSubmitApprovers(proposal: Proposal, approversValues: ProposalApproversFormValues) {
+    await runProposalAction(
+      () => changeProposalApprovers(proposal, approversValues),
+      "change the approvers",
+      approversValues.isBackToChain ? "Back to the chain of command" : "Approvers changed",
     );
   }
 
@@ -268,12 +302,27 @@ export default function ProposalsView() {
               nextApproverId: overrideNextApprovers?.[0]?.id ?? "",
             }}
             ownerOptions={getCardOwnerOptions()}
+            isOwnerAnyone={canManageAllProposals}
             overrideNextApprovers={overrideNextApprovers}
             onSubmit={(approvalValues) => handleSubmitApproval(dialog.proposal, approvalValues)}
             onCancel={closeDialog}
           />
         );
       }
+      case "change-approvers":
+        return (
+          <ProposalApproversForm
+            initialApproverIds={dialog.proposal.approverIds}
+            candidates={teamMembers.filter(
+              (teamMember) =>
+                getTeamMemberIdsInBusiness().includes(teamMember.id) && teamMember.id !== dialog.proposal.proposedById,
+            )}
+            ownTeamIds={getOwnTeamIds()}
+            canGoBackToChain={dialog.proposal.approversAssignedById !== null}
+            onSubmit={(approversValues) => handleSubmitApprovers(dialog.proposal, approversValues)}
+            onCancel={closeDialog}
+          />
+        );
       case "request-changes":
         return (
           <ProposalNoteForm
@@ -323,7 +372,7 @@ export default function ProposalsView() {
   }
 
   function getAdminCopyForDialog(dialog: ProposalDialog) {
-    return dialog.kind === "propose"
+    return dialog.kind === "propose" || dialog.kind === "change-approvers"
       ? null
       : getProposalAdminCopy(dialog.kind, dialog.proposal, currentUser.id, canManageAllProposals, getPersonName);
   }
@@ -337,7 +386,7 @@ export default function ProposalsView() {
       case "propose":
         return "It goes to your manager first, then up the chain. It becomes a card when the top approves it.";
       case "edit":
-        return "Any change clears the approvals so far and starts again from the nearest manager.";
+        return "Any change clears the approvals so far and starts again from the first approver.";
       case "approve":
         if (dialog.proposal.currentStep === dialog.proposal.approverIds.length - 1) {
           return `You're the last approver, so this adds "${dialog.proposal.title}" to the board.`;
@@ -345,6 +394,8 @@ export default function ProposalsView() {
         return getProposalPermissions(dialog.proposal, currentUser.id, currentUser.role, canManageAllProposals).canAddEarly
           ? `Choose what happens to "${dialog.proposal.title}".`
           : `It goes to ${getPersonName(dialog.proposal.approverIds[dialog.proposal.currentStep + 1])} next.`;
+      case "change-approvers":
+        return "Choose who approves, in order. Anyone in this business can be added. The last approver adds the card to the board.";
       case "request-changes":
         return `${getPersonName(dialog.proposal.proposedById)} sees your note and can update it. You can also edit it yourself.`;
       case "decline":

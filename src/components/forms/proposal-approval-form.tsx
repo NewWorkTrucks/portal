@@ -20,6 +20,7 @@ export default function ProposalApprovalForm({
   skippedApproverNames,
   initialValues,
   ownerOptions,
+  isOwnerAnyone,
   overrideNextApprovers,
   onSubmit,
   onCancel,
@@ -155,7 +156,11 @@ export default function ProposalApprovalForm({
                 ))}
               </SelectContent>
             </Select>
-            <FieldDescription>The card starts in Not Started. You can assign it to yourself or anyone who reports to you.</FieldDescription>
+            <FieldDescription>
+              {isOwnerAnyone
+                ? "The card starts in Not Started. You can give it to anyone in this business."
+                : "The card starts in Not Started. You can assign it to yourself or anyone who reports to you."}
+            </FieldDescription>
           </Field>
         )}
 

@@ -41,6 +41,7 @@ const PROPOSAL_PHRASES: Record<string, [string, string?]> = {
   "proposals/added-early": ["Added", "to the board before everyone had approved it"],
   "proposals/declined": ["Declined"],
   "proposals/withdrawn": ["Withdrew"],
+  "proposals/approvers-changed": ["Changed who approves"],
   "opened/proposal": ["Opened"],
 };
 

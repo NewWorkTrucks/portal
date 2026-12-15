@@ -107,6 +107,7 @@ export function getProposalPermissions(
     canRequestChanges: isOpen && (isApprover || isAdmin) && proposal.status === "pending",
     canDecline: isOpen && (isApprover || isAdmin),
     canWithdraw: isOpen && (isProposer || isAdmin),
+    canChangeApprovers: isOpen && isAdmin,
   };
 }
 

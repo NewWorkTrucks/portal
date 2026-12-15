@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   adminApproveProposal,
+  assignProposalApprovers,
   approveAndAddProposal,
   approveProposal as approveProposalRequest,
   declineProposal as declineProposalRequest,
@@ -31,6 +32,7 @@ import { showRequestErrorToast } from "@/lib/toast";
 import type {
   Proposal,
   ProposalApprovalFormValues,
+  ProposalApproversFormValues,
   ProposalEvent,
   ProposalEventAction,
   ProposalEventDetails,
@@ -138,6 +140,7 @@ export function useProposalsState(): ProposalsState {
       proposedById: currentUser.id,
       status: "pending",
       approverIds,
+      approversAssignedById: null,
       currentStep: 0,
       version: 1,
       taskId: null,
@@ -162,7 +165,9 @@ export function useProposalsState(): ProposalsState {
       ...proposal,
       ...proposalFields,
       status: "pending",
-      approverIds: approverIds.length > 0 ? approverIds : proposal.approverIds,
+      // A list an admin chose stays; only a proposal still on the chain of command recalculates it.
+      approverIds:
+        proposal.approversAssignedById === null && approverIds.length > 0 ? approverIds : proposal.approverIds,
       currentStep: 0,
       version: proposal.version + 1,
     };
@@ -211,6 +216,30 @@ export function useProposalsState(): ProposalsState {
     const approvedProposal: Proposal = { ...proposal, status: "approved" };
     replaceProposal(approvedProposal);
     addMockEvent(approvedProposal, "added-to-board", "", { ownerId: approval.ownerId || proposal.proposedById });
+  }
+
+  async function changeProposalApprovers(proposal: Proposal, formValues: ProposalApproversFormValues) {
+    if (isLiveMode) {
+      await applySavedProposal(await assignProposalApprovers(proposal.id, formValues));
+      return;
+    }
+    const chainApproverIds = getProposalApproverIds(teamMembers, businessId, proposal.proposedById);
+    const nextApproverIds = formValues.isBackToChain ? chainApproverIds : formValues.approverIds;
+    if (nextApproverIds.length === 0) {
+      throw new Error("No manager above the proposer works in this business, so there is no chain to go back to.");
+    }
+    const changedProposal: Proposal = {
+      ...proposal,
+      approverIds: nextApproverIds,
+      approversAssignedById: formValues.isBackToChain ? null : currentUser.id,
+      currentStep: 0,
+    };
+    replaceProposal(changedProposal);
+    addMockEvent(changedProposal, "approvers-changed", formValues.note, {
+      fromApproverIds: proposal.approverIds,
+      toApproverIds: nextApproverIds,
+      backToChain: formValues.isBackToChain,
+    });
   }
 
   async function requestProposalChanges(proposal: Proposal, note: string) {
@@ -328,5 +357,6 @@ export function useProposalsState(): ProposalsState {
     requestProposalChanges,
     declineProposal,
     withdrawProposal,
+    changeProposalApprovers,
   };
 }

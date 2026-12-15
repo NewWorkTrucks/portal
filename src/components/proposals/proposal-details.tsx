@@ -1,4 +1,4 @@
-import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, SkipForward, Undo2 } from "lucide-react";
+import { ArrowRight, Ban, Check, Clock, ExternalLink, MessageSquareWarning, PencilLine, SkipForward, Undo2, UsersRound } from "lucide-react";
 import Link from "next/link";
 import RelativeDate from "@/components/relative-date";
 import PersonName from "@/components/people/person-name";
@@ -45,7 +45,8 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
     permissions.canRequestChanges ||
     permissions.canEdit ||
     permissions.canDecline ||
-    permissions.canWithdraw;
+    permissions.canWithdraw ||
+    permissions.canChangeApprovers;
 
   return (
     <article className="flex flex-col gap-5 rounded-lg border bg-card p-4">
@@ -108,6 +109,11 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
           );
         })}
       </section>
+      {proposal.approversAssignedById && (
+        <p className="text-sm text-muted-foreground">
+          {getPersonName(proposal.approversAssignedById)} chose these approvers instead of the usual chain of command.
+        </p>
+      )}
       {proposal.status === "changes-requested" && (
         <p className="text-sm text-amber-700 dark:text-amber-400">
           Changes were asked for. Saving an edit sends it back to {getPersonName(proposal.approverIds[0])} to approve again.
@@ -159,6 +165,12 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
             <Button variant="outline" onClick={() => onOpenDialog({ kind: "decline", proposal })}>
               <Ban aria-hidden />
               Decline
+            </Button>
+          )}
+          {permissions.canChangeApprovers && (
+            <Button variant="outline" onClick={() => onOpenDialog({ kind: "change-approvers", proposal })}>
+              <UsersRound aria-hidden />
+              Change approvers
             </Button>
           )}
           {permissions.canWithdraw && (

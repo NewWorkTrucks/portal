@@ -3,6 +3,7 @@ import type { KanbanProposalEventRow, KanbanProposalRow } from "@/types/live/row
 import type {
   Proposal,
   ProposalApprovalFormValues,
+  ProposalApproversFormValues,
   ProposalEvent,
   ProposalFields,
 } from "@/types/proposal";
@@ -32,6 +33,7 @@ function toProposal(proposalRow: KanbanProposalRow): Proposal {
         : null,
     status: proposalRow.status,
     approverIds: proposalRow.approver_ids,
+    approversAssignedById: proposalRow.approvers_assigned_by,
     currentStep: proposalRow.current_step,
     version: proposalRow.version,
     taskId: proposalRow.task_id,
@@ -149,4 +151,13 @@ export function declineProposal(proposalId: string, note: string): Promise<Propo
 
 export function withdrawProposal(proposalId: string, note: string): Promise<Proposal> {
   return callProposalFunction("kanban_withdraw_proposal", { p_proposal_id: proposalId, p_note: note });
+}
+
+/** An admin (or anyone with the Proposals permission) chooses who approves, or goes back to the chain of command. */
+export function assignProposalApprovers(proposalId: string, formValues: ProposalApproversFormValues): Promise<Proposal> {
+  return callProposalFunction("kanban_assign_proposal_approvers", {
+    p_proposal_id: proposalId,
+    p_approver_ids: formValues.isBackToChain ? null : formValues.approverIds,
+    p_note: formValues.note,
+  });
 }

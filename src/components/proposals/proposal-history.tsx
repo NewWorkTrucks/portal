@@ -72,6 +72,19 @@ export default function ProposalHistory({ events, teamMembers }: ProposalHistory
                 ))}
               </ul>
             )}
+            {proposalEvent.details.toApproverIds && (
+              <p className="text-muted-foreground">
+                {proposalEvent.details.backToChain ? "Back to the chain of command: " : "Approvers: "}
+                {proposalEvent.details.fromApproverIds && (
+                  <>
+                    <span className="line-through">{proposalEvent.details.fromApproverIds.map(getPersonName).join(", ")}</span>{" "}
+                    →{" "}
+                  </>
+                )}
+                <span className="text-foreground">{proposalEvent.details.toApproverIds.map(getPersonName).join(", ")}</span>
+                . Approvals start again with {getPersonName(proposalEvent.details.toApproverIds[0])}.
+              </p>
+            )}
             {proposalEvent.note && <p className="whitespace-pre-wrap">{proposalEvent.note}</p>}
           </li>
         );

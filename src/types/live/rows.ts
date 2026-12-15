@@ -220,6 +220,7 @@ export type KanbanProposalRow = {
   estimated_turnaround_unit: KanbanTurnaroundUnit | null;
   status: ProposalStatus;
   approver_ids: string[];
+  approvers_assigned_by: string | null;
   current_step: number;
   version: number;
   task_id: string | null;
