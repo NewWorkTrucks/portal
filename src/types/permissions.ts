@@ -1,5 +1,5 @@
 /** Extra permissions an admin grants to people in one business (Settings → Permissions). Admins hold all of them. */
-export const PERMISSION_KEYS = ["people", "proposals", "insights", "portal_settings"] as const;
+export const PERMISSION_KEYS = ["people", "proposals", "insights", "portal_settings", "card_helpers"] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 

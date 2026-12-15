@@ -10,7 +10,8 @@ import {
 } from "@/constants/attachments";
 import { compressImageForUpload } from "@/lib/attachments";
 import { useBoardBusinesses } from "@/hooks/use-board-businesses";
-import { findStatusOfDraggable, findTaskById, groupTasksByStatus } from "@/lib/kanban";
+import { DEFAULT_KANBAN_HELPER_OPERATIONS } from "@/constants/kanban-helper-operations";
+import { findStatusOfDraggable, findTaskById, groupTasksByStatus, updateTaskById } from "@/lib/kanban";
 import {
   getAssignableTeamMembers,
   getKanbanTaskPermissions,
@@ -29,6 +30,7 @@ import { buildMentionables, resolveMentionedNames } from "@/lib/mentions";
 import { describeRequestError } from "@/lib/request-error";
 import { showErrorToast, showRequestErrorToast } from "@/lib/toast";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { assertKanbanPermission } from "@/lib/kanban-permissions";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanAuditLogEntry } from "@/types/audit-log";
 import type {
@@ -41,9 +43,11 @@ import type {
 } from "@/types/kanban";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
+import type { CardHelpersFormValues } from "@/types/kanban-helpers";
 import type {
   KanbanActivityRow,
   KanbanAttachmentRow,
+  KanbanTaskHelperRow,
   KanbanTaskRow,
   MentionGroupMemberRow,
   MentionGroupRow,
@@ -69,7 +73,7 @@ function toSafeFileName(fileName: string): string {
  * reloads. Other people's changes arrive through realtime within seconds.
  */
 export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardProviderProps) {
-  const { teamMembers, currentUser, currentBusiness } = useCurrentUser();
+  const { teamMembers, currentUser, currentBusiness, hasPermission } = useCurrentUser();
   const boardBusinesses = useBoardBusinesses();
   const supabase = getSupabaseBrowserClient();
 
@@ -108,7 +112,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
     const businessId = currentBusiness.id;
     const boardBusinessIds = boardBusinessIdsKey.split(",");
-    const [tasksResult, activityResult, attachmentsResult, groupsResult, groupMembersResult] =
+    const [tasksResult, activityResult, attachmentsResult, groupsResult, groupMembersResult, helpersResult] =
       await Promise.all([
         supabase.from("kanban_tasks").select("*").in("business_id", boardBusinessIds).order("position"),
         supabase
@@ -125,9 +129,15 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
           .order("uploaded_at", { ascending: false }),
         supabase.from("mention_groups").select("id, handle, label").eq("business_id", businessId),
         supabase.from("mention_group_members").select("mention_group_id, user_id"),
+        supabase.from("kanban_task_helpers").select("task_id, user_id"),
       ]);
     const loadError =
-      tasksResult.error ?? activityResult.error ?? attachmentsResult.error ?? groupsResult.error ?? groupMembersResult.error;
+      tasksResult.error ??
+      activityResult.error ??
+      attachmentsResult.error ??
+      groupsResult.error ??
+      groupMembersResult.error ??
+      helpersResult.error;
     if (loadError) {
       // Cards that already loaded stay on screen, with a toast. Otherwise, the board shows the error.
       if (hasLoadedRef.current) {
@@ -158,8 +168,21 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       attachmentsByTaskId.set(attachmentRow.task_id, taskAttachments);
     }
 
+    const helperNamesByTaskId = new Map<string, string[]>();
+    for (const helperRow of helpersResult.data as KanbanTaskHelperRow[]) {
+      const helperName = nameByUserId.get(helperRow.user_id);
+      if (helperName) {
+        helperNamesByTaskId.set(helperRow.task_id, [...(helperNamesByTaskId.get(helperRow.task_id) ?? []), helperName]);
+      }
+    }
+
     const tasks = taskRows.map((taskRow) =>
-      toKanbanTask(taskRow, nameByUserId, attachmentsByTaskId.get(taskRow.id) ?? []),
+      toKanbanTask(
+        taskRow,
+        nameByUserId,
+        attachmentsByTaskId.get(taskRow.id) ?? [],
+        helperNamesByTaskId.get(taskRow.id) ?? [],
+      ),
     );
     const titleByTaskId = new Map(tasks.map((task) => [task.id, task.title]));
     const groupMemberRows = groupMembersResult.data as MentionGroupMemberRow[];
@@ -324,6 +347,62 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       p_note: note,
       p_mentioned_user_ids: getMentionedUserIds(note),
     });
+  }
+
+  /**
+   * Saves the helper list and the operation checkboxes: adds and removes helpers, then sets the
+   * operations if they changed. Each change is logged with the same note. Stops at the first failure
+   * and resolves to its message, so the form can show it.
+   */
+  async function updateCardHelpers(task: KanbanTask, formValues: CardHelpersFormValues): Promise<string | null> {
+    assertKanbanPermission(
+      getKanbanTaskPermissions(currentUser, task, teamMembers, hasPermission("card_helpers")).canManageHelpers,
+      "You don't have permission to change the helpers on this card.",
+    );
+    if (!supabase) {
+      return "Live mode isn't set up.";
+    }
+
+    const previousHelperNames = task.helperNames ?? [];
+    const previousOperations = task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS;
+    const helperChanges: { functionName: string; params: Record<string, unknown> }[] = [
+      ...formValues.helperNames
+        .filter((helperName) => !previousHelperNames.includes(helperName))
+        .map((helperName) => ({
+          functionName: "kanban_add_card_helper",
+          params: { p_task_id: task.id, p_user_id: requireUserId(helperName), p_note: formValues.note },
+        })),
+      ...previousHelperNames
+        .filter((helperName) => !formValues.helperNames.includes(helperName))
+        .map((helperName) => ({
+          functionName: "kanban_remove_card_helper",
+          params: { p_task_id: task.id, p_user_id: requireUserId(helperName), p_note: formValues.note },
+        })),
+    ];
+    const isSameOperations =
+      previousOperations.length === formValues.operations.length &&
+      formValues.operations.every((operation) => previousOperations.includes(operation));
+    if (!isSameOperations) {
+      helperChanges.push({
+        functionName: "kanban_set_helper_operations",
+        params: { p_task_id: task.id, p_operations: formValues.operations, p_note: formValues.note },
+      });
+    }
+
+    for (const helperChange of helperChanges) {
+      const { error } = await supabase.rpc(helperChange.functionName, helperChange.params);
+      if (error) {
+        await loadBoard();
+        return error.message;
+      }
+    }
+    setTasksByStatus((previousTasksByStatus) =>
+      updateTaskById(previousTasksByStatus, task.id, {
+        helperNames: formValues.helperNames,
+        helperOperations: formValues.operations,
+      }),
+    );
+    return null;
   }
 
   async function archiveTask(task: KanbanTask, note: string) {
@@ -517,6 +596,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
         renameTask,
         setTaskRecurrence,
         changeTaskOwner,
+        updateCardHelpers,
         archiveTask,
         transitionTask,
         reorderTask,
@@ -525,7 +605,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
         addUpdateComment,
         attachFiles,
         removeAttachment,
-        getTaskPermissions: (task) => getKanbanTaskPermissions(currentUser, task, teamMembers),
+        getTaskPermissions: (task) =>
+          getKanbanTaskPermissions(currentUser, task, teamMembers, hasPermission("card_helpers")),
         getMoveDeniedReason: (task, newStatus) => getTaskMoveDeniedReason(currentUser, task, newStatus, teamMembers),
       }}
     >

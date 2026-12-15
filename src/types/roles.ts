@@ -26,6 +26,8 @@ export type KanbanRoleDefinition = {
 };
 
 export type KanbanTaskPermissions = {
+  /** Add or remove helpers and change what they may do (the primary owner, a manager, or the Manage card helpers grant). */
+  canManageHelpers: boolean;
   canEdit: boolean;
   canRename: boolean;
   canChangeOwner: boolean;

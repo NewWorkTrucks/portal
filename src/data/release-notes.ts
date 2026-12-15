@@ -1,4 +1,4 @@
-import { CalendarClock, KeyRound, Mail, Send, UsersRound } from "lucide-react";
+import { CalendarClock, KeyRound, Mail, Send, UserCheck, UsersRound } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -6,6 +6,24 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.11.0",
+    date: "2026-12-16",
+    notes: [
+      {
+        Icon: KeyRound,
+        title: "Sign in with a username",
+        description:
+          "Sign in with your email or your username, plus your password. Set or change your username in Settings, Profile.",
+      },
+      {
+        Icon: UserCheck,
+        title: "Helpers on a card",
+        description:
+          "Add helpers to a card, then choose what every helper can do: edit the card, move it, post daily updates and attach files. Helpers never reassign or review the card. Admins can give the Manage card helpers permission on the Permissions page.",
+      },
+    ],
+  },
   {
     version: "0.10.0",
     date: "2026-12-15",

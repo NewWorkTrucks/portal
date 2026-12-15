@@ -7,19 +7,19 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 type PasswordSignInFormProps = {
-  /** Signs in; resolves to an error message, or null when it worked. */
-  onSubmit: (email: string, password: string) => Promise<string | null>;
+  /** Signs in with an email or username; resolves to an error message, or null when it worked. */
+  onSubmit: (emailOrUsername: string, password: string) => Promise<string | null>;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Email and password sign-in (live mode). Accounts are created by an admin. */
+/** Email or username and password sign-in (live mode). Accounts are created by an admin. */
 export default function PasswordSignInForm({
   onSubmit,
 }: PasswordSignInFormProps) {
-  const [email, setEmail] = useState("");
+  const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [signInError, setSignInError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,18 +27,18 @@ export default function PasswordSignInForm({
   async function handleSubmitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const trimmedEmail = email.trim().toLowerCase();
-    const isEmailValid = EMAIL_PATTERN.test(trimmedEmail);
-    setEmailError(isEmailValid ? null : "Enter a valid email address.");
+    const trimmedLogin = login.trim().toLowerCase();
+    const isLoginValid = trimmedLogin !== "" && (!trimmedLogin.includes("@") || EMAIL_PATTERN.test(trimmedLogin));
+    setLoginError(isLoginValid ? null : "Enter your email or username.");
     setPasswordError(password ? null : "Enter your password.");
-    if (!isEmailValid || !password) {
+    if (!isLoginValid || !password) {
       return;
     }
 
     setIsSubmitting(true);
     setSignInError(null);
     try {
-      const errorMessage = await onSubmit(trimmedEmail, password);
+      const errorMessage = await onSubmit(trimmedLogin, password);
       if (errorMessage) {
         setSignInError(errorMessage);
       }
@@ -53,21 +53,20 @@ export default function PasswordSignInForm({
       noValidate
       className="flex flex-col gap-3"
     >
-      <Field data-invalid={Boolean(emailError)}>
-        <FieldLabel htmlFor="sign-in-email">Work email</FieldLabel>
+      <Field data-invalid={Boolean(loginError)}>
+        <FieldLabel htmlFor="sign-in-login">Email or username</FieldLabel>
         <Input
-          id="sign-in-email"
-          type="email"
+          id="sign-in-login"
           autoComplete="username"
-          value={email}
+          value={login}
           onChange={(event) => {
-            setEmail(event.target.value);
-            setEmailError(null);
+            setLogin(event.target.value);
+            setLoginError(null);
           }}
-          aria-invalid={Boolean(emailError)}
+          aria-invalid={Boolean(loginError)}
           autoFocus
         />
-        <FieldError>{emailError}</FieldError>
+        <FieldError>{loginError}</FieldError>
       </Field>
       <Field data-invalid={Boolean(passwordError)}>
         <FieldLabel htmlFor="sign-in-password">Password</FieldLabel>

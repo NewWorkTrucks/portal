@@ -4,23 +4,47 @@ import type { DataMode } from "@/types/data-mode";
 
 const SIGN_IN_NOT_SET_UP_MESSAGE = "Sign-in isn't set up.";
 
+const INVALID_LOGIN_MESSAGE = "Email or username or password is incorrect.";
+
+/**
+ * Resolves an email-or-username entry to the account's email. An entry with "@" is an email;
+ * otherwise the server looks up the username. Resolves to null when no account has it.
+ */
+async function resolveLoginEmail(login: string): Promise<string | null> {
+  if (login.includes("@")) {
+    return login;
+  }
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return null;
+  }
+  const { data, error } = await supabase.rpc("resolve_login_email", { p_login: login });
+  if (error) {
+    return null;
+  }
+  return data ?? null;
+}
+
 /** Resolves to an error message, or null once signed in (live mode). */
 export async function signInWithPassword(
-  email: string,
+  emailOrUsername: string,
   password: string,
 ): Promise<string | null> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) {
     return SIGN_IN_NOT_SET_UP_MESSAGE;
   }
+  const email = await resolveLoginEmail(emailOrUsername.trim());
+  if (!email) {
+    // Same message for an unknown username and a wrong password, so accounts can't be probed.
+    return INVALID_LOGIN_MESSAGE;
+  }
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (!error) {
     return null;
   }
   // Same message for an unknown email and a wrong password, so accounts can't be probed.
-  return error.code === "invalid_credentials"
-    ? "Email or password is incorrect."
-    : error.message;
+  return error.code === "invalid_credentials" ? INVALID_LOGIN_MESSAGE : error.message;
 }
 
 /** Resolves to an error message, or null once the signed-in account's password is changed. */

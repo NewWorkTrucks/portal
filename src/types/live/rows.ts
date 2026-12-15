@@ -14,6 +14,7 @@ export type ProfileRow = {
   id: string;
   full_name: string;
   mention_handle: string;
+  username: string | null;
   job_title: string;
   email: string | null;
   avatar_path: string | null;
@@ -65,6 +66,12 @@ export type MeetingAttendanceRow = {
   meeting_date: string;
 };
 
+/** One person on a card's helper list (kanban_task_helpers). */
+export type KanbanTaskHelperRow = {
+  task_id: string;
+  user_id: string;
+};
+
 export type KanbanTaskRow = {
   id: string;
   business_id: string;
@@ -85,6 +92,7 @@ export type KanbanTaskRow = {
   last_daily_update_at: string | null;
   daily_update_missed_on: string | null;
   reviewer_id: string | null;
+  helper_operations: string[];
   revision_notes: string | null;
   waiting_on_what: string | null;
   waiting_on_who: string | null;

@@ -59,10 +59,10 @@ export default function SignInPanel() {
   }
 
   async function handleSubmitPasswordSignIn(
-    email: string,
+    emailOrUsername: string,
     password: string,
   ): Promise<string | null> {
-    const errorMessage = await signInWithPassword(email, password);
+    const errorMessage = await signInWithPassword(emailOrUsername, password);
     if (!errorMessage) {
       // Google and email links are recorded by /auth/callback instead.
       await recordActivityEvent("sign-in");

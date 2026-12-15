@@ -20,6 +20,7 @@ export type CurrentUserContextValue = {
   selectBusiness: (businessId: string) => void;
   /** Saves the signed-in person's name and job title; resolves to an error message, or null when saved. */
   updateSignedInUserProfile: (profileFormValues: ProfileFormValues) => Promise<string | null>;
+  updateSignedInUsername: (username: string) => Promise<string | null>;
   /** Admins only: saves a person's name, title, manager and role in the current business; resolves to an error message, or null when saved. */
   updateTeamMember: (teamMemberId: string, teamMemberFormValues: TeamMemberFormValues) => Promise<string | null>;
   /** Extra permissions people hold, in every business the signed-in person can see (Settings → Permissions). */

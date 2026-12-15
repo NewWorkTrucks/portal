@@ -7,6 +7,7 @@ import type {
   KanbanTaskPriority,
   KanbanTurnaroundUnit,
 } from "@/types/kanban";
+import type { KanbanHelperOperation } from "@/types/kanban-helpers";
 import type { KanbanStageTransition } from "@/types/kanban-stages";
 import type { KanbanActivityRow, KanbanAttachmentRow, KanbanTaskRow } from "@/types/live/rows";
 
@@ -37,6 +38,7 @@ export function toKanbanTask(
   taskRow: KanbanTaskRow,
   nameByUserId: Map<string, string>,
   attachments: KanbanAttachment[],
+  helperNames: string[],
 ): KanbanTask {
   return {
     id: taskRow.id,
@@ -64,6 +66,8 @@ export function toKanbanTask(
     lastDailyUpdateAt: taskRow.last_daily_update_at ?? undefined,
     dailyUpdateMissedOn: taskRow.daily_update_missed_on ?? undefined,
     reviewerName: taskRow.reviewer_id ? nameByUserId.get(taskRow.reviewer_id) : undefined,
+    helperNames,
+    helperOperations: taskRow.helper_operations as KanbanHelperOperation[],
     revisionNotes: taskRow.revision_notes ?? undefined,
     recurrence:
       taskRow.recurrence && taskRow.recurrence_time
