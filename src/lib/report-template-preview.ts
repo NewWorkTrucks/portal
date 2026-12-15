@@ -1,5 +1,7 @@
 import { ALL_REPORT_PLACEHOLDERS, REPORT_STAGE_EXPLANATIONS } from "@/constants/report-templates";
+import { parseRichNote } from "@/lib/rich-note";
 import type { PreviewCard, PreviewData, ReportStage } from "@/types/report-templates";
+import type { RichNoteInline } from "@/types/rich-note";
 
 /**
  * Mirrors the server's renderer for the editor's preview, so the preview shows what the email will say.
@@ -8,12 +10,60 @@ import type { PreviewCard, PreviewData, ReportStage } from "@/types/report-templ
 const TOKEN_PATTERN = /\{\{\s*([^{}]+?)\s*\}\}/g;
 const STAGE_PREFIX = "stage:";
 const STAGE_NAMES = Object.keys(REPORT_STAGE_EXPLANATIONS) as ReportStage[];
+/** How many characters of a card's latest note a report shows. */
+const NOTE_MAX_LENGTH = 120;
+const LIST_ITEM_PREFIX = "• ";
+const ELLIPSIS = "…";
 
 function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (character) => {
     const escapes: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
     return escapes[character] ?? character;
   });
+}
+
+/** The whole note on one line: line breaks become spaces and list items start with "• ". */
+function parseNoteAsOneLine(note: string): RichNoteInline[] {
+  const separator: RichNoteInline = { kind: "text", text: " " };
+  return parseRichNote(note).flatMap((block, blockIndex) => {
+    const lines =
+      block.kind === "paragraph"
+        ? [block.inlines]
+        : block.items.map((listItem): RichNoteInline[] => [{ kind: "text", text: LIST_ITEM_PREFIX }, ...listItem.inlines]);
+    return lines.flatMap((lineInlines, lineIndex) => (blockIndex > 0 || lineIndex > 0 ? [separator, ...lineInlines] : lineInlines));
+  });
+}
+
+/** Writes inlines until the budget of visible characters is used; tags that open always close. */
+function renderNoteInlinesHtml(inlines: RichNoteInline[], budget: { remaining: number; isCut: boolean }): string {
+  let html = "";
+  for (const inline of inlines) {
+    if (budget.remaining <= 0) {
+      budget.isCut = true;
+      break;
+    }
+    if (inline.kind === "text" || inline.kind === "break") {
+      const text = inline.kind === "text" ? inline.text.replace(/\s+/g, " ") : " ";
+      const shownText = text.slice(0, budget.remaining);
+      if (shownText.length < text.length) budget.isCut = true;
+      budget.remaining -= shownText.length;
+      html += escapeHtml(shownText);
+      continue;
+    }
+    const innerHtml = renderNoteInlinesHtml(inline.children, budget);
+    if (!innerHtml) continue;
+    if (inline.kind === "bold") html += `<strong>${innerHtml}</strong>`;
+    else if (inline.kind === "italic") html += `<em>${innerHtml}</em>`;
+    else html += `<a href="${escapeHtml(inline.href)}" style="color:#0f7a5a">${innerHtml}</a>`;
+  }
+  return html;
+}
+
+/** A note as one line of HTML with bold, italics and links kept, like the server's renderNoteAsHtml. */
+function renderNoteHtml(note: string): string {
+  const budget = { remaining: NOTE_MAX_LENGTH, isCut: false };
+  const html = renderNoteInlinesHtml(parseNoteAsOneLine(note), budget).trim();
+  return budget.isCut ? `${html}${ELLIPSIS}` : html;
 }
 
 /** Placeholders the template uses that aren't known. Saving is refused while this isn't empty. */
@@ -37,7 +87,7 @@ function renderStageHtml(stage: ReportStage, cards: PreviewCard[]): string | nul
           .join(" · "),
       );
       const note = card.latestNote
-        ? `<br><span style="color:#5f6b7a">&ldquo;${escapeHtml(card.latestNote.slice(0, 120))}&rdquo;</span>`
+        ? `<br><span style="color:#5f6b7a">${renderNoteHtml(card.latestNote)}</span>`
         : "";
       return `<li style="margin:0 0 6px"><span style="color:#0f7a5a">${escapeHtml(card.title)}</span>${details ? ` <span style="color:#5f6b7a">· ${details}</span>` : ""}${note}</li>`;
     })
