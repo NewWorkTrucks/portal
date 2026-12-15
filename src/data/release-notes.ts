@@ -1,0 +1,47 @@
+import { CalendarClock, KeyRound, Mail, Send, UsersRound } from "lucide-react";
+import type { ReleaseNotesEntry } from "@/types/release-notes";
+
+/**
+ * What changed in each release, newest first, in plain words for everyone who uses the portal.
+ * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
+ */
+export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.10.0",
+    date: "2026-12-15",
+    notes: [
+      {
+        Icon: UsersRound,
+        title: "Choose who approves a proposal",
+        description:
+          "Admins can pick approvers from any team, then give the approved card to anyone in the business. Open a proposal and select Change approvers.",
+      },
+      {
+        Icon: Mail,
+        title: "Report emails keep your formatting",
+        description: "Card updates in report emails now show their sections and lists, without the quote marks.",
+      },
+    ],
+  },
+  {
+    version: "0.9.0",
+    date: "2026-12-14",
+    notes: [
+      {
+        Icon: KeyRound,
+        title: "Permissions page",
+        description: "Admins grant access to each business from Settings, Permissions.",
+      },
+      {
+        Icon: CalendarClock,
+        title: "Weekly report emails",
+        description: "Leadership gets a Friday summary of what was done and a Monday list of priorities.",
+      },
+      {
+        Icon: Send,
+        title: "Reports page",
+        description: "Admins manage recipients, email templates, test sends and the send log in one place.",
+      },
+    ],
+  },
+];

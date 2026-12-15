@@ -6,6 +6,7 @@ import HintTooltip from "@/components/hint-tooltip";
 import { useProposals } from "@/components/proposals/proposals-provider";
 import { Badge } from "@/components/ui/badge";
 import { useNavigationGroups } from "@/hooks/use-navigation-groups";
+import { useWhatsNewUnread } from "@/hooks/use-whats-new-unread";
 import { cn } from "@/lib/utils";
 import type { PortalNavigationLinksProps } from "@/types/portal-navigation";
 
@@ -18,6 +19,7 @@ export default function PortalNavigationLinks({ isCollapsed = false, onSelectLin
   const pathname = usePathname();
   const navigationGroups = useNavigationGroups();
   const { waitingForYou } = useProposals();
+  const { hasUnread: hasUnreadReleaseNotes } = useWhatsNewUnread();
 
   return (
     <nav aria-label="Portal" className="flex flex-col gap-5">
@@ -30,6 +32,7 @@ export default function PortalNavigationLinks({ isCollapsed = false, onSelectLin
             {navigationGroup.items.map((navigationItem) => {
               const isCurrentPage = getIsCurrentSection(pathname, navigationItem.href);
               const waitingCount = navigationItem.feature === "proposals" ? waitingForYou.length : 0;
+              const hasUnreadDot = navigationItem.href === "/whats-new" && hasUnreadReleaseNotes && !isCurrentPage;
 
               return (
                 <li key={navigationItem.href}>
@@ -54,6 +57,15 @@ export default function PortalNavigationLinks({ isCollapsed = false, onSelectLin
                     >
                       <navigationItem.Icon aria-hidden className="size-4 shrink-0" />
                       <span className={cn(isCollapsed && "sr-only")}>{navigationItem.label}</span>
+                      {hasUnreadDot && (
+                        <>
+                          <span
+                            aria-hidden
+                            className={cn("size-2 rounded-full bg-primary", isCollapsed ? "absolute top-1.5 right-1.5" : "ml-auto")}
+                          />
+                          <span className="sr-only">, new release notes</span>
+                        </>
+                      )}
                       {waitingCount > 0 && (
                         <>
                           {isCollapsed ? (
