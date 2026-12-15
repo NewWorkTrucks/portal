@@ -91,7 +91,7 @@ export const SAMPLE_PREVIEW_DATA: PreviewData = {
   },
   stages: {
     done: [
-      { title: "Website quote form fix", ownerName: "Robin", daysInStage: "today", latestNote: "**Progress:** shipped to production\n- Quote form saves again\n- _Checked_ on Safari" },
+      { title: "Website quote form fix", ownerName: "Robin", daysInStage: "today", latestNote: "**Progress (On track):**\n- Quote form saves again\n- _Checked_ on Safari\n\n**Next:** Watch for new quotes\n\n**Issues:** None" },
       { title: "Truck photo upload", ownerName: "Robin", daysInStage: "today" },
     ],
     stuck: [{ title: "Fleet insurance renewal", ownerName: "Robin", daysInStage: "3 days", latestNote: "Waiting on carrier quote" }],
