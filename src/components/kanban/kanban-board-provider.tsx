@@ -57,6 +57,7 @@ import type {
   KanbanTaskFormValues,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import type { CardHelpersFormValues } from "@/types/kanban-helpers";
 import { getNextMockTicketLabel } from "@/data/mock-kanban-tasks";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
@@ -85,6 +86,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     signedInUser,
     isSimulatingUser,
     currentBusiness,
+    hasPermission,
   } = useCurrentUser();
   const boardBusinesses = useBoardBusinesses();
 
@@ -236,7 +238,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
   }
 
   function getTaskPermissions(task: KanbanTask) {
-    return getKanbanTaskPermissions(currentUser, task, allTeamMembers);
+    return getKanbanTaskPermissions(currentUser, task, allTeamMembers, hasPermission("card_helpers"));
   }
 
   function getMoveDeniedReason(task: KanbanTask, newStatus: KanbanStatus) {
@@ -319,6 +321,21 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       updateTaskById(previousTasksByStatus, task.id, { ownerName, assignedByName: currentUser.name, latestNote: note }),
     );
     await recordAuditLogEntry(task, "owner-changed", `Owner: ${task.ownerName} → ${ownerName}`, note);
+  }
+
+  /** Mock mode: the helper list and checkboxes change in this browser tab only. */
+  async function updateCardHelpers(task: KanbanTask, formValues: CardHelpersFormValues): Promise<string | null> {
+    assertKanbanPermission(
+      getTaskPermissions(task).canManageHelpers,
+      "You don't have permission to change the helpers on this card.",
+    );
+    setTasksByStatus((previousTasksByStatus) =>
+      updateTaskById(previousTasksByStatus, task.id, {
+        helperNames: formValues.helperNames,
+        helperOperations: formValues.operations,
+      }),
+    );
+    return null;
   }
 
   async function archiveTask(task: KanbanTask, note: string) {
@@ -521,6 +538,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
         renameTask,
         setTaskRecurrence,
         changeTaskOwner,
+        updateCardHelpers,
         archiveTask,
         transitionTask,
         // Mock order lives only in this browser, so there is nothing to save.

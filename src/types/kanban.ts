@@ -11,6 +11,7 @@ import type {
   KanbanWaitingDetails,
 } from "@/types/kanban-stages";
 import type { Mentionable } from "@/types/mention";
+import type { CardHelpersFormValues, KanbanHelperOperation } from "@/types/kanban-helpers";
 import type { KanbanTaskPermissions } from "@/types/roles";
 import type { RequestErrorDescription } from "@/types/request-error";
 import type { TeamMember } from "@/types/team";
@@ -86,6 +87,10 @@ export type KanbanTask = {
   completionSummary?: KanbanCompletionSummary;
   /** How the card repeats, if it does (US-1.3). */
   recurrence?: KanbanRecurrence;
+  /** People helping on the card, by name (card helpers). */
+  helperNames?: string[];
+  /** What every helper on the card may do. Undefined means the database default: all of them. */
+  helperOperations?: KanbanHelperOperation[];
 };
 
 /** How far a card's subtasks have got: Done out of all (not archived). */
@@ -249,6 +254,8 @@ export type KanbanBoardContextValue = {
   /** Sets, changes or (with null) removes how a card repeats (US-1.3). Heads and admins only. */
   setTaskRecurrence: (task: KanbanTask, values: KanbanRecurrenceFormValues) => Promise<void>;
   changeTaskOwner: (task: KanbanTask, ownerName: string, note: string) => Promise<void>;
+  /** Saves the helper list and the operation checkboxes for every helper on the card, in one note. */
+  updateCardHelpers: (task: KanbanTask, formValues: CardHelpersFormValues) => Promise<string | null>;
   archiveTask: (task: KanbanTask, note: string) => Promise<void>;
   /**
    * Moves a card into a new stage with that stage's required details. For drags the card is

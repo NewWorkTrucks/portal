@@ -20,6 +20,7 @@ import {
   TextCursorInput,
   Timer,
   UserRoundPen,
+  UserPlus,
   Link2,
 } from "lucide-react";
 import RelativeDate from "@/components/relative-date";
@@ -29,6 +30,8 @@ import AttachmentPicker from "@/components/attachment-picker";
 import AttachmentGrid from "@/components/attachments/attachment-grid";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
+import { DEFAULT_KANBAN_HELPER_OPERATIONS, KANBAN_HELPER_OPERATION_OPTIONS } from "@/constants/kanban-helper-operations";
+import KanbanCardHelpersDialog from "@/components/kanban/kanban-card-helpers-dialog";
 import KanbanRecurrenceDialog from "@/components/kanban/kanban-recurrence-dialog";
 import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
 import KanbanSubtaskToday from "@/components/kanban/kanban-subtask-today";
@@ -115,6 +118,7 @@ export default function KanbanTaskDetailsPanel({
   // Remembered per card, so opening another card starts with the short list again.
   const [taskIdWithAllAttachmentsShown, setTaskIdWithAllAttachmentsShown] = useState<string | null>(null);
   const [isRecurrenceDialogOpen, setIsRecurrenceDialogOpen] = useState(false);
+  const [isHelpersDialogOpen, setIsHelpersDialogOpen] = useState(false);
 
   const column = task ? KANBAN_COLUMNS.find((kanbanColumn) => kanbanColumn.status === task.status) : undefined;
   const priorityLabel = task
@@ -376,6 +380,58 @@ export default function KanbanTaskDetailsPanel({
               onOpenChange={setIsRecurrenceDialogOpen}
               onSubmit={handleSubmitRecurrence}
             />
+          </section>
+        )}
+
+        {(taskPermissions.canManageHelpers || (task.helperNames?.length ?? 0) > 0) && (
+          <section aria-labelledby="task-details-helpers" className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="task-details-helpers" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <UserPlus aria-hidden className="size-3.5" />
+                Helpers
+              </h3>
+              {taskPermissions.canManageHelpers && (
+                <Button variant="outline" size="sm" onClick={() => setIsHelpersDialogOpen(true)}>
+                  <UserPlus aria-hidden />
+                  Edit helpers
+                </Button>
+              )}
+            </div>
+            {task.helperNames && task.helperNames.length > 0 ? (
+              <>
+                <ul className="flex flex-col gap-1.5">
+                  {task.helperNames.map((helperName) => (
+                    <li key={helperName} className="flex items-center gap-2 text-sm">
+                      <UserAvatar name={helperName} className="size-5 shrink-0" />
+                      <PersonName name={helperName} />
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-muted-foreground">
+                  Every helper can:{" "}
+                  {(task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS).length === 0
+                    ? "nothing yet."
+                    : (task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS)
+                        .map(
+                          (operation) =>
+                            KANBAN_HELPER_OPERATION_OPTIONS.find((option) => option.value === operation)?.label ??
+                            operation,
+                        )
+                        .join(", ")
+                        .toLowerCase()}
+                  .
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">No helpers yet.</p>
+            )}
+            {taskPermissions.canManageHelpers && (
+              <KanbanCardHelpersDialog
+                task={task}
+                isOpen={isHelpersDialogOpen}
+                onOpenChange={setIsHelpersDialogOpen}
+              />
+            )}
           </section>
         )}
 

@@ -1,6 +1,8 @@
+import { DEFAULT_KANBAN_HELPER_OPERATIONS } from "@/constants/kanban-helper-operations";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import { getColumnTitle } from "@/lib/kanban";
 import type { KanbanStatus, KanbanTask } from "@/types/kanban";
+import type { KanbanHelperOperation } from "@/types/kanban-helpers";
 import type { KanbanTaskPermissions } from "@/types/roles";
 import type { TeamMember } from "@/types/team";
 
@@ -95,33 +97,60 @@ export function getAssignableTeamMembers(
   return candidates.filter((candidate) => isInReportingLine(user, candidate, everyone));
 }
 
+/** Whether `user` is on the card's helper list. Mirrors kanban_private.can's helper check. */
+function isTaskHelper(user: TeamMember, task: KanbanTask): boolean {
+  return task.helperNames?.includes(user.name) ?? false;
+}
+
+/** The card's operation checkboxes; undefined means the database default, all of them. */
+function getHelperOperations(task: KanbanTask): KanbanHelperOperation[] {
+  return task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS;
+}
+
+/**
+ * What `user` may do with `task`. `hasCardHelpersGrant` is whether they hold the Manage card helpers
+ * permission in the card's business. Mirrors kanban_private.can and kanban_private.can_manage_card_helpers.
+ */
 export function getKanbanTaskPermissions(
   user: TeamMember,
   task: KanbanTask,
   everyone: TeamMember[],
+  hasCardHelpersGrant: boolean,
 ): KanbanTaskPermissions {
   const capabilities = KANBAN_ROLE_DEFINITIONS[user.role].capabilities;
   const isOwner = isTaskOwner(user, task);
+  const isHelper = isTaskHelper(user, task);
+  const helperOperations = getHelperOperations(task);
+  const helperCanEdit = isHelper && helperOperations.includes("edit");
+  const helperCanMove = isHelper && helperOperations.includes("move");
+  const helperCanPostDailyUpdate = isHelper && helperOperations.includes("daily-update");
+  const helperCanAttach = isHelper && helperOperations.includes("attachments");
   // US-3.4: only department heads and admins edit cards; members work on the ones they're given.
-  const canEdit = capabilities.canEditAnyTask;
+  // A helper gets editing only when the card's checkbox allows it.
+  const canEdit = capabilities.canEditAnyTask || helperCanEdit;
   // The card's reviewer, its assigner, approves or returns it (US-4.7). So can any department head or
-  // admin (changed 2026-12-03).
+  // admin (changed 2026-12-03). A helper never reviews, even as the assigned reviewer.
   const canReview =
-    task.status === "needs-review" && (task.reviewerName === user.name || capabilities.canMoveAnyTask);
+    task.status === "needs-review" &&
+    !isHelper &&
+    (task.reviewerName === user.name || capabilities.canMoveAnyTask);
 
   return {
+    canManageHelpers: isOwner || capabilities.canMoveAnyTask || hasCardHelpersGrant,
     canEdit,
     canRename: canEdit,
     // G6: only cards held by you or people who report to you can be handed on.
     canChangeOwner:
       capabilities.canReassignAnyTask && isOwnerInReportingLine(user, task, everyone),
     canArchive: capabilities.canArchiveTasks,
-    canMove: isOwner || capabilities.canMoveAnyTask || canReview,
-    canPostDailyUpdate: task.status === "working-on-it" && (isOwner || canEdit),
+    canMove: isOwner || capabilities.canMoveAnyTask || canReview || helperCanMove,
+    canPostDailyUpdate:
+      task.status === "working-on-it" &&
+      (isOwner || capabilities.canEditAnyTask || helperCanPostDailyUpdate),
     canReview,
     // Department heads and admins finish their own cards without a review.
     canCloseOwnCard: isOwner && capabilities.canMoveAnyTask,
-    canManageAttachments: isOwner || canEdit,
+    canManageAttachments: isOwner || canEdit || helperCanAttach,
     // Updates don't change the card, so anyone who can see it may post one; the business
     // check in the board provider keeps it to the card's own business.
     canAddUpdate: true,
@@ -135,7 +164,8 @@ export function getTaskMoveDeniedReason(
   newStatus: KanbanStatus,
   teamMembers: TeamMember[],
 ): string | null {
-  const taskPermissions = getKanbanTaskPermissions(user, task, teamMembers);
+  // Moving a card doesn't depend on the Manage card helpers grant, so it is passed as false here.
+  const taskPermissions = getKanbanTaskPermissions(user, task, teamMembers, false);
 
   if (!taskPermissions.canMove) {
     return "You can only move your own cards.";
