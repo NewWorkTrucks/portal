@@ -311,7 +311,7 @@
  */
 :root:not([data-low-spec]) {
   background:
-    radial-gradient(80% 70% at 12% 108%, #f4c49a 0%, transparent 68%),
+    radial-gradient(80% 70% at 12% 108%, color-mix(in oklch, var(--primary) 32%, transparent) 0%, transparent 68%),
     radial-gradient(55% 50% at 96% -6%, color-mix(in oklch, var(--primary) 28%, transparent) 0%, transparent 70%),
     #f1ece4;
   background-attachment: fixed;
@@ -349,7 +349,7 @@
 
 :root.dark:not([data-low-spec]) {
   background:
-    radial-gradient(80% 70% at 12% 108%, #7a4623 0%, transparent 68%),
+    radial-gradient(80% 70% at 12% 108%, color-mix(in oklch, var(--primary) 55%, transparent) 0%, transparent 68%),
     radial-gradient(55% 50% at 96% -6%, color-mix(in oklch, var(--primary) 50%, transparent) 0%, transparent 70%),
     #130f0c;
   background-attachment: fixed;
