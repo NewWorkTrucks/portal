@@ -18,6 +18,23 @@ export async function updateMyProfile(userId: string, profileFormValues: Profile
   return error ? error.message : null;
 }
 
+/**
+ * Sets the username a person signs in with (live mode). The person can set their own; an admin of a
+ * shared business can set a teammate's. The database checks the format and that it's free.
+ * Resolves to an error message, or null when saved.
+ */
+export async function setProfileUsername(personId: string, username: string): Promise<string | null> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return "Live mode isn't set up.";
+  }
+  const { error } = await supabase.rpc("set_profile_username", {
+    p_person_id: personId,
+    p_username: username,
+  });
+  return error ? error.message : null;
+}
+
 /** Signed links for profile photos, keyed by storage path (live mode). Missing paths get no link. */
 export async function getProfilePhotoUrls(photoPaths: string[]): Promise<Map<string, string>> {
   const supabase = getSupabaseBrowserClient();

@@ -3,7 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { getProfilePhotoUrls, replaceMyProfilePhoto, updateMyProfile } from "@/api/profile";
+import { getProfilePhotoUrls, replaceMyProfilePhoto, setProfileUsername, updateMyProfile } from "@/api/profile";
 import { setPermissionGrantsInBusiness } from "@/api/permissions";
 import { updateTeamMemberInBusiness } from "@/api/team";
 import { CurrentUserContext } from "@/components/current-user-provider";
@@ -106,6 +106,7 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
           email: profile.email ?? undefined,
           photoUrl: profile.avatar_path ? loadState.photoUrlByPath.get(profile.avatar_path) : undefined,
           mentionHandle: profile.mention_handle,
+          username: profile.username ?? undefined,
           role: currentMembership?.role ?? "member",
           reportsToId: profile.reports_to ?? undefined,
           businessIds: profileMemberships.map((membership) => membership.business_id),
@@ -140,6 +141,22 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
                     profile.id === signedInUser.id
                       ? { ...profile, full_name: profileFormValues.fullName, job_title: profileFormValues.jobTitle }
                       : profile,
+                  ),
+                }
+              : previousLoadState,
+          );
+        }
+        return errorMessage;
+      },
+      updateSignedInUsername: async (username: string) => {
+        const errorMessage = await setProfileUsername(signedInUser.id, username);
+        if (!errorMessage) {
+          setLoadState((previousLoadState) =>
+            previousLoadState.status === "ready"
+              ? {
+                  ...previousLoadState,
+                  profiles: previousLoadState.profiles.map((profile) =>
+                    profile.id === signedInUser.id ? { ...profile, username: username.trim().toLowerCase() } : profile,
                   ),
                 }
               : previousLoadState,
@@ -249,7 +266,9 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
       }
 
       const [profilesResult, membershipsResult, businessesResult, permissionGrantsResult] = await Promise.all([
-        supabase.from("profiles").select("id, full_name, mention_handle, job_title, email, avatar_path, reports_to"),
+        supabase
+          .from("profiles")
+          .select("id, full_name, mention_handle, username, job_title, email, avatar_path, reports_to"),
         supabase.from("business_memberships").select("business_id, user_id, role"),
         supabase.from("businesses").select("id, slug, name, short_name").order("name"),
         supabase.from("permission_grants").select("business_id, user_id, permission"),

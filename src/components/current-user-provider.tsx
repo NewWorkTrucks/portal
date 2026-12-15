@@ -77,6 +77,16 @@ export function CurrentUserProvider({
     return null;
   }
 
+  async function updateSignedInUsername(username: string) {
+    // Mock mode: kept in this browser tab only.
+    setTeamMembers((previousTeamMembers) =>
+      previousTeamMembers.map((teamMember) =>
+        teamMember.id === signedInUser.id ? { ...teamMember, username: username.trim().toLowerCase() } : teamMember,
+      ),
+    );
+    return null;
+  }
+
   async function updateSignedInUserPhoto(photoFile: File | null) {
     // Mock mode: a link to the file in this browser tab only.
     const photoUrl = photoFile ? URL.createObjectURL(photoFile) : undefined;
@@ -133,6 +143,7 @@ export function CurrentUserProvider({
         selectBusiness,
         updateSignedInUserProfile,
         updateSignedInUserPhoto,
+        updateSignedInUsername,
         updateTeamMember,
         permissionGrants,
         hasPermission: (permission: PermissionKey) =>

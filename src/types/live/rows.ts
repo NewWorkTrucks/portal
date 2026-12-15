@@ -14,6 +14,7 @@ export type ProfileRow = {
   id: string;
   full_name: string;
   mention_handle: string;
+  username: string | null;
   job_title: string;
   email: string | null;
   avatar_path: string | null;

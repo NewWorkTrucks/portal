@@ -13,6 +13,8 @@ export type TeamMember = {
   reportsToId?: string;
   /** What @mentions use; defaults to the name without spaces. */
   mentionHandle?: string;
+  /** Optional login name, used with the password to sign in. */
+  username?: string;
   /** Businesses this person can see and work in (E4-2). */
   businessIds: string[];
 };
