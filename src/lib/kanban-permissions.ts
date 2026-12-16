@@ -144,9 +144,8 @@ export function getKanbanTaskPermissions(
       capabilities.canReassignAnyTask && isOwnerInReportingLine(user, task, everyone),
     canArchive: capabilities.canArchiveTasks,
     canMove: isOwner || capabilities.canMoveAnyTask || canReview || helperCanMove,
-    canPostDailyUpdate:
-      task.status === "working-on-it" &&
-      (isOwner || capabilities.canEditAnyTask || helperCanPostDailyUpdate),
+    // Only the owner and helpers with the daily-update checkbox post daily updates, even for managers.
+    canPostDailyUpdate: task.status === "working-on-it" && (isOwner || helperCanPostDailyUpdate),
     canReview,
     // Department heads and admins finish their own cards without a review.
     canCloseOwnCard: isOwner && capabilities.canMoveAnyTask,
