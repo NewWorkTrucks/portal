@@ -3,12 +3,10 @@
 import { ExternalLink, FileText, ListChecks, MessageSquareText, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getMeetingArtifact } from "@/api/meeting-artifacts";
-import { useDataMode } from "@/components/data-mode-provider";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getMockMeetingArtifact } from "@/data/mock-calendar-events";
 import { describeRequestError } from "@/lib/request-error";
 import type { MeetingArtifact, MeetingDetailDialogProps } from "@/types/meeting-artifact";
 import type { RequestErrorDescription } from "@/types/request-error";
@@ -40,10 +38,9 @@ export default function MeetingDetailDialog({
   open,
   onOpenChange,
 }: MeetingDetailDialogProps) {
-  const { dataMode } = useDataMode();
   const [artifactLoadState, setArtifactLoadState] = useState<ArtifactLoadState | null>(null);
   const [transcriptSearchText, setTranscriptSearchText] = useState("");
-  const requestKey = `${dataMode}|${meetingId}|${occurrenceDate}`;
+  const requestKey = `${meetingId}|${occurrenceDate}`;
   const currentResult = artifactLoadState?.requestKey === requestKey ? artifactLoadState.result : null;
 
   useEffect(() => {
@@ -53,7 +50,7 @@ export default function MeetingDetailDialog({
     let isCancelled = false;
     async function loadArtifact() {
       try {
-        const artifact = dataMode === "mock" ? getMockMeetingArtifact(meetingId) : await getMeetingArtifact(meetingId, occurrenceDate);
+        const artifact = await getMeetingArtifact(meetingId, occurrenceDate);
         if (!isCancelled) {
           setArtifactLoadState({ requestKey, result: { status: "ready", artifact } });
         }
@@ -70,7 +67,7 @@ export default function MeetingDetailDialog({
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, meetingId, occurrenceDate, open, requestKey]);
+  }, [meetingId, occurrenceDate, open, requestKey]);
 
   const artifact = currentResult?.status === "ready" ? currentResult.artifact : null;
   const isLoading = currentResult === null;
