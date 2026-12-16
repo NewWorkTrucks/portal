@@ -10,12 +10,16 @@ type UnreadOnlyPreferenceValue = {
   setUnreadOnly: (isUnreadOnly: boolean) => void;
 };
 
+// On by default: someone catching up wants what's still open first.
+const UNREAD_ONLY_DEFAULT = true;
+
 function readStoredUnreadOnly(): boolean {
   try {
-    return window.localStorage.getItem(UNREAD_ONLY_STORAGE_KEY) === "true";
+    const storedValue = window.localStorage.getItem(UNREAD_ONLY_STORAGE_KEY);
+    return storedValue === null ? UNREAD_ONLY_DEFAULT : storedValue === "true";
   } catch {
-    // Storage can be blocked; the switch then just resets on reload.
-    return false;
+    // Storage can be blocked; the default then applies on every load.
+    return UNREAD_ONLY_DEFAULT;
   }
 }
 
@@ -33,7 +37,7 @@ function subscribeToUnreadOnly(onChange: () => void): () => void {
  * changes it in the other, and it's remembered on this device.
  */
 export function useUnreadOnlyPreference(): UnreadOnlyPreferenceValue {
-  const isUnreadOnly = useSyncExternalStore(subscribeToUnreadOnly, readStoredUnreadOnly, () => false);
+  const isUnreadOnly = useSyncExternalStore(subscribeToUnreadOnly, readStoredUnreadOnly, () => UNREAD_ONLY_DEFAULT);
 
   const setUnreadOnly = useCallback((nextIsUnreadOnly: boolean) => {
     try {
