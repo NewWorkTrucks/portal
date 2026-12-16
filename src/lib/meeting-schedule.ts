@@ -34,8 +34,6 @@ export function doesRuleOccurOn(rule: KanbanRecurrenceRule, date: string): boole
   const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
 
   switch (rule.frequency) {
-    case "daily":
-      return (getDayNumber(date) - getDayNumber(startDate)) % interval === 0;
     case "weekly": {
       const mondayNumber = getDayNumber(date) - getIsoWeekday(date);
       const startMondayNumber = getDayNumber(startDate) - getIsoWeekday(startDate);

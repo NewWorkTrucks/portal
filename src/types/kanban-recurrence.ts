@@ -1,5 +1,5 @@
 /** How often a card repeats (US-1.3). Mirrors kanban_tasks.recurrence in the database. */
-export type KanbanRecurrenceFrequency = "daily" | "weekly" | "monthly" | "yearly";
+export type KanbanRecurrenceFrequency = "weekly" | "monthly" | "yearly";
 
 /** Monthly repeats follow the date (the 15th) or the weekday (the second Tuesday). */
 export type KanbanRecurrenceMonthlyBy = "day-of-month" | "weekday-of-month";
@@ -34,7 +34,6 @@ export type KanbanRecurrence = {
 /** The quick choices, like Google Calendar's repeat menu. */
 export type KanbanRecurrencePresetId =
   | "none"
-  | "daily"
   | "weekly"
   | "monthly"
   | "yearly"
