@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
+import { hasDailyUpdateToday } from "@/lib/daily-tasks";
 import {
   ContextMenuContent,
   ContextMenuGroup,
@@ -33,10 +34,11 @@ import type { KanbanTaskMenuProps } from "@/types/kanban";
 
 /** The right-click menu for a task, shared by board cards and list rows. */
 export default function KanbanTaskContextMenuContent({ task, taskActions }: KanbanTaskMenuProps) {
-  const { getTaskPermissions, assignableTeamMembers } = useKanbanBoard();
+  const { getTaskPermissions, assignableTeamMembers, auditLogEntries } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
 
   const taskPermissions = getTaskPermissions(task);
+  const hasPostedDailyUpdateToday = hasDailyUpdateToday(task.id, auditLogEntries);
   const isAnyActionLimited =
     !taskPermissions.canChangeOwner ||
     !taskPermissions.canEdit ||
@@ -95,20 +97,31 @@ export default function KanbanTaskContextMenuContent({ task, taskActions }: Kanb
 
       <ContextMenuSeparator />
       <ContextMenuGroup>
-        <ContextMenuItem
-          disabled={!taskPermissions.canAddUpdate}
-          onClick={() => taskActions.onClickAddUpdate(task)}
-        >
-          <MessageSquarePlus aria-hidden />
-          Add update
-        </ContextMenuItem>
-        {task.status === "working-on-it" && (
+        {task.status !== "working-on-it" && (
+          <ContextMenuItem
+            disabled={!taskPermissions.canAddUpdate}
+            onClick={() => taskActions.onClickAddUpdate(task)}
+          >
+            <MessageSquarePlus aria-hidden />
+            Add update
+          </ContextMenuItem>
+        )}
+        {task.status === "working-on-it" && !hasPostedDailyUpdateToday && (
           <ContextMenuItem
             disabled={!taskPermissions.canPostDailyUpdate}
             onClick={() => taskActions.onClickDailyUpdate(task)}
           >
             <ClipboardCheck aria-hidden />
             Post daily update
+          </ContextMenuItem>
+        )}
+        {task.status === "working-on-it" && hasPostedDailyUpdateToday && (
+          <ContextMenuItem
+            disabled={!taskPermissions.canAddUpdate}
+            onClick={() => taskActions.onClickAddUpdate(task)}
+          >
+            <MessageSquarePlus aria-hidden />
+            Add additional update
           </ContextMenuItem>
         )}
         {task.status === "needs-review" && (

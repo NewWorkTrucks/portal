@@ -11,6 +11,7 @@ import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import PersonName from "@/components/people/person-name";
 import ExpandableContent from "@/components/expandable-content";
 import RichNoteText from "@/components/rich-note-text";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AUDIT_LOG_ACTION_DISPLAY, UPDATE_AUDIT_LOG_ACTIONS } from "@/constants/audit-log-actions";
@@ -59,6 +60,11 @@ function KanbanTaskActivityEntry({
       )}
       <p className="text-xs">
         <PersonName name={auditLogEntry.actorName} className="font-medium" />{" "}
+        {auditLogEntry.action === "daily-update" && (
+          <Badge variant="secondary" className="mr-1 align-middle">
+            Daily update
+          </Badge>
+        )}
         <span className="text-muted-foreground">
           {label.toLowerCase()} · {auditLogEntry.summary}
         </span>

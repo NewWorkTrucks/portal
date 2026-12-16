@@ -1,3 +1,4 @@
+import type { KanbanAuditLogEntry } from "@/types/audit-log";
 import type { DailyTaskDayStatus, DailyTaskHistoryDay, DailyTaskItem } from "@/types/daily-tasks";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,6 +15,17 @@ const DONE_TIME_FORMATTER = new Intl.DateTimeFormat("en-US", {
 /** Today's date in US Central time, as YYYY-MM-DD. */
 export function getCentralToday(now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+}
+
+/** True when this card already has a daily update posted today (US Central), so further updates are "additional". */
+export function hasDailyUpdateToday(taskId: string, auditLogEntries: readonly KanbanAuditLogEntry[], now: Date = new Date()): boolean {
+  const today = getCentralToday(now);
+  return auditLogEntries.some(
+    (auditLogEntry) =>
+      auditLogEntry.taskId === taskId &&
+      auditLogEntry.action === "daily-update" &&
+      getCentralToday(new Date(auditLogEntry.occurredAt)) === today,
+  );
 }
 
 function toUtcDate(isoDate: string): Date {
