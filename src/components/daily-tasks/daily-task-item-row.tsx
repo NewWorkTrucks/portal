@@ -2,8 +2,10 @@
 
 import { Circle, CircleCheck } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import AttendanceButton from "@/components/meetings/attendance-button";
+import MentionsCatchUpDialog from "@/components/notifications/mentions-catch-up-dialog";
 import { DAILY_TASK_KIND_ICONS } from "@/constants/daily-tasks";
 import { getTaskBoardHref } from "@/lib/dashboard";
 import { describeDailyTask, formatTaskTime, formatTimeLeft } from "@/lib/daily-tasks";
@@ -20,6 +22,7 @@ export default function DailyTaskItemRow({
   isSavingAttendance = false,
 }: DailyTaskItemRowProps) {
   const { currentBusiness, availableBusinesses, selectBusiness } = useCurrentUser();
+  const [isMentionsOpen, setIsMentionsOpen] = useState(false);
 
   const KindIcon = DAILY_TASK_KIND_ICONS[item.kind];
   const meetingStartTimestamp = item.kind === "meeting" && item.startsAt ? Date.parse(item.startsAt) : null;
@@ -92,7 +95,18 @@ export default function DailyTaskItemRow({
 
   return (
     <li>
-      {item.taskId ? (
+      {item.kind === "catch-up" ? (
+        <>
+          <button
+            type="button"
+            onClick={() => setIsMentionsOpen(true)}
+            className="flex min-h-11 w-full items-start gap-2.5 px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {rowContent}
+          </button>
+          <MentionsCatchUpDialog open={isMentionsOpen} onOpenChange={setIsMentionsOpen} />
+        </>
+      ) : item.taskId ? (
         <Link
           href={getTaskBoardHref(item.taskId)}
           onClick={handleClickCardLink}

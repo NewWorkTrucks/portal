@@ -2,11 +2,14 @@
 
 import { Bell, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { usePortalNotifications } from "@/components/notifications/use-portal-notifications";
+import { useUnreadOnlyPreference } from "@/hooks/use-unread-only-preference";
 import HintTooltip from "@/components/hint-tooltip";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +34,27 @@ export default function NotificationsMenu() {
   const { currentBusiness, availableBusinesses, selectBusiness } =
     useCurrentUser();
   const router = useRouter();
+  const { isUnreadOnly, setUnreadOnly } = useUnreadOnlyPreference();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const notificationListRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleNotifications = isUnreadOnly
+    ? notifications.filter((notification) => !notification.isRead)
+    : notifications;
+
+  // Scroll to the first unread item when the menu opens or the switch changes, so the first thing seen is what's still open.
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+    const animationFrameId = requestAnimationFrame(() => {
+      const firstUnreadItem = notificationListRef.current?.querySelector<HTMLElement>('[data-first-unread="true"]');
+      firstUnreadItem?.scrollIntoView({ block: "nearest" });
+    });
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [isMenuOpen, isUnreadOnly]);
+
+  const firstUnreadNotificationId = visibleNotifications.find((notification) => !notification.isRead)?.id ?? null;
 
   const badgeLabel =
     unreadCount > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : String(unreadCount);
@@ -59,7 +83,7 @@ export default function NotificationsMenu() {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={setIsMenuOpen}>
       <HintTooltip label="Notifications" side="bottom">
         <DropdownMenuTrigger
           render={
@@ -91,15 +115,25 @@ export default function NotificationsMenu() {
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Notifications</DropdownMenuLabel>
-          {notifications.length === 0 ? (
+          <label className="flex items-center justify-between gap-2 px-2 pb-1.5 text-sm">
+            Unread only
+            <Switch
+              size="sm"
+              checked={isUnreadOnly}
+              onCheckedChange={setUnreadOnly}
+              aria-label="Unread only"
+            />
+          </label>
+          {visibleNotifications.length === 0 ? (
             <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-              You&rsquo;re all caught up.
+              {isUnreadOnly ? "No unread notifications." : "You\u2019re all caught up."}
             </p>
           ) : (
-            <div className="max-h-96 overflow-y-auto">
-              {notifications.map((notification) => (
+            <div ref={notificationListRef} className="max-h-96 overflow-y-auto">
+              {visibleNotifications.map((notification) => (
                 <DropdownMenuItem
                   key={notification.id}
+                  data-first-unread={notification.id === firstUnreadNotificationId ? "true" : undefined}
                   onClick={() => handleClickNotification(notification)}
                   className={cn(
                     "items-start gap-2.5 py-2",

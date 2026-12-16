@@ -159,3 +159,27 @@ export async function markNotificationsRead(notification: PortalNotification | n
     throw failedResult.error;
   }
 }
+
+/** How far back the mentions catch-up lists (live mode). Matches the catch-up daily task's window. */
+const MENTION_CATCH_UP_DAYS = 14;
+const MENTION_CATCH_UP_LIMIT = 200;
+
+/** The signed-in person's mentions from the last two weeks, newest first (live mode). RLS limits rows to their own. */
+export async function listMentionNotifications(): Promise<PortalNotification[]> {
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) {
+    return [];
+  }
+  const windowStartIso = new Date(Date.now() - MENTION_CATCH_UP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from("kanban_notifications")
+    .select(NOTIFICATION_COLUMNS)
+    .eq("reason", "mention")
+    .gte("created_at", windowStartIso)
+    .order("created_at", { ascending: false })
+    .limit(MENTION_CATCH_UP_LIMIT);
+  if (error) {
+    throw error;
+  }
+  return (data as unknown as KanbanNotificationRow[]).map(toCardNotification);
+}
