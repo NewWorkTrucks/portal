@@ -1,4 +1,4 @@
-import { CalendarClock, KeyRound, Mail, Send, UserCheck, UsersRound } from "lucide-react";
+import { CalendarClock, CalendarOff, KeyRound, Mail, Repeat, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -6,6 +6,36 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.12.0",
+    date: "2026-12-16",
+    notes: [
+      {
+        Icon: Repeat,
+        title: "Repeat on weekdays",
+        description:
+          "Repeating cards and meetings now repeat every weekday, Monday to Friday. Daily repeats are gone; existing daily repeats moved to weekdays.",
+      },
+      {
+        Icon: Send,
+        title: "Post a daily update from the card",
+        description:
+          "On a card in Working on It, Post daily update replaces Add update. Once you've posted today, it reads Add additional update. Daily updates show a Daily update badge.",
+      },
+      {
+        Icon: ShieldCheck,
+        title: "Only owners and helpers post daily updates",
+        description:
+          "Daily updates are for a card's owners and helpers with the daily-update permission. Everyone else, whatever their role, can't post them, and the daily-update to-dos are hidden from them.",
+      },
+      {
+        Icon: CalendarOff,
+        title: "Company days off",
+        description:
+          "Admins can mark a weekday as a company day off in Settings, Board. Nobody gets daily-update to-dos or missed-update flags that day, and repeating cards skip it. Meetings are not affected.",
+      },
+    ],
+  },
   {
     version: "0.11.0",
     date: "2026-12-16",
