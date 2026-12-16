@@ -15,6 +15,7 @@ const DAY_STATUS_DISPLAY: Record<DailyTaskDayStatus, { label: string; cellClassN
   "in-progress": { label: "In progress", cellClassName: "bg-muted text-foreground" },
   "nothing-due": { label: "Nothing due", cellClassName: "bg-muted/50 text-muted-foreground" },
   "day-off": { label: "Day off", cellClassName: "border border-dashed border-muted-foreground/60 text-muted-foreground" },
+  "company-day-off": { label: "Company day off", cellClassName: "border border-dashed border-muted-foreground/60 text-muted-foreground" },
   "no-record": { label: "No record", cellClassName: "text-muted-foreground" },
   upcoming: { label: "Upcoming", cellClassName: "text-muted-foreground/70" },
 };

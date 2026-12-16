@@ -40,6 +40,7 @@ import ExpandableContent from "@/components/expandable-content";
 import RichNoteText from "@/components/rich-note-text";
 import { Button } from "@/components/ui/button";
 import { copyTicketLink, copyTicketNumber } from "@/lib/ticket-links";
+import { hasDailyUpdateToday } from "@/lib/daily-tasks";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,7 +112,7 @@ export default function KanbanTaskDetailsPanel({
   isOpen,
   onOpenChange,
 }: KanbanTaskDetailsPanelProps) {
-  const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence } = useKanbanBoard();
+  const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, auditLogEntries } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
   const isPhoneViewport = useIsPhoneViewport();
 
@@ -125,6 +126,7 @@ export default function KanbanTaskDetailsPanel({
     ? KANBAN_TASK_PRIORITY_OPTIONS.find((option) => option.value === task.priority)?.label
     : undefined;
   const taskPermissions = task ? getTaskPermissions(task) : null;
+  const hasPostedDailyUpdateToday = task ? hasDailyUpdateToday(task.id, auditLogEntries) : false;
   const isAnyActionLimited =
     taskPermissions !== null &&
     (!taskPermissions.canEdit ||
@@ -438,7 +440,7 @@ export default function KanbanTaskDetailsPanel({
         {!task.parentTaskId && subtasks.length > 0 && <KanbanSubtaskToday subtasks={subtasks} onOpenTask={onOpenTask} />}
 
         <section aria-label="Update and stage actions" className="flex flex-wrap gap-2">
-            {task.status === "working-on-it" && (
+            {task.status === "working-on-it" && !hasPostedDailyUpdateToday && (
               <Button
                 disabled={!taskPermissions.canPostDailyUpdate}
                 onClick={() => taskActions.onClickDailyUpdate(task)}
@@ -466,18 +468,26 @@ export default function KanbanTaskDetailsPanel({
                 </Button>
               </>
             )}
-            <Button
-              variant={
-                task.status === "working-on-it" || task.status === "needs-review"
-                  ? "outline"
-                  : "default"
-              }
-              disabled={!taskPermissions.canAddUpdate}
-              onClick={() => taskActions.onClickAddUpdate(task)}
-            >
-              <MessageSquarePlus aria-hidden />
-              Add update
-            </Button>
+            {task.status !== "working-on-it" && (
+              <Button
+                variant={task.status === "needs-review" ? "outline" : "default"}
+                disabled={!taskPermissions.canAddUpdate}
+                onClick={() => taskActions.onClickAddUpdate(task)}
+              >
+                <MessageSquarePlus aria-hidden />
+                Add update
+              </Button>
+            )}
+            {task.status === "working-on-it" && hasPostedDailyUpdateToday && (
+              <Button
+                variant="outline"
+                disabled={!taskPermissions.canAddUpdate}
+                onClick={() => taskActions.onClickAddUpdate(task)}
+              >
+                <MessageSquarePlus aria-hidden />
+                Add additional update
+              </Button>
+            )}
           </section>
 
         <section aria-label="Actions" className="flex flex-col gap-2">

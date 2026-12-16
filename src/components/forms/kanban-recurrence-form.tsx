@@ -32,7 +32,6 @@ const MAX_ENDS_AFTER_COUNT = 999;
 
 const PRESET_ICONS: Record<KanbanRecurrencePresetId, typeof Repeat> = {
   none: X,
-  daily: Repeat,
   weekly: Repeat1,
   monthly: CalendarDays,
   yearly: CalendarRange,
@@ -41,7 +40,6 @@ const PRESET_ICONS: Record<KanbanRecurrencePresetId, typeof Repeat> = {
 };
 
 const FREQUENCY_OPTIONS: { value: KanbanRecurrenceFrequency; singular: string; plural: string }[] = [
-  { value: "daily", singular: "day", plural: "days" },
   { value: "weekly", singular: "week", plural: "weeks" },
   { value: "monthly", singular: "month", plural: "months" },
   { value: "yearly", singular: "year", plural: "years" },

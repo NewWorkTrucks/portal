@@ -59,14 +59,12 @@ function describeWeekdays(weekdays: KanbanIsoWeekday[]): string {
 /** The repeat in plain words, e.g. "every weekday at 9:00 AM" or "every 2 weeks on Mon, Wed, until Dec 31, 2026". Leave out the time when it's shown elsewhere. */
 export function describeRecurrence(rule: KanbanRecurrenceRule, time?: string): string {
   const { frequency, interval } = rule;
-  const unitByFrequency = { daily: "day", weekly: "week", monthly: "month", yearly: "year" } as const;
+  const unitByFrequency = { weekly: "week", monthly: "month", yearly: "year" } as const;
   const every = interval === 1 ? `every ${unitByFrequency[frequency]}` : `every ${interval} ${unitByFrequency[frequency]}s`;
 
   let pattern: string;
   if (frequency === "weekly" && interval === 1 && isWorkweek(rule.weekdays)) {
     pattern = "every weekday";
-  } else if (frequency === "daily") {
-    pattern = interval === 1 ? "daily" : every;
   } else if (frequency === "weekly") {
     pattern = `${interval === 1 ? "weekly" : every} on ${describeWeekdays(rule.weekdays ?? [])}`;
   } else if (frequency === "monthly") {
@@ -116,7 +114,6 @@ export function getRecurrencePresets(startDate: string): KanbanRecurrencePreset[
   const weekdayName = getWeekdayName(getIsoWeekday(startDate));
   return [
     { id: "none", label: "Does not repeat" },
-    { id: "daily", label: "Daily" },
     { id: "weekly", label: `Weekly on ${weekdayName}` },
     { id: "monthly", label: `Monthly on the ${describeWeekdayOfMonth(startDate)}` },
     { id: "yearly", label: `Annually on ${MONTH_DAY_FORMATTER.format(toUtcDate(startDate))}` },
@@ -128,8 +125,6 @@ export function getRecurrencePresets(startDate: string): KanbanRecurrencePreset[
 /** The rule a quick choice stands for. Null for "Does not repeat" and "Custom…". */
 export function buildPresetRule(presetId: KanbanRecurrencePresetId, startDate: string): KanbanRecurrenceRule | null {
   switch (presetId) {
-    case "daily":
-      return { frequency: "daily", interval: 1, startDate };
     case "weekly":
       return { frequency: "weekly", interval: 1, weekdays: [getIsoWeekday(startDate)], startDate };
     case "monthly":
@@ -145,7 +140,7 @@ export function buildPresetRule(presetId: KanbanRecurrencePresetId, startDate: s
 
 /** Which quick choice a saved rule matches, so the form opens on it; "custom" when none does. */
 export function getMatchingPresetId(rule: KanbanRecurrenceRule): KanbanRecurrencePresetId {
-  const presetIds: KanbanRecurrencePresetId[] = ["daily", "weekly", "monthly", "yearly", "weekdays"];
+  const presetIds: KanbanRecurrencePresetId[] = ["weekly", "monthly", "yearly", "weekdays"];
   if (rule.endsOn || rule.endsAfterCount) {
     return "custom";
   }

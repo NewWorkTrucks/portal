@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
+import { hasDailyUpdateToday } from "@/lib/daily-tasks";
 import { getColumnTitle } from "@/lib/kanban";
 import { cn } from "@/lib/utils";
 import type { KanbanCardActionsView, KanbanStatus, KanbanTask, KanbanTaskActions } from "@/types/kanban";
@@ -45,7 +46,7 @@ export default function KanbanCardActionsDialog({
   isOpen,
   onOpenChange,
 }: KanbanCardActionsDialogProps) {
-  const { getTaskPermissions, getMoveDeniedReason, assignableTeamMembers } = useKanbanBoard();
+  const { getTaskPermissions, getMoveDeniedReason, assignableTeamMembers, auditLogEntries } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
 
   const [activeView, setActiveView] = useState<KanbanCardActionsView>("actions");
@@ -151,6 +152,7 @@ export default function KanbanCardActionsDialog({
 
   function renderActionsView(selectedTask: KanbanTask) {
     const taskPermissions = getTaskPermissions(selectedTask);
+    const hasPostedDailyUpdateToday = hasDailyUpdateToday(selectedTask.id, auditLogEntries);
     const isAnyActionLimited =
       !taskPermissions.canMove ||
       !taskPermissions.canChangeOwner ||
@@ -196,16 +198,18 @@ export default function KanbanCardActionsDialog({
           <TextCursorInput aria-hidden />
           Rename
         </Button>
-        <Button
-          variant="ghost"
-          className={ACTION_ROW_CLASS_NAME}
-          disabled={!taskPermissions.canAddUpdate}
-          onClick={() => runAction(taskActions.onClickAddUpdate)}
-        >
-          <MessageSquarePlus aria-hidden />
-          Add update
-        </Button>
-        {selectedTask.status === "working-on-it" && (
+        {selectedTask.status !== "working-on-it" && (
+          <Button
+            variant="ghost"
+            className={ACTION_ROW_CLASS_NAME}
+            disabled={!taskPermissions.canAddUpdate}
+            onClick={() => runAction(taskActions.onClickAddUpdate)}
+          >
+            <MessageSquarePlus aria-hidden />
+            Add update
+          </Button>
+        )}
+        {selectedTask.status === "working-on-it" && !hasPostedDailyUpdateToday && (
           <Button
             variant="ghost"
             className={ACTION_ROW_CLASS_NAME}
@@ -214,6 +218,17 @@ export default function KanbanCardActionsDialog({
           >
             <ClipboardCheck aria-hidden />
             Post daily update
+          </Button>
+        )}
+        {selectedTask.status === "working-on-it" && hasPostedDailyUpdateToday && (
+          <Button
+            variant="ghost"
+            className={ACTION_ROW_CLASS_NAME}
+            disabled={!taskPermissions.canAddUpdate}
+            onClick={() => runAction(taskActions.onClickAddUpdate)}
+          >
+            <MessageSquarePlus aria-hidden />
+            Add additional update
           </Button>
         )}
         {selectedTask.status === "needs-review" && (

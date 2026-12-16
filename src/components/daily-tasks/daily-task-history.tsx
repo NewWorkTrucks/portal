@@ -2,6 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Eye, Flame, Lock } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { getCompanyDaysOff } from "@/api/company-days-off";
 import { getDailyTaskHistory, getMyDailyTaskHistory, setMyDayOff } from "@/api/daily-tasks";
 import { useCurrentUser } from "@/components/current-user-provider";
 import DailyTaskCalendar from "@/components/daily-tasks/daily-task-calendar";
@@ -22,6 +23,7 @@ import {
   getCurrentStreakWorkdays,
   getMonthRange,
   getYearMonth,
+  applyCompanyDaysOff,
   isWorkday,
   getPreviousWorkday,
   shiftYearMonth,
@@ -37,7 +39,7 @@ const MAX_RANGE_DAYS = 93;
  */
 export default function DailyTaskHistory() {
   const { dataMode } = useDataMode();
-  const { currentUser, teamMembers } = useCurrentUser();
+  const { currentUser, currentBusiness, teamMembers } = useCurrentUser();
 
   // Today, the shown month and the selected day are set after mount: the clock can't be read
   // while the page is prerendered.
@@ -141,14 +143,19 @@ export default function DailyTaskHistory() {
     let isCancelled = false;
     async function loadHistory(range: { fromWorkday: string; toWorkday: string }) {
       try {
-        const history =
+        const [history, companyDaysOff] = await Promise.all([
           dataMode === "mock"
             ? buildMockDailyTaskHistory(viewedPersonId, range.fromWorkday, range.toWorkday)
             : isViewingOwnHistory
-              ? await getMyDailyTaskHistory(range.fromWorkday, range.toWorkday)
-              : await getDailyTaskHistory(viewedPersonId, range.fromWorkday, range.toWorkday);
+              ? getMyDailyTaskHistory(range.fromWorkday, range.toWorkday)
+              : getDailyTaskHistory(viewedPersonId, range.fromWorkday, range.toWorkday),
+          getCompanyDaysOff(currentBusiness.id, range.fromWorkday, range.toWorkday),
+        ]);
         if (!isCancelled) {
-          setLoadState({ status: "ready", history });
+          setLoadState({
+            status: "ready",
+            history: { ...history, days: applyCompanyDaysOff(history.days, companyDaysOff) },
+          });
         }
       } catch (loadError) {
         if (!isCancelled) {
@@ -163,7 +170,7 @@ export default function DailyTaskHistory() {
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, isViewingOwnHistory, loadRange, reloadCount, viewedPersonId, viewedPersonName]);
+  }, [currentBusiness.id, dataMode, isViewingOwnHistory, loadRange, reloadCount, viewedPersonId, viewedPersonName]);
 
   if (!today || !visibleMonth || !selectedWorkday) {
     return <p className="text-sm text-muted-foreground">Loading your history…</p>;
