@@ -33,6 +33,12 @@ export type Meeting = MeetingFields & {
   organizerId: string;
   /** YYYY-MM-DD, US Central: dates of a repeating meeting that were skipped. */
   skippedDates: string[];
+  /** The Google Calendar event this meeting was filled from, when the organizer linked one. */
+  googleEventId?: string | null;
+  /** Calendar guests who don't have a portal account. They're shown but not linked. */
+  externalGuestEmails?: string[];
+  /** Read AI has stored a summary or transcript for this meeting. */
+  hasReadAiContent?: boolean;
 };
 
 /** A meeting on one date. */

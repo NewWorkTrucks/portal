@@ -217,6 +217,16 @@ export function getMeetingFormValues(
   };
 }
 
+/** Whether a link is a Google Calendar event link, which can fill in a meeting. */
+export function isGoogleCalendarEventLink(url: string): boolean {
+  if (!isHttpsUrl(url.trim())) {
+    return false;
+  }
+  const linkUrl = new URL(url.trim());
+  const isGoogleHost = linkUrl.hostname === "google.com" || linkUrl.hostname.endsWith(".google.com");
+  return isGoogleHost && linkUrl.searchParams.has("eid");
+}
+
 export function isHttpsUrl(url: string): boolean {
   return /^https:\/\/\S+$/.test(url) && URL.canParse(url);
 }
