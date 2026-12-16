@@ -314,7 +314,9 @@ export default function MeetingForm({
               placeholder="https://calendar.google.com/…"
               aria-invalid={Boolean(formErrors.eventUrl)}
             />
-            <FieldDescription>Opens the event if you&rsquo;ve already made one. The portal doesn&rsquo;t read it.</FieldDescription>
+            <FieldDescription>
+              Only the organizer can link it. When you save, the title, times, video link and guests fill in from Google Calendar.
+            </FieldDescription>
             <FieldError>{formErrors.eventUrl}</FieldError>
           </Field>
         </FieldGroup>
