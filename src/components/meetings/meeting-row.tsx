@@ -4,14 +4,17 @@ import {
   CalendarPlus,
   CalendarX2,
   Ellipsis,
+  FileText,
   PencilLine,
   Repeat2,
   Star,
   Users,
   Video,
 } from "lucide-react";
+import { useState } from "react";
 import HintTooltip from "@/components/hint-tooltip";
 import AttendanceButton from "@/components/meetings/attendance-button";
+import MeetingDetailDialog from "@/components/meetings/meeting-detail-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -44,6 +47,11 @@ export default function MeetingRow({
 }: MeetingRowProps) {
   const { meeting } = occurrence;
   const isEnded = timing === "ended";
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
+  // Read AI only fills in meetings that were linked to a calendar event, and only once they've ended.
+  const hasCalendarLink = Boolean(meeting.googleEventId);
+  const isReadAiWaiting = isEnded && hasCalendarLink && !meeting.hasReadAiContent;
+  const canShowDetail = meeting.hasReadAiContent === true || (isEnded && hasCalendarLink);
 
   function getGoogleCalendarUrl(): string {
     const upcomingMeeting = getMeetingFrom(meeting, occurrence.date);
@@ -93,6 +101,29 @@ export default function MeetingRow({
         )}
         {timing === "now" && <Badge>Now</Badge>}
         {isEnded && <span className="text-xs text-muted-foreground">Ended</span>}
+        {hasCalendarLink && (
+          <Badge variant="outline">
+            <CalendarCheck aria-hidden />
+            Calendar
+          </Badge>
+        )}
+        {meeting.hasReadAiContent && <Badge variant="secondary">Transcript ready</Badge>}
+        {isReadAiWaiting && <Badge variant="outline">Read AI waiting</Badge>}
+        {canShowDetail && (
+          <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)}>
+            <FileText aria-hidden />
+            Summary and transcript
+          </Button>
+        )}
+        {canShowDetail && (
+          <MeetingDetailDialog
+            meetingId={meeting.id}
+            meetingTitle={meeting.title}
+            occurrenceDate={occurrence.date}
+            open={isDetailOpen}
+            onOpenChange={setIsDetailOpen}
+          />
+        )}
         {meeting.joinUrl && !isEnded && (
           <a
             href={meeting.joinUrl}

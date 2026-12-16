@@ -1,9 +1,10 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { callPortalApi } from "@/lib/portal-api";
 import type { MeetingAttendanceRow, MeetingRow } from "@/types/live/rows";
 import type { Meeting, MeetingAttendance, MeetingFields } from "@/types/meeting";
 
 const MEETING_COLUMNS =
-  "id, organizer_id, title, starts_at, ends_at, guest_ids, audience, audience_business_id, join_url, event_url, recurrence, skipped_dates";
+  "id, organizer_id, title, starts_at, ends_at, guest_ids, audience, audience_business_id, join_url, event_url, recurrence, skipped_dates, google_event_id, external_guest_emails";
 
 function getSupabase() {
   const supabase = getSupabaseBrowserClient();
@@ -27,6 +28,8 @@ function toMeeting(meetingRow: MeetingRow): Meeting {
     eventUrl: meetingRow.event_url,
     recurrence: meetingRow.recurrence,
     skippedDates: meetingRow.skipped_dates,
+    googleEventId: meetingRow.google_event_id,
+    externalGuestEmails: meetingRow.external_guest_emails,
   };
 }
 
@@ -135,4 +138,15 @@ export async function cancelMeeting(meetingId: string): Promise<void> {
   if (error) {
     throw error;
   }
+}
+
+/**
+ * Fills a meeting from a Google Calendar event (live mode). The server checks the caller is the
+ * organizer and reads the event with their Google connection.
+ */
+export async function linkMeetingCalendarEvent(meetingId: string, eventUrl: string): Promise<void> {
+  await callPortalApi(`/meetings/${encodeURIComponent(meetingId)}/calendar-link`, {
+    method: "POST",
+    body: { eventUrl },
+  });
 }
