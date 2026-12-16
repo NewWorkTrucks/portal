@@ -48,6 +48,8 @@ export type DailyTasksToday = DailyTaskStreaks & {
 export type DailyTaskHistoryDay = {
   workday: string;
   isDayOff: boolean;
+  /** An admin marked this workday as a company day off for everyone in the business. */
+  isCompanyDayOff?: boolean;
   /** False for today and for days marked off ahead of time. */
   isClosed: boolean;
   totalCount: number | null;
@@ -67,6 +69,7 @@ export type DailyTaskDayStatus =
   | "in-progress"
   | "nothing-due"
   | "day-off"
+  | "company-day-off"
   | "no-record"
   | "upcoming";
 

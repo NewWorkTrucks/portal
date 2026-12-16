@@ -1,4 +1,5 @@
 import type { KanbanAuditLogEntry } from "@/types/audit-log";
+import type { CompanyDayOff } from "@/types/company-days-off";
 import type { DailyTaskDayStatus, DailyTaskHistoryDay, DailyTaskItem } from "@/types/daily-tasks";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -98,12 +99,35 @@ export function getMonthWorkdayWeeks(yearMonth: string): (string | null)[][] {
   return weeks;
 }
 
+/**
+ * Marks company days off in a person's history. A company day off may have no saved day, so it's
+ * added as an empty day when needed.
+ */
+export function applyCompanyDaysOff(days: DailyTaskHistoryDay[], companyDaysOff: CompanyDayOff[]): DailyTaskHistoryDay[] {
+  const daysByWorkday = new Map(days.map((day) => [day.workday, day]));
+  for (const companyDayOff of companyDaysOff) {
+    const existingDay = daysByWorkday.get(companyDayOff.workday) ?? {
+      workday: companyDayOff.workday,
+      isDayOff: false,
+      isClosed: true,
+      totalCount: null,
+      doneCount: null,
+      items: [],
+    };
+    daysByWorkday.set(companyDayOff.workday, { ...existingDay, isCompanyDayOff: true });
+  }
+  return Array.from(daysByWorkday.values());
+}
+
 /** How a workday reads on the history calendar. */
 export function getDailyTaskDayStatus(
   workday: string,
   today: string,
   day: DailyTaskHistoryDay | undefined,
 ): DailyTaskDayStatus {
+  if (day?.isCompanyDayOff) {
+    return "company-day-off";
+  }
   if (day?.isDayOff) {
     return "day-off";
   }
@@ -127,7 +151,7 @@ export function getDailyTaskDayStatus(
  * 6 PM Central. Today is never counted, since its 6 PM may not have passed.
  */
 export function countMissedDailyUpdates(workday: string, today: string, day: DailyTaskHistoryDay | undefined): number {
-  if (!day || day.isDayOff || workday >= today) {
+  if (!day || day.isDayOff || day.isCompanyDayOff || workday >= today) {
     return 0;
   }
   return day.items.filter((item) => item.kind === "daily-update" && !item.isDone).length;

@@ -15,6 +15,7 @@ const DAY_SUMMARY_BY_STATUS = {
   "in-progress": "Today is still going.",
   "nothing-due": "Nothing was due. Your streak carried on.",
   "day-off": "Day off. Your streak is paused, not broken.",
+  "company-day-off": "A company day off for everyone. Your streak is paused, not broken.",
   "no-record": "No saved record for this day. It doesn't affect your streak.",
   upcoming: "An upcoming workday.",
 } as const;
