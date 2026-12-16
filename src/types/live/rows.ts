@@ -58,6 +58,8 @@ export type MeetingRow = {
   event_url: string | null;
   recurrence: KanbanRecurrenceRule | null;
   skipped_dates: string[];
+  google_event_id: string | null;
+  external_guest_emails: string[];
 };
 
 export type MeetingAttendanceRow = {

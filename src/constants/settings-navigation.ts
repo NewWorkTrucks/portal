@@ -1,4 +1,4 @@
-import { AtSign, Bell, FileUp, KanbanSquare, Palette, ShieldCheck, UserRound, UsersRound } from "lucide-react";
+import { AtSign, Bell, FileUp, KanbanSquare, Link2, Palette, ShieldCheck, UserRound, UsersRound } from "lucide-react";
 import type { SettingsNavigationGroup } from "@/types/settings";
 
 export const DEFAULT_SETTINGS_PATH = "/settings/profile";
@@ -9,6 +9,7 @@ export const SETTINGS_NAVIGATION_GROUPS: SettingsNavigationGroup[] = [
     items: [
       { label: "Profile", href: "/settings/profile", Icon: UserRound },
       { label: "Notifications", href: "/settings/notifications", Icon: Bell },
+      { label: "Connections", href: "/settings/connections", Icon: Link2 },
     ],
   },
   {
