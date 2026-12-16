@@ -14,11 +14,6 @@ import { useDataMode } from "@/components/data-mode-provider";
 import { getMeetingIdsWithReadAiContent } from "@/api/meeting-artifacts";
 import { linkMeetingCalendarEvent } from "@/api/meetings";
 import { getMockMeetingAttendance } from "@/data/mock-meeting-attendance";
-import {
-  getMockCalendarEventFields,
-  getMockIntegrationStatuses,
-  getMockMeetingIdsWithReadAiContent,
-} from "@/data/mock-calendar-events";
 import { buildMockMeetings } from "@/data/mock-meetings";
 import { getCentralToday } from "@/lib/daily-tasks";
 import { getStartOfCentralToday, isGoogleCalendarEventLink, isInMeeting } from "@/lib/meetings";
@@ -64,17 +59,8 @@ export function useMeetings(meetingChangeCount: number): MeetingsState {
     );
   }
 
-  /**
-   * Fills a meeting from its Google Calendar event link. In live mode the server does it, and the list
-   * reloads. In mock mode the sample event fills in, if Google is "connected" in mock mode.
-   */
+  /** Fills a meeting from its Google Calendar event link. The server reads the event and saves it. */
   async function applyCalendarEventLink(meeting: Meeting, eventUrl: string): Promise<Meeting> {
-    if (!isLiveMode) {
-      if (getMockIntegrationStatuses().google.status !== "connected") {
-        throw new Error("Connect Google Calendar in Settings, Connections first.");
-      }
-      return { ...meeting, ...getMockCalendarEventFields() };
-    }
     await linkMeetingCalendarEvent(meeting.id, eventUrl);
     return meeting;
   }
@@ -84,7 +70,7 @@ export function useMeetings(meetingChangeCount: number): MeetingsState {
       ? await addMeetingRequest(fields)
       : { ...fields, id: crypto.randomUUID(), organizerId: currentUser.id, skippedDates: [] };
     let addedMeeting = savedMeeting;
-    if (fields.eventUrl && isGoogleCalendarEventLink(fields.eventUrl)) {
+    if (isLiveMode && fields.eventUrl && isGoogleCalendarEventLink(fields.eventUrl)) {
       try {
         addedMeeting = await applyCalendarEventLink(savedMeeting, fields.eventUrl);
       } catch (linkError) {
@@ -102,10 +88,9 @@ export function useMeetings(meetingChangeCount: number): MeetingsState {
   async function changeMeeting(meetingId: string, fields: MeetingFields) {
     const savedMeeting = isLiveMode ? await changeMeetingRequest(meetingId, fields) : null;
     let changedMeeting = savedMeeting ?? null;
-    if (fields.eventUrl && isGoogleCalendarEventLink(fields.eventUrl)) {
+    if (savedMeeting && fields.eventUrl && isGoogleCalendarEventLink(fields.eventUrl)) {
       try {
-        const meetingToLink = savedMeeting ?? { ...fields, id: meetingId, organizerId: currentUser.id, skippedDates: [] };
-        changedMeeting = await applyCalendarEventLink(meetingToLink, fields.eventUrl);
+        changedMeeting = await applyCalendarEventLink(savedMeeting, fields.eventUrl);
       } catch (linkError) {
         showRequestErrorToast(linkError, "fill in this meeting from Google Calendar", "The meeting was saved without the calendar details.");
       }
@@ -148,13 +133,9 @@ export function useMeetings(meetingChangeCount: number): MeetingsState {
       try {
         if (!isLiveMode) {
           // Keep changes made in this tab when the list reloads.
-          const mockIdsWithReadAi = new Set(getMockMeetingIdsWithReadAiContent());
           setStoredLoadState((previousLoadState) => ({
             status: "ready",
-            meetings:
-              previousLoadState.status === "ready"
-                ? previousLoadState.meetings
-                : buildMockMeetings().map((meeting) => ({ ...meeting, hasReadAiContent: mockIdsWithReadAi.has(meeting.id) })),
+            meetings: previousLoadState.status === "ready" ? previousLoadState.meetings : buildMockMeetings(),
             attendance: getMockMeetingAttendance(),
           }));
           return;

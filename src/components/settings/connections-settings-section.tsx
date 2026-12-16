@@ -3,11 +3,9 @@
 import { CalendarDays, Link2Off, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { disconnectIntegration, getIntegrationStatuses, startIntegrationConnection, type IntegrationKind, type IntegrationStatuses } from "@/api/google-calendar";
-import { useDataMode } from "@/components/data-mode-provider";
 import SettingsSection from "@/components/settings/settings-section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { getMockIntegrationStatuses, setMockIntegrationConnected } from "@/data/mock-calendar-events";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 
 const INTEGRATION_TEXT: Record<IntegrationKind, { label: string; description: string }> = {
@@ -23,7 +21,6 @@ const INTEGRATION_TEXT: Record<IntegrationKind, { label: string; description: st
 
 /** Connections for the signed-in person, so their calendar and Read AI can fill in meetings. */
 export default function ConnectionsSettingsSection() {
-  const { dataMode } = useDataMode();
   const [statuses, setStatuses] = useState<IntegrationStatuses | null>(null);
   const [busyKind, setBusyKind] = useState<IntegrationKind | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
@@ -32,7 +29,7 @@ export default function ConnectionsSettingsSection() {
     let isCancelled = false;
     async function loadStatuses() {
       try {
-        const loadedStatuses = dataMode === "mock" ? getMockIntegrationStatuses() : await getIntegrationStatuses();
+        const loadedStatuses = await getIntegrationStatuses();
         if (!isCancelled) {
           setStatuses(loadedStatuses);
         }
@@ -56,16 +53,11 @@ export default function ConnectionsSettingsSection() {
     return () => {
       isCancelled = true;
     };
-  }, [dataMode, reloadCount]);
+  }, [reloadCount]);
 
   async function handleClickConnect(kind: IntegrationKind) {
     setBusyKind(kind);
     try {
-      if (dataMode === "mock") {
-        setMockIntegrationConnected(kind, true);
-        setReloadCount((count) => count + 1);
-        return;
-      }
       const signInUrl = await startIntegrationConnection(kind);
       window.location.assign(signInUrl);
     } catch (connectError) {
@@ -78,11 +70,7 @@ export default function ConnectionsSettingsSection() {
   async function handleClickDisconnect(kind: IntegrationKind) {
     setBusyKind(kind);
     try {
-      if (dataMode === "mock") {
-        setMockIntegrationConnected(kind, false);
-      } else {
-        await disconnectIntegration(kind);
-      }
+      await disconnectIntegration(kind);
       setReloadCount((count) => count + 1);
     } catch (disconnectError) {
       showRequestErrorToast(disconnectError, `disconnect ${INTEGRATION_TEXT[kind].label}`, "It's still connected.");
