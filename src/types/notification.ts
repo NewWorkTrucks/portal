@@ -70,3 +70,8 @@ export type PortalNotificationsState = {
   /** All unread notifications, including any older than the loaded list. */
   unreadCount: number;
 };
+
+export type MentionsCatchUpDialogProps = {
+  open: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+};
