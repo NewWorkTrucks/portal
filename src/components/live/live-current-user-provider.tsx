@@ -278,12 +278,12 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
           supabase.from("permission_grants").select("business_id, user_id, permission"),
           supabase.rpc("list_google_calendar_connected_members"),
         ]);
-      const loadError =
-        profilesResult.error ??
-        membershipsResult.error ??
-        businessesResult.error ??
-        permissionGrantsResult.error ??
-        googleConnectionsResult.error;
+      const loadError = profilesResult.error ?? membershipsResult.error ?? businessesResult.error ?? permissionGrantsResult.error;
+      // The Google status is decoration: if it fails (for example, the function isn't deployed yet on a
+      // test database), the team still loads and no calendar icons show. The reason goes to the console.
+      if (googleConnectionsResult.error) {
+        console.warn("Google Calendar status unavailable; team shows no calendar icons.", googleConnectionsResult.error.message);
+      }
 
       if (isCancelled) {
         return;
@@ -313,9 +313,9 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
           userId: permissionGrantRow.user_id,
           permission: permissionGrantRow.permission,
         })),
-        googleCalendarConnectedUserIds: (googleConnectionsResult.data as { user_id: string }[]).map(
-          (connectionRow) => connectionRow.user_id,
-        ),
+        googleCalendarConnectedUserIds: googleConnectionsResult.error
+          ? []
+          : (googleConnectionsResult.data as { user_id: string }[]).map((connectionRow) => connectionRow.user_id),
       });
     }
 
