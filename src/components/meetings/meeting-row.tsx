@@ -4,7 +4,7 @@ import {
   CalendarPlus,
   CalendarX2,
   Ellipsis,
-  FileText,
+  Info,
   PencilLine,
   Repeat2,
   Star,
@@ -39,6 +39,7 @@ export default function MeetingRow({
   isAttended,
   canMarkAttended,
   isOrganizer,
+  details,
   onEdit,
   onConfirm,
   onShowPeople,
@@ -51,7 +52,6 @@ export default function MeetingRow({
   // Read AI only fills in meetings that were linked to a calendar event, and only once they've ended.
   const hasCalendarLink = Boolean(meeting.googleEventId);
   const isReadAiWaiting = isEnded && hasCalendarLink && !meeting.hasReadAiContent;
-  const canShowDetail = meeting.hasReadAiContent === true || (isEnded && hasCalendarLink);
 
   function getGoogleCalendarUrl(): string {
     const upcomingMeeting = getMeetingFrom(meeting, occurrence.date);
@@ -109,21 +109,16 @@ export default function MeetingRow({
         )}
         {meeting.hasReadAiContent && <Badge variant="secondary">Transcript ready</Badge>}
         {isReadAiWaiting && <Badge variant="outline">Read AI waiting</Badge>}
-        {canShowDetail && (
-          <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)}>
-            <FileText aria-hidden />
-            Summary and transcript
-          </Button>
-        )}
-        {canShowDetail && (
-          <MeetingDetailDialog
-            meetingId={meeting.id}
-            meetingTitle={meeting.title}
-            occurrenceDate={occurrence.date}
-            open={isDetailOpen}
-            onOpenChange={setIsDetailOpen}
-          />
-        )}
+        <Button variant="outline" size="sm" onClick={() => setIsDetailOpen(true)}>
+          <Info aria-hidden />
+          Details
+        </Button>
+        <MeetingDetailDialog
+          occurrence={occurrence}
+          details={details}
+          open={isDetailOpen}
+          onOpenChange={setIsDetailOpen}
+        />
         {meeting.joinUrl && !isEnded && (
           <a
             href={meeting.joinUrl}

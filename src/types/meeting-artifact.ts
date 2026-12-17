@@ -1,3 +1,5 @@
+import type { MeetingDetailsInfo, MeetingOccurrence } from "@/types/meeting";
+
 /** One line of a Read AI transcript. */
 export type MeetingArtifactTranscriptLine = {
   speaker: string;
@@ -25,10 +27,9 @@ export type MeetingArtifact = {
 };
 
 export type MeetingDetailDialogProps = {
-  meetingId: string;
-  meetingTitle: string;
-  /** YYYY-MM-DD, US Central: the occurrence whose content to show. */
-  occurrenceDate: string;
+  /** The occurrence to show: its meeting, and the date whose details and Read AI content to load. */
+  occurrence: MeetingOccurrence;
+  details: MeetingDetailsInfo;
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
 };

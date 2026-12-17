@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarOff, KeyRound, Mail, Repeat, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
+import { CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -6,6 +6,18 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.14.0",
+    date: "2026-12-18",
+    notes: [
+      {
+        Icon: Info,
+        title: "Meeting details",
+        description:
+          "Click Details on any meeting to see when it is, who's in it, the join link, and the Google Calendar event.",
+      },
+    ],
+  },
   {
     version: "0.12.0",
     date: "2026-12-16",

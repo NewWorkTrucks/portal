@@ -181,6 +181,19 @@ export type MeetingPeopleDialogProps = {
   onOpenChange: (isOpen: boolean) => void;
 };
 
+/** Who is in one meeting, as names, for the details panel. */
+export type MeetingDetailsInfo = {
+  organizerName: string;
+  guestNames: string[];
+  /** "Everyone in NWT" or "Your team in NWT". Null when the meeting is only guests. */
+  audienceText: string | null;
+};
+
+export type MeetingDetailsPanelProps = {
+  occurrence: MeetingOccurrence;
+  details: MeetingDetailsInfo;
+};
+
 export type MeetingRowProps = MeetingActions & AttendanceActions & {
   occurrence: MeetingOccurrence;
   timing: MeetingTiming;
@@ -194,4 +207,5 @@ export type MeetingRowProps = MeetingActions & AttendanceActions & {
   canMarkAttended: boolean;
   /** Only the organizer can change, skip or cancel it. */
   isOrganizer: boolean;
+  details: MeetingDetailsInfo;
 };

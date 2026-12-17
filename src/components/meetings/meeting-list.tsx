@@ -6,7 +6,7 @@ import MeetingRow from "@/components/meetings/meeting-row";
 import PersonName from "@/components/people/person-name";
 import { getCentralToday } from "@/lib/daily-tasks";
 import { describeMeetingAudience, getMeetingPeople, getMeetingTiming } from "@/lib/meetings";
-import type { Meeting, MeetingListProps, MeetingOccurrence } from "@/types/meeting";
+import type { Meeting, MeetingDetailsInfo, MeetingListProps, MeetingOccurrence } from "@/types/meeting";
 
 /** A list of the current person's meetings. */
 export default function MeetingList({
@@ -35,6 +35,15 @@ export default function MeetingList({
     ) : (
       <PersonName name={getPersonName(personId)} personId={personId} />
     );
+  }
+
+  /** Names and audience for the details panel of one meeting. */
+  function getMeetingDetails(meeting: Meeting): MeetingDetailsInfo {
+    return {
+      organizerName: getPersonName(meeting.organizerId),
+      guestNames: meeting.guestIds.map((guestId) => getPersonName(guestId)),
+      audienceText: describeMeetingAudience(meeting, getPersonName(meeting.organizerId), availableBusinesses),
+    };
   }
 
   /** "Organized by Avery · Everyone in NWT, Sam", or only the organizer when there's no one else. */
@@ -86,6 +95,7 @@ export default function MeetingList({
           isAttended={hasAttended(occurrence, currentUser.id)}
           canMarkAttended={canMarkAttended(occurrence)}
           isOrganizer={occurrence.meeting.organizerId === currentUser.id}
+          details={getMeetingDetails(occurrence.meeting)}
           onEdit={onEdit}
           onConfirm={onConfirm}
           onShowPeople={onShowPeople}
