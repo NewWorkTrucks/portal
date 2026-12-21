@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
+import { AtSign, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -21,6 +21,24 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
         title: "Meeting details",
         description:
           "Click Details on any meeting, past ones included, to see when it was or is, who's in it, and any Read AI notes.",
+      },
+    ],
+  },
+  {
+    version: "0.13.0",
+    date: "2026-12-17",
+    notes: [
+      {
+        Icon: AtSign,
+        title: "Catch up on mentions",
+        description:
+          "Catch up on updates that mention you opens a table of your mentions from the last 14 days. Search it, turn on Unread only, or mark them all read. Opening a mention marks it read.",
+      },
+      {
+        Icon: ScrollText,
+        title: "Access log shows people only",
+        description:
+          "The access log records what people do and their sign-ins. Background updates, such as the daily-update reminders, are no longer listed. Sign-in page visits are still recorded.",
       },
     ],
   },
