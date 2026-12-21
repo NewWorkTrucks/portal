@@ -1,4 +1,4 @@
-import { AtSign, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
+import { AtSign, BellRing, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -6,6 +6,18 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.16.0",
+    date: "2026-12-22",
+    notes: [
+      {
+        Icon: BellRing,
+        title: "Desktop notifications",
+        description:
+          "Get notified on your computer even with the portal closed. Turn it on from the banner or in Settings, Notifications. Phones and tablets aren't included.",
+      },
+    ],
+  },
   {
     version: "0.15.0",
     date: "2026-12-22",

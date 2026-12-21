@@ -1,6 +1,7 @@
 import { recordActivityEvent } from "@/api/access-log";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { DataMode } from "@/types/data-mode";
+import { turnOffPush } from "@/lib/push-notifications";
 
 const SIGN_IN_NOT_SET_UP_MESSAGE = "Sign-in isn't set up.";
 
@@ -71,6 +72,12 @@ export async function signOut(dataMode: DataMode): Promise<void> {
     return;
   }
 
+  // A signed-out computer must not keep showing this person's notifications.
+  try {
+    await turnOffPush("live");
+  } catch (error) {
+    console.error("Couldn't turn off notifications while signing out", error);
+  }
   // Recorded first: afterwards there's no session to record it with.
   await recordActivityEvent("sign-out");
   // LiveCurrentUserProvider sees the SIGNED_OUT event and sends the user to /login.
