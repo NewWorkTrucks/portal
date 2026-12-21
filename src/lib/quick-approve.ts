@@ -10,7 +10,7 @@ export function getCardsWaitingOnUser(
   auditLogEntries: readonly KanbanAuditLogEntry[],
 ): WaitingCard[] {
   return tasksInReview
-    .filter((task) => task.reviewerName === userName)
+    .filter((task) => task.reviewerName === userName || task.reviewStandInName === userName)
     .map((task) => ({
       task,
       waitingSince:

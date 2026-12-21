@@ -21,6 +21,9 @@ import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import { KANBAN_CREATABLE_STATUSES } from "@/constants/kanban-stages";
 import { MOCK_MENTION_AUTO_INCLUDE_RULES, MOCK_MENTION_GROUPS } from "@/data/mock-mention-groups";
 import { getMockReviewFlowNames } from "@/data/mock-review-flow";
+import { useStandIns } from "@/hooks/use-stand-ins";
+import { getCentralToday } from "@/lib/daily-tasks";
+import { getStandInNameForTask } from "@/lib/stand-in";
 import { getNextApproverName, getReviewMove, getReviewStepNames } from "@/lib/kanban-review";
 import {
   findStatusOfDraggable,
@@ -92,6 +95,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     hasPermission,
   } = useCurrentUser();
   const boardBusinesses = useBoardBusinesses();
+  const { standIns } = useStandIns();
 
   const [tasksByStatus, setTasksByStatus] = useState<KanbanTasksByStatus>(() =>
     groupTasksByStatus(initialTasks),
@@ -117,10 +121,13 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
           tasks.map((task) => ({
             ...task,
             reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)),
+            reviewStandInName: standIns.length
+              ? getStandInNameForTask(task, standIns, allTeamMembers, getCentralToday())
+              : undefined,
           })),
         ]),
       ) as KanbanTasksByStatus,
-    [tasksByStatus, allTeamMembers],
+    [tasksByStatus, allTeamMembers, standIns],
   );
   const teamMembers = useMemo(
     () =>
@@ -264,7 +271,11 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
   }
 
   function withReviewSteps(task: KanbanTask): KanbanTask {
-    return { ...task, reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)) };
+    return {
+      ...task,
+      reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)),
+      reviewStandInName: getStandInNameForTask(task, standIns, allTeamMembers, getCentralToday()),
+    };
   }
 
   async function approveReviewStep(task: KanbanTask, expectedReviewerName: string, note: string, files: File[] = []) {
@@ -483,10 +494,11 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
         // Same as the database: with extra approvers, the last approval is recorded as the step holder's.
         approvedForName:
           newStatus === "done" && task.reviewerName &&
-           withReviewSteps(task).reviewStepNames?.includes(task.reviewerName)
-            && hasExtraApprovers(withReviewSteps(task), allTeamMembers)
-              ? task.reviewerName
-              : undefined,
+          (withReviewSteps(task).reviewStandInName === currentUser.name ||
+            (withReviewSteps(task).reviewStepNames?.includes(task.reviewerName) &&
+              hasExtraApprovers(withReviewSteps(task), allTeamMembers)))
+            ? task.reviewerName
+            : undefined,
       },
     );
     await addUpdateFiles(task, files, activityId, stageTaskChanges.latestNote ?? "");

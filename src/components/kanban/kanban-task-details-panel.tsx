@@ -73,6 +73,10 @@ import { cn } from "@/lib/utils";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
 import { getApproveLabel } from "@/lib/kanban-review";
+import { useStandIns } from "@/hooks/use-stand-ins";
+import { formatKanbanDate } from "@/lib/kanban";
+import { getActiveStandIn } from "@/lib/stand-in";
+import { getCentralToday } from "@/lib/daily-tasks";
 
 type KanbanTaskDetailsPanelProps = {
   task: KanbanTask | null;
@@ -117,6 +121,7 @@ export default function KanbanTaskDetailsPanel({
   const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, auditLogEntries, teamMembers } =
     useKanbanBoard();
   const { currentUser } = useCurrentUser();
+  const { standIns } = useStandIns();
   const isPhoneViewport = useIsPhoneViewport();
 
   // Remembered per card, so opening another card starts with the short list again.
@@ -129,6 +134,9 @@ export default function KanbanTaskDetailsPanel({
     ? KANBAN_TASK_PRIORITY_OPTIONS.find((option) => option.value === task.priority)?.label
     : undefined;
   const taskPermissions = task ? getTaskPermissions(task) : null;
+  const standInEndsOn = task?.reviewStandInName
+    ? getActiveStandIn(standIns, task.reviewerName ?? "", getCentralToday())?.endsOn
+    : undefined;
   const hasPostedDailyUpdateToday = task ? hasDailyUpdateToday(task.id, auditLogEntries) : false;
   const isAnyActionLimited =
     taskPermissions !== null &&
@@ -226,6 +234,13 @@ export default function KanbanTaskDetailsPanel({
             <DetailRow label="Reviewer">
               <UserAvatar name={task.reviewerName} />
               <PersonName name={task.reviewerName} />
+              {task.reviewStandInName && (
+                <span className="text-amber-800 dark:text-amber-300">
+                  Away
+                  {standInEndsOn && ` until ${formatKanbanDate(standInEndsOn)}`} · {task.reviewStandInName} can
+                  approve
+                </span>
+              )}
             </DetailRow>
           )}
           {task.deferralCount > 0 && (

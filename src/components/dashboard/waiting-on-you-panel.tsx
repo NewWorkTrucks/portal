@@ -48,7 +48,7 @@ export default function WaitingOnYouPanel() {
     const { task } = approvingCard;
     // With more approvers after you, this passes the card on instead of finishing it.
     if (getNextApproverName(task, teamMembers)) {
-      await approveReviewStep(task, currentUser.name, note || "Approved.");
+      await approveReviewStep(task, task.reviewerName ?? currentUser.name, note || "Approved.");
     } else {
       await transitionTask(task.id, "needs-review", {
         status: "done",
@@ -85,6 +85,7 @@ export default function WaitingOnYouPanel() {
                 <p className="truncate text-sm font-medium">{task.title}</p>
                 <p className="text-xs text-muted-foreground">
                   {task.ownerName}
+                  {task.reviewStandInName === currentUser.name && ` · for ${task.reviewerName}`}
                   {waitingSince && (
                     <>
                       {" · "}
