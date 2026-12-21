@@ -26,6 +26,7 @@ import { hasDailyUpdateToday } from "@/lib/daily-tasks";
 import { getColumnTitle } from "@/lib/kanban";
 import { cn } from "@/lib/utils";
 import type { KanbanCardActionsView, KanbanStatus, KanbanTask, KanbanTaskActions } from "@/types/kanban";
+import { getApproveLabel } from "@/lib/kanban-review";
 
 // At least 44 px tall, so every row is comfortable to tap.
 const ACTION_ROW_CLASS_NAME =
@@ -46,7 +47,8 @@ export default function KanbanCardActionsDialog({
   isOpen,
   onOpenChange,
 }: KanbanCardActionsDialogProps) {
-  const { getTaskPermissions, getMoveDeniedReason, assignableTeamMembers, auditLogEntries } = useKanbanBoard();
+  const { getTaskPermissions, getMoveDeniedReason, assignableTeamMembers, auditLogEntries, teamMembers } =
+    useKanbanBoard();
   const { currentUser } = useCurrentUser();
 
   const [activeView, setActiveView] = useState<KanbanCardActionsView>("actions");
@@ -240,7 +242,7 @@ export default function KanbanCardActionsDialog({
               onClick={() => runAction(taskActions.onClickApprove)}
             >
               <CircleCheck aria-hidden />
-              Approve
+              {getApproveLabel(selectedTask, teamMembers)}
             </Button>
             <Button
               variant="ghost"

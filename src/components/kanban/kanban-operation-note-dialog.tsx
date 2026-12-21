@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  CircleCheck,
   FileMinus,
   type LucideIcon,
   MessageSquarePlus,
@@ -63,6 +64,21 @@ function getOperationDialogCopy(operation: KanbanNoteOnlyOperation): OperationDi
         notePlaceholder: "e.g. Supplier confirmed by phone; written quote expected Friday. @Morgan FYI",
         submitLabel: "Post update",
         SubmitIcon: MessageSquarePlus,
+        submitVariant: "default",
+      };
+    case "approve-step":
+      return {
+        title: `Approve and send to ${operation.nextApproverName}`,
+        description: (
+          <>
+            Your approval of <TaskTitle title={operation.task.title} /> passes it to {operation.nextApproverName}. It
+            stays in Needs Review.
+          </>
+        ),
+        noteLabel: "What did you check?",
+        notePlaceholder: "e.g. Prices match the supplier quote.",
+        submitLabel: "Approve",
+        SubmitIcon: CircleCheck,
         submitVariant: "default",
       };
     case "change-owner":
@@ -158,7 +174,7 @@ export default function KanbanOperationNoteDialog({
               submitVariant={operationDialogCopy.submitVariant}
               onSubmit={onConfirm}
               // Files go with updates; reassigning, archiving and attachment changes stay note-only.
-              canAttachFiles={operation.kind === "add-update" && canAttachFiles}
+              canAttachFiles={(operation.kind === "add-update" || operation.kind === "approve-step") && canAttachFiles}
               mentionables={mentionables}
             onCancel={() => onOpenChange(false)}
             />

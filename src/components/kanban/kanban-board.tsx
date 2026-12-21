@@ -62,6 +62,7 @@ import { isSameRecurrence } from "@/lib/kanban-recurrence";
 import { celebrateCardDone } from "@/lib/confetti";
 import { countActiveKanbanTaskFilters, filterKanbanTasksByStatus } from "@/lib/kanban-filters";
 import { getTaskReviewerName, isTaskPartOfUsersWork } from "@/lib/kanban-permissions";
+import { getNextApproverName } from "@/lib/kanban-review";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanTaskFilters } from "@/types/kanban-filters";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
@@ -120,6 +121,7 @@ export default function KanbanBoard() {
     getMoveDeniedReason,
     loadState,
     reloadBoard,
+    approveReviewStep,
   } = useKanbanBoard();
   const recordActivity = useRecordActivity();
   const { currentUser } = useCurrentUser();
@@ -537,6 +539,9 @@ export default function KanbanBoard() {
     }
 
     switch (pendingNoteOperation.kind) {
+      case "approve-step":
+        await approveReviewStep(pendingNoteOperation.task, pendingNoteOperation.expectedReviewerName, note, files);
+        break;
       case "change-owner":
         await changeTaskOwner(pendingNoteOperation.task, pendingNoteOperation.newOwnerName, note);
         break;
@@ -597,6 +602,16 @@ export default function KanbanBoard() {
     });
   }
 
+  /** A step that isn't the last only needs a note; the last one is the completion form. */
+  function handleClickApprove(task: KanbanTask) {
+    const nextApproverName = getNextApproverName(task, teamMembers);
+    if (nextApproverName && task.reviewerName) {
+      openNoteDialog({ kind: "approve-step", task, expectedReviewerName: task.reviewerName, nextApproverName });
+      return;
+    }
+    openStatusChange(task, "done");
+  }
+
   function openCardActions(task: KanbanTask) {
     setCardActionsTaskId(task.id);
     setIsCardActionsDialogOpen(true);
@@ -629,7 +644,7 @@ export default function KanbanBoard() {
     onSelectOwner: handleSelectTaskOwner,
     onClickDailyUpdate: (task) => openNoteDialog({ kind: "daily-update", task }),
     onClickAddUpdate: (task) => openNoteDialog({ kind: "add-update", task }),
-    onClickApprove: (task) => openStatusChange(task, "done"),
+    onClickApprove: handleClickApprove,
     onClickReturn: (task) => openStatusChange(task, "working-on-it"),
     onSelectAttachments: (task: KanbanTask, files: File[]) =>
       openNoteDialog({ kind: "attach-files", task, files }),
@@ -661,9 +676,11 @@ export default function KanbanBoard() {
     };
   }
 
-  // US-4.2: the reviewer is whoever assigned the card, never a free choice.
+  // US-4.2: the reviewer is whoever assigned the card, never a free choice. It's the chain's first step.
   const pendingTaskReviewerName = pendingNoteOperation
-    ? getTaskReviewerName(pendingNoteOperation.task, teamMembers)
+    ? pendingNoteOperation.task.reviewStepNames
+      ? (pendingNoteOperation.task.reviewStepNames[0] ?? null)
+      : getTaskReviewerName(pendingNoteOperation.task, teamMembers)
     : null;
   // US-4.3: reviews waiting on the current user are called out above the board.
   const reviewsWaitingForCurrentUser = tasksWaitingForCurrentUsersReview.length;

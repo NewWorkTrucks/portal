@@ -31,6 +31,7 @@ import AttachmentGrid from "@/components/attachments/attachment-grid";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { DEFAULT_KANBAN_HELPER_OPERATIONS, KANBAN_HELPER_OPERATION_OPTIONS } from "@/constants/kanban-helper-operations";
+import KanbanApprovalSection from "@/components/kanban/kanban-approval-section";
 import KanbanCardHelpersDialog from "@/components/kanban/kanban-card-helpers-dialog";
 import KanbanRecurrenceDialog from "@/components/kanban/kanban-recurrence-dialog";
 import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
@@ -71,6 +72,7 @@ import { showRequestErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
+import { getApproveLabel } from "@/lib/kanban-review";
 
 type KanbanTaskDetailsPanelProps = {
   task: KanbanTask | null;
@@ -112,7 +114,8 @@ export default function KanbanTaskDetailsPanel({
   isOpen,
   onOpenChange,
 }: KanbanTaskDetailsPanelProps) {
-  const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, auditLogEntries } = useKanbanBoard();
+  const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, auditLogEntries, teamMembers } =
+    useKanbanBoard();
   const { currentUser } = useCurrentUser();
   const isPhoneViewport = useIsPhoneViewport();
 
@@ -439,6 +442,8 @@ export default function KanbanTaskDetailsPanel({
 
         {!task.parentTaskId && subtasks.length > 0 && <KanbanSubtaskToday subtasks={subtasks} onOpenTask={onOpenTask} />}
 
+        <KanbanApprovalSection task={task} />
+
         <section aria-label="Update and stage actions" className="flex flex-wrap gap-2">
             {task.status === "working-on-it" && !hasPostedDailyUpdateToday && (
               <Button
@@ -456,7 +461,7 @@ export default function KanbanTaskDetailsPanel({
                   onClick={() => taskActions.onClickApprove(task)}
                 >
                   <CircleCheck aria-hidden />
-                  Approve
+                  {getApproveLabel(task, teamMembers)}
                 </Button>
                 <Button
                   variant="outline"

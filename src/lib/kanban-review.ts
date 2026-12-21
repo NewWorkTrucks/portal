@@ -34,6 +34,12 @@ export function getNextApproverName(task: KanbanTask, teamMembers: TeamMember[])
   );
 }
 
+/** The approve button and menu label: it names the next approver when this isn't the last step. */
+export function getApproveLabel(task: KanbanTask, teamMembers: TeamMember[]): string {
+  const nextApproverName = getNextApproverName(task, teamMembers);
+  return nextApproverName ? `Approve and send to ${nextApproverName}` : "Approve";
+}
+
 /** What a move from one stage to another means for the review, if anything. */
 export function getReviewMove(
   fromStatus: KanbanStatus | null,

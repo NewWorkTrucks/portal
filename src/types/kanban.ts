@@ -140,6 +140,7 @@ export type KanbanPendingNoteOperation =
     }
   | { kind: "daily-update"; task: KanbanTask }
   | { kind: "add-update"; task: KanbanTask }
+  | { kind: "approve-step"; task: KanbanTask; expectedReviewerName: string; nextApproverName: string }
   | { kind: "change-owner"; task: KanbanTask; newOwnerName: string }
   | { kind: "archive"; task: KanbanTask }
   | { kind: "attach-files"; task: KanbanTask; files: File[] }
