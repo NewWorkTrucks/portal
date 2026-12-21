@@ -1,4 +1,4 @@
-import { AtSign, BellRing, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
+import { AtSign, BellRing, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -10,6 +10,12 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
     version: "0.16.0",
     date: "2026-12-22",
     notes: [
+      {
+        Icon: CircleCheck,
+        title: "Waiting on you",
+        description:
+          "Approve or return cards straight from the Dashboard, without opening each one.",
+      },
       {
         Icon: BellRing,
         title: "Desktop notifications",
