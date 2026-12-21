@@ -239,6 +239,13 @@ export type KanbanCardPreviewProps = {
 };
 
 export type KanbanBoardContextValue = {
+  /**
+   * Approves a step that isn't the last. `expectedReviewerName` is who held the card when the person
+   * pressed Approve, so a second press can't approve the step after it.
+   */
+  approveReviewStep: (task: KanbanTask, expectedReviewerName: string, note: string, files?: File[]) => Promise<void>;
+  /** Admins: sets a card's own extra approvers; null goes back to the business default. */
+  setTaskReviewApprovers: (task: KanbanTask, approverNames: string[] | null, note: string) => Promise<void>;
   loadState: KanbanBoardLoadState;
   /** Tries the first load again. */
   reloadBoard: () => void;

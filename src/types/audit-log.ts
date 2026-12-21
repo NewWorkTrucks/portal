@@ -29,4 +29,8 @@ export type KanbanAuditLogEntry = {
   readonly mentionedNames: readonly string[];
   /** The update this entry replies to, when it is a comment. */
   readonly parentActivityId?: string;
+  /** Set on moves into or out of review. */
+  readonly reviewMove?: "submitted" | "approved-step" | "approved" | "returned";
+  /** For an approved step: whose step it was, even when an admin decided it. */
+  readonly approvedForName?: string;
 };

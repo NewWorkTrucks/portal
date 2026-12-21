@@ -83,6 +83,9 @@ export type KanbanTaskRow = {
   status: string;
   owner_id: string;
   assigned_by: string | null;
+  /** Both missing until the approver chain migration is applied. */
+  review_approver_ids?: string[] | null;
+  review_approved_ids?: string[];
   parent_task_id: string | null;
   priority: string;
   due_date: string | null;
@@ -139,6 +142,7 @@ export type KanbanActivityRow = {
   to_status: string | null;
   occurred_at: string;
   parent_activity_id: string | null;
+  details?: { approvedFor?: string; reviewStep?: number; reviewStepCount?: number };
 };
 
 export type MentionGroupRow = {

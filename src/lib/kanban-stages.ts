@@ -60,7 +60,12 @@ export function getStageTaskChanges(
   task: KanbanTask,
   transition: KanbanStageTransition,
 ): Partial<KanbanTask> {
-  return { ...getStageDetailChanges(task, transition), revisionNotes: getRevisionNotes(task, transition) };
+  // Every move into or out of review starts a new approval round.
+  return {
+    ...getStageDetailChanges(task, transition),
+    revisionNotes: getRevisionNotes(task, transition),
+    reviewApprovedNames: [],
+  };
 }
 
 /** A returned card keeps the reviewer's notes until it is submitted again or finished (US-4.5). */

@@ -16,6 +16,13 @@ function describeCardNotification(notification: CardNotification, actorName: str
     return `${actorName} moved ${taskTitle}, a card you gave out, to ${getColumnTitle(notification.toStatus)}`;
   }
 
+  // One step of a longer approval chain: the next approver is asked, everyone else hears it happened.
+  if (notification.fromStatus === "needs-review" && notification.toStatus === "needs-review") {
+    return notification.reason === "review-request"
+      ? `${actorName} asked you to review ${taskTitle}`
+      : `${actorName} approved a step on ${taskTitle}`;
+  }
+
   // A review being decided: the owner hears, and the assigned reviewer when someone else decided.
   if (notification.fromStatus === "needs-review") {
     if (notification.toStatus === "done") {
