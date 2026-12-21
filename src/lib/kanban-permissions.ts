@@ -33,6 +33,30 @@ export function getTaskReviewerName(task: KanbanTask, teamMembers: TeamMember[])
   return ownerManager?.name ?? null;
 }
 
+/** Whether anyone approves `task` besides its usual reviewer. Mirrors kanban_private.has_extra_approvers. */
+export function hasExtraApprovers(task: KanbanTask, teamMembers: TeamMember[]): boolean {
+  const usualReviewerName = getTaskReviewerName(task, teamMembers);
+  return (task.reviewStepNames ?? []).some((name) => name !== usualReviewerName);
+}
+
+/**
+ * Whether `user` may approve or return `task`, a card in Needs Review. Without extra approvers: its
+ * reviewer, any department head or any admin. With them, only the usual reviewer's step stays open
+ * to every department head, and the owner never decides. Helpers never review.
+ */
+function canDecideReview(user: TeamMember, task: KanbanTask, teamMembers: TeamMember[]): boolean {
+  const isManager = KANBAN_ROLE_DEFINITIONS[user.role].capabilities.canMoveAnyTask;
+  const isReviewer = task.reviewerName === user.name;
+  if (isTaskHelper(user, task)) {
+    return false;
+  }
+  if (!hasExtraApprovers(task, teamMembers)) {
+    return isReviewer || isManager;
+  }
+  const isUsualStep = !task.reviewerName || task.reviewerName === getTaskReviewerName(task, teamMembers);
+  return !isTaskOwner(user, task) && (isReviewer || user.role === "admin" || (isManager && isUsualStep));
+}
+
 /**
  * Whether `task` is part of `user`'s own work (G13, US-3.6): they own it, gave it out or review it,
  * it is the parent of a subtask they own, or they were @mentioned on it. Mirrors
@@ -128,12 +152,7 @@ export function getKanbanTaskPermissions(
   // US-3.4: only department heads and admins edit cards; members work on the ones they're given.
   // A helper gets editing only when the card's checkbox allows it.
   const canEdit = capabilities.canEditAnyTask || helperCanEdit;
-  // The card's reviewer, its assigner, approves or returns it (US-4.7). So can any department head or
-  // admin (changed 2026-12-03). A helper never reviews, even as the assigned reviewer.
-  const canReview =
-    task.status === "needs-review" &&
-    !isHelper &&
-    (task.reviewerName === user.name || capabilities.canMoveAnyTask);
+  const canReview = task.status === "needs-review" && canDecideReview(user, task, everyone);
 
   return {
     canManageHelpers: isOwner || capabilities.canMoveAnyTask || hasCardHelpersGrant,
@@ -147,8 +166,8 @@ export function getKanbanTaskPermissions(
     // Only the owner and helpers with the daily-update checkbox post daily updates, even for managers.
     canPostDailyUpdate: task.status === "working-on-it" && (isOwner || helperCanPostDailyUpdate),
     canReview,
-    // Department heads and admins finish their own cards without a review.
-    canCloseOwnCard: isOwner && capabilities.canMoveAnyTask,
+    // Department heads and admins finish their own cards without a review, unless it has extra approvers.
+    canCloseOwnCard: isOwner && capabilities.canMoveAnyTask && !hasExtraApprovers(task, everyone),
     canManageAttachments: isOwner || canEdit || helperCanAttach,
     // Updates don't change the card, so anyone who can see it may post one; the business
     // check in the board provider keeps it to the card's own business.
@@ -175,7 +194,12 @@ export function getTaskMoveDeniedReason(
   // US-4.8: a card in review is only approved or returned.
   if (task.status === "needs-review") {
     if (!taskPermissions.canReview) {
-      return "Only the reviewer, a department head or an admin can approve or return a card in Needs Review.";
+      return hasExtraApprovers(task, teamMembers)
+        ? "Only this step's approver or an admin can approve or return this card."
+        : "Only the reviewer, a department head or an admin can approve or return a card in Needs Review.";
+    }
+    if (newStatus === "done" && hasExtraApprovers(task, teamMembers) && hasPendingSteps(task)) {
+      return "This card has more approvers after you. Use Approve.";
     }
     return newStatus === "done" || newStatus === "working-on-it"
       ? null
@@ -186,7 +210,7 @@ export function getTaskMoveDeniedReason(
   }
   if (newStatus === "done" && !taskPermissions.canReview) {
     // Top of the chain, on a card they gave themselves: nobody else can review it.
-    if (isTaskOwner(user, task) && getTaskReviewerName(task, teamMembers) === null) {
+    if (isTaskOwner(user, task) && getTaskReviewerName(task, teamMembers) === null && !hasExtraApprovers(task, teamMembers)) {
       return null;
     }
     if (isTaskOwner(user, task)) {
@@ -196,6 +220,12 @@ export function getTaskMoveDeniedReason(
   }
 
   return null;
+}
+
+/** Whether someone other than the current approver still has to approve. */
+function hasPendingSteps(task: KanbanTask): boolean {
+  const approvedNames = task.reviewApprovedNames ?? [];
+  return (task.reviewStepNames ?? []).some((name) => name !== task.reviewerName && !approvedNames.includes(name));
 }
 
 export class KanbanPermissionError extends Error {}

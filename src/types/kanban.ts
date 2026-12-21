@@ -73,6 +73,12 @@ export type KanbanTask = {
   dailyUpdateMissedOn?: string;
   /** Needs Review: who was asked to review (E2-4). */
   reviewerName?: string;
+  /** Who approves this card, in order: the usual reviewer, then any extra approvers. */
+  reviewStepNames?: string[];
+  /** Who has approved in the current review round. */
+  reviewApprovedNames?: string[];
+  /** This card's own extra approvers; undefined uses the business default. */
+  reviewApproverNames?: string[];
   /** Working on It after a return: what the reviewer asked to change, until it is submitted again (US-4.5). */
   revisionNotes?: string;
   /** Waiting: what, who and when contacted (E2-6). */
