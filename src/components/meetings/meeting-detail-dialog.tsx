@@ -3,11 +3,12 @@
 import { ExternalLink, FileText, Info, ListChecks, MessageSquareText, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getMeetingArtifact } from "@/api/meeting-artifacts";
-import MeetingDetailsPanel from "@/components/meetings/meeting-details-panel";
+import { useDataMode } from "@/components/data-mode-provider";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { getMockMeetingArtifact } from "@/data/mock-meeting-artifact";
 import { describeRequestError } from "@/lib/request-error";
 import type { MeetingArtifact, MeetingDetailDialogProps } from "@/types/meeting-artifact";
 import type { RequestErrorDescription } from "@/types/request-error";
@@ -35,21 +36,30 @@ function formatTranscriptTime(milliseconds: number): string {
  * One meeting occurrence: its details first, then the Read AI summary, transcript, recording and
  * action items once Read AI has content for it.
  */
-export default function MeetingDetailDialog({ occurrence, details, open, onOpenChange }: MeetingDetailDialogProps) {
-  const { meeting } = occurrence;
+export default function MeetingDetailDialog({
+  title,
+  meetingId,
+  date,
+  detailsContent,
+  open,
+  onOpenChange,
+}: MeetingDetailDialogProps) {
+  const { dataMode } = useDataMode();
+
   const [artifactLoadState, setArtifactLoadState] = useState<ArtifactLoadState | null>(null);
   const [transcriptSearchText, setTranscriptSearchText] = useState("");
-  const requestKey = `${meeting.id}|${occurrence.date}`;
+  const requestKey = `${meetingId}|${date}|${dataMode}`;
   const currentResult = artifactLoadState?.requestKey === requestKey ? artifactLoadState.result : null;
 
   useEffect(() => {
-    if (!open) {
+    if (!open || meetingId === null) {
       return;
     }
     let isCancelled = false;
-    async function loadArtifact() {
+    async function loadArtifact(loadedMeetingId: string) {
       try {
-        const artifact = await getMeetingArtifact(meeting.id, occurrence.date);
+        const artifact =
+          dataMode === "live" ? await getMeetingArtifact(loadedMeetingId, date) : getMockMeetingArtifact(loadedMeetingId);
         if (!isCancelled) {
           setArtifactLoadState({ requestKey, result: { status: "ready", artifact } });
         }
@@ -62,14 +72,14 @@ export default function MeetingDetailDialog({ occurrence, details, open, onOpenC
         }
       }
     }
-    void loadArtifact();
+    void loadArtifact(meetingId);
     return () => {
       isCancelled = true;
     };
-  }, [meeting.id, occurrence.date, open, requestKey]);
+  }, [meetingId, date, dataMode, open, requestKey]);
 
   const artifact = currentResult?.status === "ready" ? currentResult.artifact : null;
-  const isLoadingArtifact = currentResult === null;
+  const isLoadingArtifact = meetingId !== null && currentResult === null;
   const normalizedSearchText = transcriptSearchText.trim().toLowerCase();
   const matchingTranscriptLines = (artifact?.transcript ?? []).filter(
     (transcriptLine) =>
@@ -82,7 +92,7 @@ export default function MeetingDetailDialog({ occurrence, details, open, onOpenC
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{meeting.title}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>Details for this meeting, and Read AI notes once they&rsquo;re ready.</DialogDescription>
         </DialogHeader>
 
@@ -115,7 +125,7 @@ export default function MeetingDetailDialog({ occurrence, details, open, onOpenC
           </TabsList>
 
           <TabsContent value="details">
-            <MeetingDetailsPanel occurrence={occurrence} details={details} />
+            {detailsContent}
           </TabsContent>
 
           {isLoadingArtifact && <p className="text-xs text-muted-foreground">Checking for Read AI notes…</p>}

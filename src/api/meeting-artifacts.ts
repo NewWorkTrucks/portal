@@ -1,5 +1,10 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
-import type { MeetingArtifact, MeetingArtifactActionItem, MeetingArtifactTranscriptLine } from "@/types/meeting-artifact";
+import type {
+  MeetingArtifact,
+  MeetingArtifactActionItem,
+  MeetingArtifactTranscriptLine,
+  PastRecordNotes,
+} from "@/types/meeting-artifact";
 
 type MeetingArtifactRow = {
   status: "ready" | "failed";
@@ -63,4 +68,44 @@ export async function getMeetingIdsWithReadAiContent(meetingIds: string[]): Prom
     throw error;
   }
   return (data as { meeting_id: string }[]).map((row) => row.meeting_id);
+}
+
+/**
+ * For past meeting records, the meeting each belongs to and whether Read AI stored notes for that
+ * date (live mode). A canceled meeting's records have no meeting, and so no notes.
+ */
+export async function getPastRecordNotes(recordIds: string[]): Promise<Record<string, PastRecordNotes>> {
+  if (recordIds.length === 0) {
+    return {};
+  }
+  const { data: recordData, error: recordError } = await getSupabase()
+    .from("meeting_records")
+    .select("id, meeting_id, occurrence_date")
+    .in("id", recordIds)
+    .not("meeting_id", "is", null);
+  if (recordError) {
+    throw recordError;
+  }
+  const recordRows = recordData as { id: string; meeting_id: string; occurrence_date: string }[];
+  const { data: artifactData, error: artifactError } = await getSupabase()
+    .from("meeting_artifacts")
+    .select("meeting_id, occurrence_date")
+    .in("meeting_id", [...new Set(recordRows.map((recordRow) => recordRow.meeting_id))]);
+  if (artifactError) {
+    throw artifactError;
+  }
+  const datesWithNotes = new Set(
+    (artifactData as { meeting_id: string; occurrence_date: string }[]).map(
+      (artifactRow) => `${artifactRow.meeting_id}|${artifactRow.occurrence_date}`,
+    ),
+  );
+  return Object.fromEntries(
+    recordRows.map((recordRow) => [
+      recordRow.id,
+      {
+        meetingId: recordRow.meeting_id,
+        hasNotes: datesWithNotes.has(`${recordRow.meeting_id}|${recordRow.occurrence_date}`),
+      },
+    ]),
+  );
 }

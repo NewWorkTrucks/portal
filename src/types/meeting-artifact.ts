@@ -1,4 +1,4 @@
-import type { MeetingDetailsInfo, MeetingOccurrence } from "@/types/meeting";
+import type { ReactNode } from "react";
 
 /** One line of a Read AI transcript. */
 export type MeetingArtifactTranscriptLine = {
@@ -27,9 +27,19 @@ export type MeetingArtifact = {
 };
 
 export type MeetingDetailDialogProps = {
-  /** The occurrence to show: its meeting, and the date whose details and Read AI content to load. */
-  occurrence: MeetingOccurrence;
-  details: MeetingDetailsInfo;
+  title: string;
+  /** Null when the meeting was canceled: there are no notes to load. */
+  meetingId: string | null;
+  /** The occurrence's date, YYYY-MM-DD, US Central. */
+  date: string;
+  /** What the Details tab shows. */
+  detailsContent: ReactNode;
   open: boolean;
   onOpenChange: (isOpen: boolean) => void;
+};
+
+/** Where to find a past record's Read AI notes. */
+export type PastRecordNotes = {
+  meetingId: string;
+  hasNotes: boolean;
 };

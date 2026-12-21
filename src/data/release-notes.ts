@@ -20,7 +20,7 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
         Icon: Info,
         title: "Meeting details",
         description:
-          "Click Details on any meeting to see when it is, who's in it, the join link, and the Google Calendar event.",
+          "Click Details on any meeting, past ones included, to see when it was or is, who's in it, and any Read AI notes.",
       },
     ],
   },

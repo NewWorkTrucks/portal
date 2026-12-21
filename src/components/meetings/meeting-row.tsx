@@ -15,6 +15,7 @@ import { useState } from "react";
 import HintTooltip from "@/components/hint-tooltip";
 import AttendanceButton from "@/components/meetings/attendance-button";
 import MeetingDetailDialog from "@/components/meetings/meeting-detail-dialog";
+import MeetingDetailsPanel from "@/components/meetings/meeting-details-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -114,8 +115,10 @@ export default function MeetingRow({
           Details
         </Button>
         <MeetingDetailDialog
-          occurrence={occurrence}
-          details={details}
+          title={meeting.title}
+        meetingId={meeting.id}
+        date={occurrence.date}
+          detailsContent={<MeetingDetailsPanel occurrence={occurrence} details={details} />}
           open={isDetailOpen}
           onOpenChange={setIsDetailOpen}
         />
