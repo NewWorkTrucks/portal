@@ -1,4 +1,4 @@
-import { AtSign, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
+import { AtSign, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -6,6 +6,18 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.15.0",
+    date: "2026-12-22",
+    notes: [
+      {
+        Icon: Volume2,
+        title: "Notification sounds",
+        description:
+          "Hear it when something new arrives while the portal is open. Pick a sound for each kind, or turn sounds off, in Settings, Notifications.",
+      },
+    ],
+  },
   {
     version: "0.14.0",
     date: "2026-12-21",

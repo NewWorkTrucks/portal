@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listNotifications, markNotificationsRead } from "@/api/notifications";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { MOCK_NOTIFICATIONS } from "@/data/mock-notifications";
+import { readNotificationSoundPreferences } from "@/hooks/use-notification-sound-preferences";
+import { playSoundForNewNotifications } from "@/lib/notification-sound-player";
+import { findNewNotifications } from "@/lib/notification-sounds";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { showRequestErrorToast } from "@/lib/toast";
 import type { PortalNotification } from "@/types/notification";
@@ -40,6 +43,8 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
     dataMode === "mock" ? MOCK_NOTIFICATIONS : [],
   );
   const [liveUnreadCount, setLiveUnreadCount] = useState(0);
+  // Null until the first load, so what was already waiting makes no sound.
+  const seenIdsRef = useRef<Set<string> | null>(null);
 
   const unreadCount =
     dataMode === "mock"
@@ -51,6 +56,11 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
       const notificationsState = await listNotifications();
       setNotifications(notificationsState.notifications);
       setLiveUnreadCount(notificationsState.unreadCount);
+
+      const seenIds = seenIdsRef.current;
+      const arrived = seenIds ? findNewNotifications(notificationsState.notifications, seenIds) : [];
+      seenIdsRef.current = new Set([...(seenIds ?? []), ...notificationsState.notifications.map(({ id }) => id)]);
+      void playSoundForNewNotifications(arrived, readNotificationSoundPreferences());
     } catch (error) {
       // A background refresh: keep what's shown and try again on the next change.
       console.error("Couldn't load notifications", error);
@@ -79,6 +89,7 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
     if (!supabase) {
       return;
     }
+    seenIdsRef.current = null;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- loading external data on mount
     void loadNotifications();
 
