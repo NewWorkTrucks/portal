@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { getNoteLengthError } from "@/lib/rich-note";
+import { showRequestErrorToast } from "@/lib/toast";
 import type { ReviewApproversFormProps } from "@/types/kanban-review";
 
 const NOTE_ID = "review-approvers-note";
@@ -36,6 +37,8 @@ export default function ReviewApproversForm({
     setIsSubmitting(true);
     try {
       await onSubmit({ approverIds: submittedApproverIds, note: note.trim() });
+    } catch (saveError) {
+      showRequestErrorToast(saveError, "change who approves cards");
     } finally {
       setIsSubmitting(false);
     }

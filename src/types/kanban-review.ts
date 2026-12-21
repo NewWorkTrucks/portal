@@ -6,7 +6,7 @@ import type { TeamMember } from "@/types/team";
 export type ApprovalStep = {
   key: string;
   name: string;
-  state: "approved" | "current" | "later" | "skipped";
+  state: "approved" | "current" | "later" | "returned" | "skipped";
   /** Set when the person has an account to preview. */
   personId?: string;
 };

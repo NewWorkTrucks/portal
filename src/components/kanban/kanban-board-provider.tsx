@@ -38,6 +38,7 @@ import {
   getKanbanTaskPermissions,
   getAssignableTeamMembers,
   getTaskMoveDeniedReason,
+  hasExtraApprovers,
 } from "@/lib/kanban-permissions";
 import {
   describeDailyUpdate,
@@ -306,6 +307,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       }),
     );
     await recordAuditLogEntry(task, "update", "Approvers changed", note);
+    return true;
   }
 
   async function updateTask(task: KanbanTask, formValues: KanbanTaskFormValues) {
@@ -476,7 +478,16 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       stageTaskChanges.latestNote ?? "",
       getStageAutoMentionHandles(transition),
       undefined,
-      { reviewMove: getReviewMove(previousStatus, newStatus) },
+      {
+        reviewMove: getReviewMove(previousStatus, newStatus),
+        // Same as the database: with extra approvers, the last approval is recorded as the step holder's.
+        approvedForName:
+          newStatus === "done" && task.reviewerName &&
+           withReviewSteps(task).reviewStepNames?.includes(task.reviewerName)
+            && hasExtraApprovers(withReviewSteps(task), allTeamMembers)
+              ? task.reviewerName
+              : undefined,
+      },
     );
     await addUpdateFiles(task, files, activityId, stageTaskChanges.latestNote ?? "");
   }

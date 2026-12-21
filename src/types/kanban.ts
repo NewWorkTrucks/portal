@@ -246,7 +246,8 @@ export type KanbanBoardContextValue = {
    */
   approveReviewStep: (task: KanbanTask, expectedReviewerName: string, note: string, files?: File[]) => Promise<void>;
   /** Admins: sets a card's own extra approvers; null goes back to the business default. */
-  setTaskReviewApprovers: (task: KanbanTask, approverNames: string[] | null, note: string) => Promise<void>;
+  /** False when the save was refused. */
+  setTaskReviewApprovers: (task: KanbanTask, approverNames: string[] | null, note: string) => Promise<boolean>;
   loadState: KanbanBoardLoadState;
   /** Tries the first load again. */
   reloadBoard: () => void;

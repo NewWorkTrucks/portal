@@ -30,8 +30,9 @@ export default function KanbanApprovalSection({ task }: KanbanApprovalSectionPro
   // History is newest first, so round 1 is the last returned entry.
   const returnedEntries = taskEntries.filter((entry) => entry.reviewMove === "returned");
   const currentStepIndex = steps.findIndex((step) => step.state === "current");
-  const isSubmitted = task.status === "needs-review" || task.status === "done";
   const isDone = task.status === "done";
+  // A Done card only counts as submitted when its history shows who approved it.
+  const isSubmitted = task.status === "needs-review" || (isDone && steps.length > 0);
 
   const canChangeApprovers =
     currentUser.role === "admin" && task.businessId === currentBusiness.id && !isDone;
@@ -49,8 +50,10 @@ export default function KanbanApprovalSection({ task }: KanbanApprovalSectionPro
   async function handleSaveApprovers({ approverIds, note }: ReviewApproversFormValues) {
     const approverNames =
       approverIds?.flatMap((approverId) => candidates.find((candidate) => candidate.id === approverId)?.name ?? []) ?? null;
-    await setTaskReviewApprovers(task, approverNames, note);
-    setIsDialogOpen(false);
+    // A refused save shows its own message; the dialog stays open so nothing typed is lost.
+    if (await setTaskReviewApprovers(task, approverNames, note)) {
+      setIsDialogOpen(false);
+    }
   }
 
   if (steps.length === 0 && returnedEntries.length === 0 && !isDone && !canChangeApprovers) {
@@ -68,7 +71,7 @@ export default function KanbanApprovalSection({ task }: KanbanApprovalSectionPro
         leading={
           <span className={cn(END_CHIP_CLASS_NAME, isSubmitted ? PASSED_CHIP_CLASS_NAME : "text-muted-foreground")}>
             {isSubmitted ? <Check aria-hidden className="size-4" /> : <Send aria-hidden className="size-4" />}
-            {isSubmitted ? "Submitted" : "Submit"}
+            {isSubmitted ? "Submitted" : isDone ? "Not reviewed" : "Submit"}
           </span>
         }
         trailing={
@@ -97,7 +100,9 @@ export default function KanbanApprovalSection({ task }: KanbanApprovalSectionPro
         onSubmit={handleSaveApprovers}
       />
       {isDone && steps.length === 0 && (
-        <p className="text-sm text-muted-foreground">No approvals are recorded in the loaded history.</p>
+        <p className="text-sm text-muted-foreground">
+          Closed without a recorded approval. Very old history isn&rsquo;t loaded.
+        </p>
       )}
       {returnedEntries.length > 0 && (
         <ul className="flex flex-col gap-1.5">

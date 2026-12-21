@@ -471,11 +471,12 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   }
 
   async function setTaskReviewApprovers(task: KanbanTask, approverNames: string[] | null, note: string) {
-    await callKanbanFunction("kanban_set_task_review_approvers", {
+    const savedTask = await callKanbanFunction("kanban_set_task_review_approvers", {
       p_task_id: task.id,
       p_approver_ids: approverNames?.map(requireUserId) ?? null,
       p_note: note,
     });
+    return savedTask !== null;
   }
 
   async function reorderTask(taskId: string, orderedTaskIds: string[]) {

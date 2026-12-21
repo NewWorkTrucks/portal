@@ -53,7 +53,11 @@ function canDecideReview(user: TeamMember, task: KanbanTask, teamMembers: TeamMe
   if (!hasExtraApprovers(task, teamMembers)) {
     return isReviewer || isManager;
   }
-  const isUsualStep = !task.reviewerName || task.reviewerName === getTaskReviewerName(task, teamMembers);
+  // Also open to managers: a step whose holder is no longer in the chain.
+  const isUsualStep =
+    !task.reviewerName ||
+    task.reviewerName === getTaskReviewerName(task, teamMembers) ||
+    !task.reviewStepNames?.includes(task.reviewerName);
   return !isTaskOwner(user, task) && (isReviewer || user.role === "admin" || (isManager && isUsualStep));
 }
 

@@ -54,19 +54,25 @@ export function getReviewMove(
   return toStatus === "done" ? "approved" : "returned";
 }
 
-/** Who approved the round that finished the card. Empty when it was closed without a review. */
-function getFinishedRoundNames(taskEntries: readonly KanbanAuditLogEntry[]): string[] {
+/** The entries of the latest review round. */
+function getLatestRoundEntries(taskEntries: readonly KanbanAuditLogEntry[]): readonly KanbanAuditLogEntry[] {
   // Newest first, as the board keeps its history.
   const submittedIndex = taskEntries.findIndex((entry) => entry.reviewMove === "submitted");
-  const roundEntries = submittedIndex === -1 ? taskEntries : taskEntries.slice(0, submittedIndex);
-  if (!roundEntries.some((entry) => entry.reviewMove === "approved")) {
-    return [];
-  }
+  return submittedIndex === -1 ? taskEntries : taskEntries.slice(0, submittedIndex);
+}
+
+function getApprovedNames(roundEntries: readonly KanbanAuditLogEntry[]): string[] {
   const approverNames = roundEntries
     .filter((entry) => entry.reviewMove === "approved" || entry.reviewMove === "approved-step")
     .map((entry) => entry.approvedForName ?? entry.actorName)
     .reverse();
   return [...new Set(approverNames)];
+}
+
+/** Who approved the round that finished the card. Empty when it was closed without a review. */
+function getFinishedRoundNames(taskEntries: readonly KanbanAuditLogEntry[]): string[] {
+  const roundEntries = getLatestRoundEntries(taskEntries);
+  return roundEntries.some((entry) => entry.reviewMove === "approved") ? getApprovedNames(roundEntries) : [];
 }
 
 /**
@@ -79,13 +85,26 @@ export function getApprovalSteps(task: KanbanTask, taskEntries: readonly KanbanA
   }
   const stepNames = [...(task.reviewStepNames ?? [])];
   const isInReview = task.status === "needs-review";
-  const approvedNames = isInReview ? (task.reviewApprovedNames ?? []) : [];
+  // A returned card keeps its revision notes until it is submitted again.
+  const isReturned = !isInReview && Boolean(task.revisionNotes);
+  const approvedNames = isInReview
+    ? (task.reviewApprovedNames ?? [])
+    : isReturned
+      ? getApprovedNames(getLatestRoundEntries(taskEntries))
+      : [];
+  const returnedName = isReturned ? stepNames.find((name) => !approvedNames.includes(name)) : undefined;
   if (isInReview && task.reviewerName && !stepNames.includes(task.reviewerName)) {
     stepNames.unshift(task.reviewerName);
   }
   return stepNames.map((name) => ({
     key: name,
     name,
-    state: approvedNames.includes(name) ? "approved" : isInReview && name === task.reviewerName ? "current" : "later",
+    state: approvedNames.includes(name)
+      ? "approved"
+      : name === returnedName
+        ? "returned"
+        : isInReview && name === task.reviewerName
+          ? "current"
+          : "later",
   }));
 }
