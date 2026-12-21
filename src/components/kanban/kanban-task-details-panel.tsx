@@ -73,6 +73,7 @@ import { cn } from "@/lib/utils";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 import type { KanbanRecurrenceFormValues } from "@/types/kanban-recurrence";
 import { getApproveLabel } from "@/lib/kanban-review";
+import { formatKanbanDate } from "@/lib/kanban";
 
 type KanbanTaskDetailsPanelProps = {
   task: KanbanTask | null;
@@ -226,6 +227,13 @@ export default function KanbanTaskDetailsPanel({
             <DetailRow label="Reviewer">
               <UserAvatar name={task.reviewerName} />
               <PersonName name={task.reviewerName} />
+              {task.reviewStandInName && (
+                <span className="text-amber-800 dark:text-amber-300">
+                  Away
+                  {task.reviewStandInEndsOn && ` until ${formatKanbanDate(task.reviewStandInEndsOn)}`} · {task.reviewStandInName} can
+                  approve
+                </span>
+              )}
             </DetailRow>
           )}
           {task.deferralCount > 0 && (

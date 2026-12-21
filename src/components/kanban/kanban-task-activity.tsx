@@ -67,6 +67,9 @@ function KanbanTaskActivityEntry({
         )}
         <span className="text-muted-foreground">
           {label.toLowerCase()} · {auditLogEntry.summary}
+          {auditLogEntry.approvedForName &&
+            auditLogEntry.approvedForName !== auditLogEntry.actorName &&
+            ` · for ${auditLogEntry.approvedForName}`}
         </span>
       </p>
       <ExpandableContent collapsedHeightRem={7}>

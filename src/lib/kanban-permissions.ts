@@ -50,6 +50,9 @@ function canDecideReview(user: TeamMember, task: KanbanTask, teamMembers: TeamMe
   if (isTaskHelper(user, task)) {
     return false;
   }
+  if (task.reviewStandInName === user.name && !isTaskOwner(user, task)) {
+    return true;
+  }
   if (!hasExtraApprovers(task, teamMembers)) {
     return isReviewer || isManager;
   }

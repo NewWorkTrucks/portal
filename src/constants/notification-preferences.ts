@@ -36,7 +36,7 @@ export const NOTIFICATION_PREFERENCE_OPTIONS: {
     preferenceName: "isReminderOn",
     label: "Reminders",
     description:
-      "At 4:30 PM if a card still needs today's update. At 8:00 AM for revisit dates, cards due the next workday, and cards that just became overdue. Bell only.",
+      "At 4:30 PM if a card still needs today's update. At 8:00 AM for revisit dates, cards due the next workday, and cards that just became overdue. No email.",
   },
   {
     preferenceName: "isLeadershipAlertOn",
@@ -47,7 +47,7 @@ export const NOTIFICATION_PREFERENCE_OPTIONS: {
     preferenceName: "isProposalOn",
     label: "Proposals",
     description:
-      "One needs your approval, or yours is sent back, edited, declined or added to the board, or one is added without your approval. Bell only, no email.",
+      "One needs your approval, or yours is sent back, edited, declined or added to the board, or one is added without your approval. No email.",
   },
   {
     preferenceName: "isExtraUpdateOn",

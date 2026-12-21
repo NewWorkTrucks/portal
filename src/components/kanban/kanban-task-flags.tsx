@@ -18,7 +18,8 @@ export default function KanbanTaskFlags({ task }: KanbanTaskFlagsProps) {
         </p>
       )}
 
-      {task.status === "needs-review" && task.reviewerName === currentUser.name && (
+      {task.status === "needs-review" &&
+        (task.reviewerName === currentUser.name || task.reviewStandInName === currentUser.name) && (
         <p className="flex w-fit items-center gap-1 rounded-md bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-900 dark:bg-red-500/20 dark:text-red-300">
           <BellRing aria-hidden className="size-3" />
           Needs your review

@@ -198,7 +198,9 @@ export default function KanbanBoard() {
   }, [auditLogEntries, currentUser, isShowingOnlyMyCards, tasksByStatus, teamMembers]);
   // US-4.2: submissions land in the assigner's Working on It; the cards themselves stay in Needs Review.
   const tasksWaitingForCurrentUsersReview = useMemo(
-    () => tasksByStatus["needs-review"].filter((task) => task.reviewerName === currentUser.name),
+    () => tasksByStatus["needs-review"].filter(
+        (task) => task.reviewerName === currentUser.name || task.reviewStandInName === currentUser.name,
+      ),
     [currentUser.name, tasksByStatus],
   );
   // E1-6: only matching cards are shown; dragging and saving still work on the full board.
