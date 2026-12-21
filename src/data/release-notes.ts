@@ -14,7 +14,7 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
         Icon: UserCheck,
         title: "Stand-in approver",
         description:
-          "Away? Under Settings, Profile, pick someone to approve or return the cards waiting on you for those dates.",
+          "Away? Under Settings, Profile, pick someone to approve or return the cards waiting on you for those dates. Those reviews move to their Daily Tasks while you're away.",
       },
       {
         Icon: CircleCheck,
