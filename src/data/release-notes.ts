@@ -7,6 +7,17 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
   {
+    version: "0.16.1",
+    date: "2026-12-22",
+    notes: [
+      {
+        Icon: BellRing,
+        title: "Desktop notifications now arrive",
+        description: "Fixed: desktop notifications were turned on but never showed up.",
+      },
+    ],
+  },
+  {
     version: "0.16.0",
     date: "2026-12-22",
     notes: [
