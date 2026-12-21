@@ -93,6 +93,7 @@ export type KanbanTask = {
   completionSummary?: KanbanCompletionSummary;
   /** Who may approve or return this card for its reviewer, who is away today. */
   reviewStandInName?: string;
+  reviewStandInEndsOn?: string;
   /** How the card repeats, if it does (US-1.3). */
   recurrence?: KanbanRecurrence;
   /** People helping on the card, by name (card helpers). */

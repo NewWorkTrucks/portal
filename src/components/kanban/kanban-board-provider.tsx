@@ -23,7 +23,7 @@ import { MOCK_MENTION_AUTO_INCLUDE_RULES, MOCK_MENTION_GROUPS } from "@/data/moc
 import { getMockReviewFlowNames } from "@/data/mock-review-flow";
 import { useStandIns } from "@/hooks/use-stand-ins";
 import { getCentralToday } from "@/lib/daily-tasks";
-import { getStandInNameForTask } from "@/lib/stand-in";
+import { getStandInFields } from "@/lib/stand-in";
 import { getNextApproverName, getReviewMove, getReviewStepNames } from "@/lib/kanban-review";
 import {
   findStatusOfDraggable,
@@ -121,9 +121,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
           tasks.map((task) => ({
             ...task,
             reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)),
-            reviewStandInName: standIns.length
-              ? getStandInNameForTask(task, standIns, allTeamMembers, getCentralToday())
-              : undefined,
+            ...(standIns.length ? getStandInFields(task, standIns, allTeamMembers, getCentralToday()) : {}),
           })),
         ]),
       ) as KanbanTasksByStatus,
@@ -274,7 +272,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     return {
       ...task,
       reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)),
-      reviewStandInName: getStandInNameForTask(task, standIns, allTeamMembers, getCentralToday()),
+      ...getStandInFields(task, standIns, allTeamMembers, getCentralToday()),
     };
   }
 

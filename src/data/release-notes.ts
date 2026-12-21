@@ -11,6 +11,12 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
     date: "2026-12-22",
     notes: [
       {
+        Icon: UserCheck,
+        title: "Stand-in approver",
+        description:
+          "Away? Under Settings, Profile, pick someone to approve or return the cards waiting on you for those dates.",
+      },
+      {
         Icon: CircleCheck,
         title: "Waiting on you",
         description:

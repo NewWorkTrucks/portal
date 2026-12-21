@@ -16,14 +16,9 @@ import { formatKanbanDate } from "@/lib/kanban";
 /** "I'm away": who approves your cards while you're out. Admins can set it for someone else. */
 export default function StandInSettingsSection() {
   const { currentUser, teamMembers } = useCurrentUser();
-  const { isAvailable, standIns, saveStandIn } = useStandIns();
+  const { standIns, saveStandIn } = useStandIns();
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [formResetCount, setFormResetCount] = useState(0);
-
-  // TODO: Show in live mode too once stand-ins are saved in the database.
-  if (!isAvailable) {
-    return null;
-  }
 
   const today = getCentralToday();
   const colleagues = teamMembers.filter((member) =>
@@ -66,7 +61,7 @@ export default function StandInSettingsSection() {
             {savedStandIn.standInName} approves for {personName}, {formatKanbanDate(savedStandIn.startsOn)} to{" "}
             {formatKanbanDate(savedStandIn.endsOn)}.
           </p>
-          <Button size="sm" variant="outline" onClick={() => saveStandIn(personName, null)}>
+          <Button size="sm" variant="outline" onClick={() => void saveStandIn(personName, null)}>
             <Trash2 aria-hidden />
             End now
           </Button>
@@ -77,7 +72,9 @@ export default function StandInSettingsSection() {
         initialValues={savedStandIn ?? { startsOn: today, endsOn: "", standInName: "" }}
         candidateNames={candidateNames}
         today={today}
-        onSubmit={(values) => saveStandIn(personName, { ...values, userName: personName })}
+        onSubmit={async (values) => {
+          await saveStandIn(personName, { ...values, userName: personName });
+        }}
         onCancel={() => setFormResetCount((count) => count + 1)}
       />
     </SettingsSection>

@@ -16,3 +16,11 @@ export type StandInFormProps = {
   onSubmit: (values: StandInFormValues) => void | Promise<void>;
   onCancel: () => void;
 };
+
+/** A row of review_stand_ins. */
+export type StandInRow = {
+  user_id: string;
+  stand_in_id: string;
+  starts_on: string;
+  ends_on: string;
+};

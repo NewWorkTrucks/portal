@@ -1,10 +1,14 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { endStandIn, getStandIns, setStandIn } from "@/api/stand-ins";
+import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { addDaysToIsoDate, getCentralToday } from "@/lib/daily-tasks";
 import { readStoredValue, writeStoredValue } from "@/lib/browser-storage";
-import type { StandIn } from "@/types/stand-in";
+import { toStandIns } from "@/lib/stand-in";
+import { showRequestErrorToast } from "@/lib/toast";
+import type { StandIn, StandInRow } from "@/types/stand-in";
 
 const STAND_INS_STORAGE_KEY = "ffl-sample-stand-ins";
 const NO_STAND_INS: StandIn[] = [];
@@ -41,20 +45,65 @@ function readStandIns(): StandIn[] {
 }
 
 /**
- * Stand-ins, in sample mode only, kept in this browser.
- * TODO: Load and save review_stand_ins once its migration is applied, then drop the sample store.
+ * Who stands in for whom, and saving it: the database in live mode, this browser in sample mode.
+ * Saving resolves to whether it worked; a failure is shown as a toast.
  */
 export function useStandIns() {
   const { dataMode } = useDataMode();
-  const isAvailable = dataMode !== "live";
+  const { teamMembers } = useCurrentUser();
+  const isLive = dataMode === "live";
   const storedStandIns = useSyncExternalStore(subscribeToStandIns, readStandIns, () => NO_STAND_INS);
+  const [standInRows, setStandInRows] = useState<StandInRow[]>([]);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    if (!isLive) {
+      return;
+    }
+    let isCancelled = false;
+    getStandIns()
+      .then((loadedRows) => {
+        if (!isCancelled) {
+          setStandInRows(loadedRows);
+        }
+      })
+      .catch((loadError: unknown) => {
+        if (!isCancelled) {
+          showRequestErrorToast(loadError, "load who is standing in");
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [isLive, reloadCount]);
 
   /** Replaces `userName`'s entry; null ends it. */
-  const saveStandIn = useCallback((userName: string, standIn: StandIn | null) => {
-    const otherStandIns = readStandIns().filter((entry) => entry.userName !== userName);
-    writeStoredValue(STAND_INS_STORAGE_KEY, JSON.stringify(standIn ? [...otherStandIns, standIn] : otherStandIns));
-    listeners.forEach((listener) => listener());
-  }, []);
+  const saveStandIn = useCallback(
+    async (userName: string, standIn: StandIn | null) => {
+      if (!isLive) {
+        const otherStandIns = readStandIns().filter((entry) => entry.userName !== userName);
+        writeStoredValue(STAND_INS_STORAGE_KEY, JSON.stringify(standIn ? [...otherStandIns, standIn] : otherStandIns));
+        listeners.forEach((listener) => listener());
+        return true;
+      }
+      const getUserId = (name: string) => teamMembers.find((member) => member.name === name)?.id ?? "";
+      try {
+        if (standIn) {
+          await setStandIn(getUserId(userName), getUserId(standIn.standInName), standIn.startsOn, standIn.endsOn);
+        } else {
+          await endStandIn(getUserId(userName));
+        }
+      } catch (saveError) {
+        showRequestErrorToast(saveError, standIn ? "save the stand-in" : "end the stand-in");
+        return false;
+      }
+      setReloadCount((count) => count + 1);
+      return true;
+    },
+    [isLive, teamMembers],
+  );
 
-  return { isAvailable, standIns: isAvailable ? storedStandIns : NO_STAND_INS, saveStandIn };
+  const liveStandIns = useMemo(() => toStandIns(standInRows, teamMembers), [standInRows, teamMembers]);
+
+  return { standIns: isLive ? liveStandIns : storedStandIns, saveStandIn };
 }

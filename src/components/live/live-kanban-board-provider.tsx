@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { KanbanBoardContext } from "@/components/kanban/kanban-board-provider";
+import { getStandIns } from "@/api/stand-ins";
 import { getReviewFlows } from "@/api/review-flow";
 import {
   ATTACHMENT_BUCKET,
@@ -18,6 +19,8 @@ import {
   getKanbanTaskPermissions,
   getTaskMoveDeniedReason,
 } from "@/lib/kanban-permissions";
+import { getCentralToday } from "@/lib/daily-tasks";
+import { getStandInFields, toStandIns } from "@/lib/stand-in";
 import { getReviewStepNames } from "@/lib/kanban-review";
 import { describeDailyUpdate, describeStageTransition, formatFileSize } from "@/lib/kanban-stages";
 import {
@@ -183,6 +186,11 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       showRequestErrorToast(flowError, "load who approves cards");
       return {} as Record<string, string[]>;
     });
+    const standInRows = await getStandIns().catch((standInError: unknown) => {
+      showRequestErrorToast(standInError, "load who is standing in");
+      return [];
+    });
+    const standIns = toStandIns(standInRows, teamMembers);
     const tasks = taskRows.map((taskRow) => {
       const task = toKanbanTask(
         taskRow,
@@ -193,7 +201,11 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       const defaultApproverNames = (reviewFlows[taskRow.business_id] ?? []).map(
         (userId) => nameByUserId.get(userId) ?? "Someone",
       );
-      return { ...task, reviewStepNames: getReviewStepNames(task, teamMembers, defaultApproverNames) };
+      return {
+        ...task,
+        reviewStepNames: getReviewStepNames(task, teamMembers, defaultApproverNames),
+        ...getStandInFields(task, standIns, teamMembers, getCentralToday()),
+      };
     });
     const titleByTaskId = new Map(tasks.map((task) => [task.id, task.title]));
     const groupMemberRows = groupMembersResult.data as MentionGroupMemberRow[];
