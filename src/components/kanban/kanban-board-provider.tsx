@@ -20,6 +20,8 @@ import { MAX_ATTACHMENT_SIZE_BYTES } from "@/constants/attachments";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import { KANBAN_CREATABLE_STATUSES } from "@/constants/kanban-stages";
 import { MOCK_MENTION_AUTO_INCLUDE_RULES, MOCK_MENTION_GROUPS } from "@/data/mock-mention-groups";
+import { getMockReviewFlowNames } from "@/data/mock-review-flow";
+import { getNextApproverName, getReviewMove, getReviewStepNames } from "@/lib/kanban-review";
 import {
   findStatusOfDraggable,
   findTaskById,
@@ -36,6 +38,7 @@ import {
   getKanbanTaskPermissions,
   getAssignableTeamMembers,
   getTaskMoveDeniedReason,
+  hasExtraApprovers,
 } from "@/lib/kanban-permissions";
 import {
   describeDailyUpdate,
@@ -105,6 +108,20 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     () => new Set(boardBusinesses.map((boardBusiness) => boardBusiness.id)),
     [boardBusinesses],
   );
+  // Every card with its approval chain filled in, as the live loader does.
+  const tasksWithReviewSteps = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(tasksByStatus).map(([status, tasks]) => [
+          status,
+          tasks.map((task) => ({
+            ...task,
+            reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)),
+          })),
+        ]),
+      ) as KanbanTasksByStatus,
+    [tasksByStatus, allTeamMembers],
+  );
   const teamMembers = useMemo(
     () =>
       allTeamMembers.filter((teamMember) =>
@@ -119,12 +136,12 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
   const businessTasksByStatus = useMemo(
     () =>
       Object.fromEntries(
-        Object.entries(tasksByStatus).map(([status, tasks]) => [
+        Object.entries(tasksWithReviewSteps).map(([status, tasks]) => [
           status,
           tasks.filter((task) => boardBusinessIds.has(task.businessId)),
         ]),
       ) as KanbanTasksByStatus,
-    [tasksByStatus, boardBusinessIds],
+    [tasksWithReviewSteps, boardBusinessIds],
   );
   const businessArchivedTasks = useMemo(
     () => archivedTasks.filter((task) => boardBusinessIds.has(task.businessId)),
@@ -151,6 +168,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     note: string,
     autoMentionHandles: string[] = [],
     parentActivityId?: string,
+    reviewFields: Pick<KanbanAuditLogEntry, "reviewMove" | "approvedForName"> = {},
   ) {
     const mentionedNames = resolveMentionedNames(
       [note, ...autoMentionHandles.map((handle) => `@${handle}`)].join(" "),
@@ -170,7 +188,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       mentionedNames,
       parentActivityId,
     );
-    setAuditLogEntries((previousEntries) => [auditLogEntry, ...previousEntries]);
+    setAuditLogEntries((previousEntries) => [{ ...auditLogEntry, ...reviewFields }, ...previousEntries]);
 
     if (mentionedNames.length > 0) {
       await notifyMentionedUsers(task.id, mentionedNames, note);
@@ -238,11 +256,58 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
   }
 
   function getTaskPermissions(task: KanbanTask) {
-    return getKanbanTaskPermissions(currentUser, task, allTeamMembers, hasPermission("card_helpers"));
+    return getKanbanTaskPermissions(currentUser, withReviewSteps(task), allTeamMembers, hasPermission("card_helpers"));
   }
 
   function getMoveDeniedReason(task: KanbanTask, newStatus: KanbanStatus) {
-    return getTaskMoveDeniedReason(currentUser, task, newStatus, allTeamMembers);
+    return getTaskMoveDeniedReason(currentUser, withReviewSteps(task), newStatus, allTeamMembers);
+  }
+
+  function withReviewSteps(task: KanbanTask): KanbanTask {
+    return { ...task, reviewStepNames: getReviewStepNames(task, allTeamMembers, getMockReviewFlowNames(task.businessId)) };
+  }
+
+  async function approveReviewStep(task: KanbanTask, expectedReviewerName: string, note: string, files: File[] = []) {
+    assertTaskInCurrentBusiness(task);
+    assertKanbanPermission(task.reviewerName === expectedReviewerName, "This card moved on. Reload the page.");
+    assertKanbanPermission(
+      getTaskPermissions(task).canReview,
+      "Only this step's approver or an admin can approve or return this card.",
+    );
+    const nextApproverName = getNextApproverName(withReviewSteps(task), allTeamMembers);
+    assertKanbanPermission(nextApproverName !== null, "This is the last approval. Use Approve.");
+
+    // TODO: Mock mode only; live mode calls kanban_approve_review_step.
+    setTasksByStatus((previousTasksByStatus) =>
+      updateTaskById(previousTasksByStatus, task.id, {
+        reviewerName: nextApproverName ?? undefined,
+        reviewApprovedNames: [...(task.reviewApprovedNames ?? []), expectedReviewerName],
+        latestNote: note,
+      }),
+    );
+    const activityId = await recordAuditLogEntry(task, "moved", "Approved a step", note, [], undefined, {
+      reviewMove: "approved-step",
+      approvedForName: expectedReviewerName,
+    });
+    await addUpdateFiles(task, files, activityId, note);
+  }
+
+  async function setTaskReviewApprovers(task: KanbanTask, approverNames: string[] | null, note: string) {
+    assertTaskInCurrentBusiness(task);
+    assertKanbanPermission(currentUser.role === "admin", "Only an admin can change who approves cards.");
+
+    const changedTask = withReviewSteps({ ...task, reviewApproverNames: approverNames ?? undefined });
+    const approvedNames = task.reviewApprovedNames ?? [];
+    const pendingName = changedTask.reviewStepNames?.find((name) => !approvedNames.includes(name));
+    setTasksByStatus((previousTasksByStatus) =>
+      updateTaskById(previousTasksByStatus, task.id, {
+        reviewApproverNames: approverNames ?? undefined,
+        reviewerName: task.status === "needs-review" ? (pendingName ?? task.reviewerName) : task.reviewerName,
+        latestNote: note,
+      }),
+    );
+    await recordAuditLogEntry(task, "update", "Approvers changed", note);
+    return true;
   }
 
   async function updateTask(task: KanbanTask, formValues: KanbanTaskFormValues) {
@@ -391,7 +456,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
 
     assertTaskInCurrentBusiness(task);
 
-    const moveDeniedReason = getMoveDeniedReason({ ...task, status: previousStatus }, newStatus);
+    const moveDeniedReason = getMoveDeniedReason(withReviewSteps({ ...task, status: previousStatus }), newStatus);
     assertKanbanPermission(moveDeniedReason === null, moveDeniedReason ?? "");
 
     const stageTaskChanges = getStageTaskChanges(task, transition);
@@ -412,6 +477,17 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       `${getColumnTitle(previousStatus)} → ${getColumnTitle(newStatus)}`,
       stageTaskChanges.latestNote ?? "",
       getStageAutoMentionHandles(transition),
+      undefined,
+      {
+        reviewMove: getReviewMove(previousStatus, newStatus),
+        // Same as the database: with extra approvers, the last approval is recorded as the step holder's.
+        approvedForName:
+          newStatus === "done" && task.reviewerName &&
+           withReviewSteps(task).reviewStepNames?.includes(task.reviewerName)
+            && hasExtraApprovers(withReviewSteps(task), allTeamMembers)
+              ? task.reviewerName
+              : undefined,
+      },
     );
     await addUpdateFiles(task, files, activityId, stageTaskChanges.latestNote ?? "");
   }
@@ -529,10 +605,12 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
         assignableTeamMembers,
         mentionables,
         tasksByStatus: businessTasksByStatus,
-        allTasksByStatus: tasksByStatus,
+        allTasksByStatus: tasksWithReviewSteps,
         archivedTasks: businessArchivedTasks,
         auditLogEntries: businessAuditLogEntries,
         setTasksByStatus,
+        approveReviewStep,
+        setTaskReviewApprovers,
         createTask,
         updateTask,
         renameTask,

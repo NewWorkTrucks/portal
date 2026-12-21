@@ -33,6 +33,12 @@ export type Meeting = MeetingFields & {
   organizerId: string;
   /** YYYY-MM-DD, US Central: dates of a repeating meeting that were skipped. */
   skippedDates: string[];
+  /** The Google Calendar event this meeting was filled from, when the organizer linked one. */
+  googleEventId?: string | null;
+  /** Calendar guests who don't have a portal account. They're shown but not linked. */
+  externalGuestEmails?: string[];
+  /** Read AI has stored a summary or transcript for this meeting. */
+  hasReadAiContent?: boolean;
 };
 
 /** A meeting on one date. */
@@ -175,6 +181,19 @@ export type MeetingPeopleDialogProps = {
   onOpenChange: (isOpen: boolean) => void;
 };
 
+/** Who is in one meeting, as names, for the details panel. */
+export type MeetingDetailsInfo = {
+  organizerName: string;
+  guestNames: string[];
+  /** "Everyone in NWT" or "Your team in NWT". Null when the meeting is only guests. */
+  audienceText: string | null;
+};
+
+export type MeetingDetailsPanelProps = {
+  occurrence: MeetingOccurrence;
+  details: MeetingDetailsInfo;
+};
+
 export type MeetingRowProps = MeetingActions & AttendanceActions & {
   occurrence: MeetingOccurrence;
   timing: MeetingTiming;
@@ -188,4 +207,5 @@ export type MeetingRowProps = MeetingActions & AttendanceActions & {
   canMarkAttended: boolean;
   /** Only the organizer can change, skip or cancel it. */
   isOrganizer: boolean;
+  details: MeetingDetailsInfo;
 };

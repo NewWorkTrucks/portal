@@ -17,6 +17,8 @@ export type TeamMember = {
   username?: string;
   /** Businesses this person can see and work in (E4-2). */
   businessIds: string[];
+  /** Whether they've connected Google Calendar. Only the connection status is shared, never the account. */
+  googleCalendarConnected?: boolean;
 };
 
 /** The admin-editable details of one person in the current business (Settings → Team and access). */

@@ -1,4 +1,4 @@
-import { AtSign, CalendarClock, CalendarOff, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
+import { AtSign, CalendarClock, CalendarOff, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -6,6 +6,24 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  * Add an entry with every `feat:` or `fix:` that people will notice, and set its version to the release.
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
+  {
+    version: "0.14.0",
+    date: "2026-12-21",
+    notes: [
+      {
+        Icon: UserCheck,
+        title: "Approval steps on cards",
+        description:
+          "Admins can add approvers after the usual reviewer, and every card shows who has approved and who is next.",
+      },
+      {
+        Icon: Info,
+        title: "Meeting details",
+        description:
+          "Click Details on any meeting, past ones included, to see when it was or is, who's in it, and any Read AI notes.",
+      },
+    ],
+  },
   {
     version: "0.13.0",
     date: "2026-12-17",

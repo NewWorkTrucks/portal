@@ -1,3 +1,4 @@
+import { getReviewMove } from "@/lib/kanban-review";
 import { getColumnTitle } from "@/lib/kanban";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanAuditLogAction, KanbanAuditLogEntry } from "@/types/audit-log";
@@ -66,6 +67,8 @@ export function toKanbanTask(
     lastDailyUpdateAt: taskRow.last_daily_update_at ?? undefined,
     dailyUpdateMissedOn: taskRow.daily_update_missed_on ?? undefined,
     reviewerName: taskRow.reviewer_id ? nameByUserId.get(taskRow.reviewer_id) : undefined,
+    reviewApprovedNames: (taskRow.review_approved_ids ?? []).map((userId) => nameByUserId.get(userId) ?? "Someone"),
+    reviewApproverNames: taskRow.review_approver_ids?.map((userId) => nameByUserId.get(userId) ?? "Someone"),
     helperNames,
     helperOperations: taskRow.helper_operations as KanbanHelperOperation[],
     revisionNotes: taskRow.revision_notes ?? undefined,
@@ -109,6 +112,15 @@ export function toKanbanAuditLogEntry(
 ): KanbanAuditLogEntry {
   const isMove = activityRow.action === "moved" && activityRow.from_status && activityRow.to_status;
 
+  const reviewMove = isMove
+    ? getReviewMove(activityRow.from_status as KanbanStatus, activityRow.to_status as KanbanStatus)
+    : undefined;
+  const { approvedFor, reviewStep, reviewStepCount } = activityRow.details ?? {};
+  const moveSummary =
+    reviewMove === "approved-step"
+      ? `Approved step ${reviewStep} of ${reviewStepCount}`
+      : `${getColumnTitle(activityRow.from_status as KanbanStatus)} → ${getColumnTitle(activityRow.to_status as KanbanStatus)}`;
+
   return {
     id: activityRow.id,
     taskId: activityRow.task_id,
@@ -117,9 +129,9 @@ export function toKanbanAuditLogEntry(
     action: activityRow.action as KanbanAuditLogAction,
     actorName: activityRow.actor_id ? (nameByUserId.get(activityRow.actor_id) ?? "Someone") : "System",
     occurredAt: activityRow.occurred_at,
-    summary: isMove
-      ? `${getColumnTitle(activityRow.from_status as KanbanStatus)} → ${getColumnTitle(activityRow.to_status as KanbanStatus)}`
-      : activityRow.summary,
+    summary: isMove ? moveSummary : activityRow.summary,
+    reviewMove,
+    approvedForName: approvedFor ? nameByUserId.get(approvedFor) : undefined,
     note: activityRow.note,
     mentionedNames: activityRow.mentioned_user_ids
       .map((userId) => nameByUserId.get(userId))

@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { KanbanBoardContext } from "@/components/kanban/kanban-board-provider";
+import { getReviewFlows } from "@/api/review-flow";
 import {
   ATTACHMENT_BUCKET,
   ATTACHMENT_URL_LIFETIME_SECONDS,
@@ -17,6 +18,7 @@ import {
   getKanbanTaskPermissions,
   getTaskMoveDeniedReason,
 } from "@/lib/kanban-permissions";
+import { getReviewStepNames } from "@/lib/kanban-review";
 import { describeDailyUpdate, describeStageTransition, formatFileSize } from "@/lib/kanban-stages";
 import {
   getPositionBetweenNeighbors,
@@ -176,14 +178,23 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       }
     }
 
-    const tasks = taskRows.map((taskRow) =>
-      toKanbanTask(
+    // Outside the load errors above: without the chain the board still works as before.
+    const reviewFlows = await getReviewFlows(boardBusinessIds).catch((flowError: unknown) => {
+      showRequestErrorToast(flowError, "load who approves cards");
+      return {} as Record<string, string[]>;
+    });
+    const tasks = taskRows.map((taskRow) => {
+      const task = toKanbanTask(
         taskRow,
         nameByUserId,
         attachmentsByTaskId.get(taskRow.id) ?? [],
         helperNamesByTaskId.get(taskRow.id) ?? [],
-      ),
-    );
+      );
+      const defaultApproverNames = (reviewFlows[taskRow.business_id] ?? []).map(
+        (userId) => nameByUserId.get(userId) ?? "Someone",
+      );
+      return { ...task, reviewStepNames: getReviewStepNames(task, teamMembers, defaultApproverNames) };
+    });
     const titleByTaskId = new Map(tasks.map((task) => [task.id, task.title]));
     const groupMemberRows = groupMembersResult.data as MentionGroupMemberRow[];
 
@@ -213,7 +224,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
           .filter((name): name is string => Boolean(name)),
       })),
     );
-  }, [supabase, currentBusiness.id, boardBusinessIdsKey, nameByUserId]);
+  }, [supabase, currentBusiness.id, boardBusinessIdsKey, nameByUserId, teamMembers]);
 
   function showOversizedFileToast(fileName: string) {
     showErrorToast(`${fileName} is too large`, {
@@ -445,6 +456,29 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     });
   }
 
+  async function approveReviewStep(task: KanbanTask, expectedReviewerName: string, note: string, files: File[] = []) {
+    const uploadedFiles = await uploadUpdateFiles(task, files);
+    if (uploadedFiles === null) {
+      return;
+    }
+    await callKanbanFunction("kanban_approve_review_step", {
+      p_task_id: task.id,
+      p_expected_reviewer_id: requireUserId(expectedReviewerName),
+      p_note: note,
+      p_mentioned_user_ids: getMentionedUserIds(note),
+      p_attachments: uploadedFiles,
+    });
+  }
+
+  async function setTaskReviewApprovers(task: KanbanTask, approverNames: string[] | null, note: string) {
+    const savedTask = await callKanbanFunction("kanban_set_task_review_approvers", {
+      p_task_id: task.id,
+      p_approver_ids: approverNames?.map(requireUserId) ?? null,
+      p_note: note,
+    });
+    return savedTask !== null;
+  }
+
   async function reorderTask(taskId: string, orderedTaskIds: string[]) {
     const status = findStatusOfDraggable(tasksByStatus, taskId);
     if (!status) {
@@ -591,6 +625,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
         archivedTasks,
         auditLogEntries,
         setTasksByStatus,
+        approveReviewStep,
+        setTaskReviewApprovers,
         createTask,
         updateTask,
         renameTask,

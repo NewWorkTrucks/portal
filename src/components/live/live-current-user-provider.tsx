@@ -38,6 +38,8 @@ type LiveUserLoadState =
       /** Signed profile photo links by storage path. */
       photoUrlByPath: Map<string, string>;
       permissionGrants: PermissionGrant[];
+      /** People who have connected Google Calendar. Ids only; see list_google_calendar_connected_members. */
+      googleCalendarConnectedUserIds: string[];
     };
 
 function LiveStatusMessage({ title, children }: { title: string; children: ReactNode }) {
@@ -110,6 +112,7 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
           role: currentMembership?.role ?? "member",
           reportsToId: profile.reports_to ?? undefined,
           businessIds: profileMemberships.map((membership) => membership.business_id),
+          googleCalendarConnected: loadState.googleCalendarConnectedUserIds.includes(profile.id),
         };
       })
       .sort((first, second) => first.name.localeCompare(second.name));
@@ -265,16 +268,22 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
         return;
       }
 
-      const [profilesResult, membershipsResult, businessesResult, permissionGrantsResult] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("id, full_name, mention_handle, username, job_title, email, avatar_path, reports_to"),
-        supabase.from("business_memberships").select("business_id, user_id, role"),
-        supabase.from("businesses").select("id, slug, name, short_name").order("name"),
-        supabase.from("permission_grants").select("business_id, user_id, permission"),
-      ]);
-      const loadError =
-        profilesResult.error ?? membershipsResult.error ?? businessesResult.error ?? permissionGrantsResult.error;
+      const [profilesResult, membershipsResult, businessesResult, permissionGrantsResult, googleConnectionsResult] =
+        await Promise.all([
+          supabase
+            .from("profiles")
+            .select("id, full_name, mention_handle, username, job_title, email, avatar_path, reports_to"),
+          supabase.from("business_memberships").select("business_id, user_id, role"),
+          supabase.from("businesses").select("id, slug, name, short_name").order("name"),
+          supabase.from("permission_grants").select("business_id, user_id, permission"),
+          supabase.rpc("list_google_calendar_connected_members"),
+        ]);
+      const loadError = profilesResult.error ?? membershipsResult.error ?? businessesResult.error ?? permissionGrantsResult.error;
+      // The Google status is decoration: if it fails (for example, the function isn't deployed yet on a
+      // test database), the team still loads and no calendar icons show. The reason goes to the console.
+      if (googleConnectionsResult.error) {
+        console.warn("Google Calendar status unavailable; team shows no calendar icons.", googleConnectionsResult.error.message);
+      }
 
       if (isCancelled) {
         return;
@@ -304,6 +313,9 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
           userId: permissionGrantRow.user_id,
           permission: permissionGrantRow.permission,
         })),
+        googleCalendarConnectedUserIds: googleConnectionsResult.error
+          ? []
+          : (googleConnectionsResult.data as { user_id: string }[]).map((connectionRow) => connectionRow.user_id),
       });
     }
 

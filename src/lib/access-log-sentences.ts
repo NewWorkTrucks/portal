@@ -46,6 +46,7 @@ const PROPOSAL_PHRASES: Record<string, [string, string?]> = {
 };
 
 const OTHER_SENTENCES: Record<string, string> = {
+  "settings/review-approvers-changed": "Changed who approves cards.",
   "auth/signed-in": "Signed in to the portal.",
   "auth/signed-out": "Signed out of the portal.",
   "exported/access-log": "Downloaded the access log.",

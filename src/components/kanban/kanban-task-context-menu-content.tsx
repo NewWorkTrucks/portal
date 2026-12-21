@@ -31,10 +31,11 @@ import UserAvatar from "@/components/user-avatar";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import { copyTicketLink } from "@/lib/ticket-links";
 import type { KanbanTaskMenuProps } from "@/types/kanban";
+import { getApproveLabel } from "@/lib/kanban-review";
 
 /** The right-click menu for a task, shared by board cards and list rows. */
 export default function KanbanTaskContextMenuContent({ task, taskActions }: KanbanTaskMenuProps) {
-  const { getTaskPermissions, assignableTeamMembers, auditLogEntries } = useKanbanBoard();
+  const { getTaskPermissions, assignableTeamMembers, auditLogEntries, teamMembers } = useKanbanBoard();
   const { currentUser } = useCurrentUser();
 
   const taskPermissions = getTaskPermissions(task);
@@ -131,7 +132,7 @@ export default function KanbanTaskContextMenuContent({ task, taskActions }: Kanb
               onClick={() => taskActions.onClickApprove(task)}
             >
               <CircleCheck aria-hidden />
-              Approve
+              {getApproveLabel(task, teamMembers)}
             </ContextMenuItem>
             <ContextMenuItem
               disabled={!taskPermissions.canReview}

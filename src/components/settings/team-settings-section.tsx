@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import UserAvatar from "@/components/user-avatar";
+import GoogleCalendarIcon from "@/components/google-calendar-icon";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
@@ -25,7 +26,14 @@ export default function TeamSettingsSection() {
     return null;
   }
 
-  const businessMembers = teamMembers.filter((teamMember) => teamMember.businessIds.includes(currentBusiness.id));
+  // Teammates with Google Calendar connected come first, then everyone else; each group sorted by name.
+  const businessMembers = teamMembers
+    .filter((teamMember) => teamMember.businessIds.includes(currentBusiness.id))
+    .sort(
+      (first, second) =>
+        Number(second.googleCalendarConnected ?? false) - Number(first.googleCalendarConnected ?? false) ||
+        first.name.localeCompare(second.name),
+    );
 
   function handleChangeEditDialogOpen(isOpen: boolean) {
     if (!isOpen) {
@@ -54,7 +62,10 @@ export default function TeamSettingsSection() {
           <li key={teamMember.id} className="flex flex-wrap items-center gap-3 py-2.5 first:pt-0 last:pb-0">
             <UserAvatar name={teamMember.name} />
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-medium">{teamMember.name}</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
+                <span className="truncate">{teamMember.name}</span>
+                {teamMember.googleCalendarConnected && <GoogleCalendarIcon className="size-4 shrink-0" />}
+              </span>
               <span className="truncate text-xs text-muted-foreground">
                 {[teamMember.jobTitle, teamMember.email].filter(Boolean).join(" · ") || "No job title"}
               </span>
