@@ -8,8 +8,14 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
   {
     version: "0.14.0",
-    date: "2026-12-18",
+    date: "2026-12-21",
     notes: [
+      {
+        Icon: UserCheck,
+        title: "Approval steps on cards",
+        description:
+          "Admins can add approvers after the usual reviewer, and every card shows who has approved and who is next.",
+      },
       {
         Icon: Info,
         title: "Meeting details",

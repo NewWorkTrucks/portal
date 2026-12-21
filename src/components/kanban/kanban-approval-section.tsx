@@ -1,23 +1,29 @@
 "use client";
 
-import { Check, CornerUpLeft, Flag, Send } from "lucide-react";
+import { Check, CornerUpLeft, Flag, Send, UsersRound } from "lucide-react";
+import { useState } from "react";
 import ApprovalSteps from "@/components/approval-steps";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
+import ReviewApproversDialog from "@/components/kanban/review-approvers-dialog";
 import PersonName from "@/components/people/person-name";
 import RelativeDate from "@/components/relative-date";
 import RichNoteText from "@/components/rich-note-text";
+import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/components/current-user-provider";
+import { getTaskReviewerName } from "@/lib/kanban-permissions";
 import { getApprovalSteps } from "@/lib/kanban-review";
 import { cn } from "@/lib/utils";
-import type { KanbanApprovalSectionProps } from "@/types/kanban-review";
+import type { KanbanApprovalSectionProps, ReviewApproversFormValues } from "@/types/kanban-review";
 
 const END_CHIP_CLASS_NAME = "flex items-center gap-1.5 rounded-md border px-2 py-1";
 const PASSED_CHIP_CLASS_NAME = "border-emerald-500/50 text-emerald-700 dark:text-emerald-400";
 
 /** Where a card stands in its approval chain, and the rounds it was returned from. */
 export default function KanbanApprovalSection({ task }: KanbanApprovalSectionProps) {
-  const { auditLogEntries, mentionables } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { auditLogEntries, mentionables, teamMembers, setTaskReviewApprovers } = useKanbanBoard();
+  const { currentUser, currentBusiness } = useCurrentUser();
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const taskEntries = auditLogEntries.filter((entry) => entry.taskId === task.id);
   const steps = getApprovalSteps(task, taskEntries);
@@ -27,7 +33,27 @@ export default function KanbanApprovalSection({ task }: KanbanApprovalSectionPro
   const isSubmitted = task.status === "needs-review" || task.status === "done";
   const isDone = task.status === "done";
 
-  if (steps.length === 0 && returnedEntries.length === 0 && !isDone) {
+  const canChangeApprovers =
+    currentUser.role === "admin" && task.businessId === currentBusiness.id && !isDone;
+  const usualReviewerName = getTaskReviewerName(task, teamMembers);
+  const candidates = teamMembers.filter(
+    (teamMember) =>
+      teamMember.businessIds.includes(task.businessId) &&
+      teamMember.name !== task.ownerName &&
+      teamMember.name !== usualReviewerName,
+  );
+  const extraApproverIds = (task.reviewStepNames ?? []).flatMap(
+    (name) => candidates.find((candidate) => candidate.name === name)?.id ?? [],
+  );
+
+  async function handleSaveApprovers({ approverIds, note }: ReviewApproversFormValues) {
+    const approverNames =
+      approverIds?.flatMap((approverId) => candidates.find((candidate) => candidate.id === approverId)?.name ?? []) ?? null;
+    await setTaskReviewApprovers(task, approverNames, note);
+    setIsDialogOpen(false);
+  }
+
+  if (steps.length === 0 && returnedEntries.length === 0 && !isDone && !canChangeApprovers) {
     return null;
   }
 
@@ -51,6 +77,24 @@ export default function KanbanApprovalSection({ task }: KanbanApprovalSectionPro
             Done
           </span>
         }
+      />
+      {canChangeApprovers && (
+        <Button variant="outline" size="sm" className="self-start" onClick={() => setIsDialogOpen(true)}>
+          <UsersRound aria-hidden />
+          Change approvers
+        </Button>
+      )}
+      <ReviewApproversDialog
+        title="Change approvers"
+        description={`Who approves “${task.title}” after the usual reviewer. Approvals already given are kept.`}
+        isOpen={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        initialValues={{ approverIds: extraApproverIds, note: "" }}
+        candidates={candidates}
+        usualReviewerName={usualReviewerName}
+        isNoteRequired
+        canUseDefault={task.reviewApproverNames !== undefined}
+        onSubmit={handleSaveApprovers}
       />
       {isDone && steps.length === 0 && (
         <p className="text-sm text-muted-foreground">No approvals are recorded in the loaded history.</p>

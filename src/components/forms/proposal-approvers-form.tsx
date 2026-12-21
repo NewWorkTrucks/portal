@@ -1,18 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, RotateCcw, UserPlus, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { type FormEvent, useMemo, useState } from "react";
+import ApproverListField from "@/components/forms/approver-list-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import UserAvatar from "@/components/user-avatar";
 import { getNoteLengthError } from "@/lib/rich-note";
 import type { ProposalApproversFormProps } from "@/types/proposal";
 
 const NOTE_ID = "proposal-approvers-note";
-const ADD_APPROVER_ID = "proposal-add-approver";
 
 /**
  * Chooses who approves a proposal, in order (US-3.9). Anyone in the business can be added, including
@@ -37,35 +35,9 @@ export default function ProposalApproversForm({
     () => new Map(candidates.map((candidate) => [candidate.id, candidate])),
     [candidates],
   );
-  const addableCandidates = candidates.filter((candidate) => !approverIds.includes(candidate.id));
-
-  function getCandidateName(candidateId: string): string {
-    return candidatesById.get(candidateId)?.name ?? "Someone";
-  }
-
-  function handleAddApprover(candidateId: string | null) {
-    if (!candidateId) {
-      return;
-    }
-    setApproverIds((previousApproverIds) => [...previousApproverIds, candidateId]);
+  function handleChangeApprovers(nextApproverIds: string[]) {
+    setApproverIds(nextApproverIds);
     setListError(null);
-  }
-
-  function handleRemoveApprover(candidateId: string) {
-    setApproverIds((previousApproverIds) => previousApproverIds.filter((approverId) => approverId !== candidateId));
-    setListError(null);
-  }
-
-  function handleMoveApprover(approverIndex: number, step: -1 | 1) {
-    setApproverIds((previousApproverIds) => {
-      const movedApproverIds = [...previousApproverIds];
-      const targetIndex = approverIndex + step;
-      [movedApproverIds[approverIndex], movedApproverIds[targetIndex]] = [
-        movedApproverIds[targetIndex],
-        movedApproverIds[approverIndex],
-      ];
-      return movedApproverIds;
-    });
   }
 
   function getListProblem(): string | null {
@@ -104,85 +76,26 @@ export default function ProposalApproversForm({
   return (
     <form onSubmit={handleSubmitApproversForm} noValidate className="flex flex-col gap-6">
       <FieldGroup>
-        <Field data-invalid={Boolean(listError)}>
-          <FieldLabel>Approvers, in order</FieldLabel>
-          {approverIds.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nobody yet. Add the first approver below.</p>
-          ) : (
-            <ol className="flex flex-col gap-1.5">
-              {approverIds.map((approverId, approverIndex) => (
-                <li key={approverId} className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-sm">
-                  <span className="w-4 text-muted-foreground">{approverIndex + 1}.</span>
-                  <UserAvatar name={getCandidateName(approverId)} className="size-5" />
-                  <span className="font-medium">{getCandidateName(approverId)}</span>
-                  {!ownTeamIds.includes(approverId) && <Badge variant="outline">Outside your team</Badge>}
-                  {approverIndex === approverIds.length - 1 && (
-                    <span className="text-xs text-muted-foreground">Adds the card</span>
-                  )}
-                  <span className="ml-auto flex items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Move ${getCandidateName(approverId)} earlier`}
-                      disabled={approverIndex === 0 || isSubmitting}
-                      onClick={() => handleMoveApprover(approverIndex, -1)}
-                    >
-                      <ArrowUp aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Move ${getCandidateName(approverId)} later`}
-                      disabled={approverIndex === approverIds.length - 1 || isSubmitting}
-                      onClick={() => handleMoveApprover(approverIndex, 1)}
-                    >
-                      <ArrowDown aria-hidden />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Remove ${getCandidateName(approverId)}`}
-                      disabled={isSubmitting}
-                      onClick={() => handleRemoveApprover(approverId)}
-                    >
-                      <X aria-hidden />
-                    </Button>
-                  </span>
-                </li>
-              ))}
-            </ol>
+        <ApproverListField
+          idPrefix="proposal"
+          approverIds={approverIds}
+          candidates={candidates}
+          onChange={handleChangeApprovers}
+          error={listError}
+          isDisabled={isSubmitting}
+          description="Anyone in this business can approve. Changing the approvers clears the approvals so far, and the first person is asked again."
+          renderBadges={(approverId, approverIndex) => (
+            <>
+              {!ownTeamIds.includes(approverId) && <Badge variant="outline">Outside your team</Badge>}
+              {approverIndex === approverIds.length - 1 && (
+                <span className="text-xs text-muted-foreground">Adds the card</span>
+              )}
+            </>
           )}
-          <FieldError>{listError}</FieldError>
-        </Field>
-
-        <Field>
-          <FieldLabel htmlFor={ADD_APPROVER_ID}>
-            <UserPlus aria-hidden className="size-4" />
-            Add an approver
-          </FieldLabel>
-          <Select value="" onValueChange={handleAddApprover}>
-            <SelectTrigger id={ADD_APPROVER_ID} className="w-full" disabled={addableCandidates.length === 0}>
-              <SelectValue placeholder={addableCandidates.length === 0 ? "Everyone is already listed" : "Choose a person"} />
-            </SelectTrigger>
-            <SelectContent>
-              {addableCandidates.map((candidate) => (
-                <SelectItem key={candidate.id} value={candidate.id}>
-                  <UserAvatar name={candidate.name} className="size-5" />
-                  {candidate.name}
-                  {!ownTeamIds.includes(candidate.id) && (
-                    <span className="text-muted-foreground"> · outside your team</span>
-                  )}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldDescription>
-            Anyone in this business can approve. Changing the approvers clears the approvals so far, and the first person is asked again.
-          </FieldDescription>
-        </Field>
+          renderOptionHint={(candidateId) =>
+            !ownTeamIds.includes(candidateId) && <span className="text-muted-foreground"> · outside your team</span>
+          }
+        />
 
         <Field data-invalid={Boolean(noteError)}>
           <FieldLabel htmlFor={NOTE_ID}>Why are you changing the approvers?</FieldLabel>
