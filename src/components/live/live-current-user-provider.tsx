@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { shrinkProfilePhoto } from "@/lib/profile-photo";
 import { signOut } from "@/api/auth";
 import { doesPersonHavePermission, replacePermissionGrantsForBusiness } from "@/lib/permissions";
+import { getTwoFactorStep } from "@/lib/two-factor";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { Business } from "@/types/business";
 import type { CurrentUserContextValue } from "@/types/current-user";
@@ -265,6 +266,14 @@ export default function LiveCurrentUserProvider({ children }: LiveCurrentUserPro
       if (!userData.user) {
         setLoadState({ status: "signed-out" });
         router.replace("/login");
+        return;
+      }
+
+      // Signed in with a password but the code is still due. The session is kept.
+      const { data: assuranceData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (getTwoFactorStep(assuranceData?.currentLevel, userData.user.factors, true) === "code") {
+        setLoadState({ status: "signed-out" });
+        router.replace(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
         return;
       }
 

@@ -1,4 +1,5 @@
 import { MOCK_KANBAN_TASKS } from "@/data/mock-kanban-tasks";
+import { getCurrentTwoFactorStep } from "@/api/two-factor";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { DataMode } from "@/types/data-mode";
 
@@ -22,7 +23,8 @@ export async function findTicket(ticketLabel: string, dataMode: DataMode): Promi
     return { status: "signed-out" };
   }
   const { data: sessionData } = await supabase.auth.getSession();
-  if (!sessionData.session) {
+  // A session still waiting for its two-factor code counts as signed out, so the page offers sign-in.
+  if (!sessionData.session || (await getCurrentTwoFactorStep()) === "code") {
     return { status: "signed-out" };
   }
 

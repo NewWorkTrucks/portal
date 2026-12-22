@@ -4,6 +4,7 @@ import { DEFAULT_DATA_MODE } from "@/constants/data-mode";
 import { getRequestIpAddress, writeAccessLogEntry } from "@/lib/access-log-writer";
 import { isPhoneUserAgent } from "@/lib/phone-user-agent";
 import { getSupabaseConfig } from "@/lib/supabase/config";
+import { getTwoFactorStep } from "@/lib/two-factor";
 
 // Where phone visitors are shown the notice instead of the portal (US-9.1).
 const WEB_BROWSER_ONLY_PATH = "/web-browser-only";
@@ -74,10 +75,17 @@ export async function proxy(request: NextRequest) {
   }
 
   const isPublicPath = PUBLIC_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  if (!user && !isPublicPath) {
+  // Someone who has set up two-factor sign-in but not entered a code on this session goes to the
+  // code step. The session is kept.
+  let needsCode = false;
+  if (user && !isPublicPath) {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    needsCode = getTwoFactorStep(claimsData?.claims.aal, user.factors, true) === "code";
+  }
+  if ((!user || needsCode) && !isPublicPath) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
-    loginUrl.search = "";
+    loginUrl.search = needsCode ? `?next=${encodeURIComponent(pathname + request.nextUrl.search)}` : "";
     const redirectResponse = NextResponse.redirect(loginUrl);
     // Keep any refreshed or cleared session cookies.
     response.cookies.getAll().forEach((cookie) => redirectResponse.cookies.set(cookie));
