@@ -7,6 +7,18 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
   {
+    version: "0.17.0",
+    date: "2026-12-23",
+    notes: [
+      {
+        Icon: ShieldCheck,
+        title: "Two-factor sign-in",
+        description:
+          "Protect your account with a code from your phone. Set it up when you sign in, or under Settings, Profile. It signs out your other computers once.",
+      },
+    ],
+  },
+  {
     version: "0.16.1",
     date: "2026-12-22",
     notes: [

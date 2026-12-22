@@ -1,3 +1,4 @@
+import { callPortalApi } from "@/lib/portal-api";
 import { getTwoFactorStep } from "@/lib/two-factor";
 import { describeRequestError } from "@/lib/request-error";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
@@ -79,4 +80,21 @@ export async function verifySignInCode(code: string): Promise<string | null> {
     return "Your authenticator couldn't be found. Refresh the page and try again.";
   }
   return verifyTotpCode(data.totp[0].id, code);
+}
+
+/** Live mode. Ids of the people in a business who have set up two-factor sign-in. */
+export async function getTwoFactorEnrolledUserIds(businessId: string): Promise<string[]> {
+  const { enrolledUserIds } = await callPortalApi<{ enrolledUserIds: string[] }>(
+    `/two-factor/status?businessId=${encodeURIComponent(businessId)}`,
+  );
+  return enrolledUserIds;
+}
+
+/** Live mode, admins only. Resolves to how many authenticators were removed. */
+export async function resetTeamMemberTwoFactor(userId: string): Promise<number> {
+  const { removedCount } = await callPortalApi<{ removedCount: number }>("/two-factor/reset", {
+    method: "POST",
+    body: { userId },
+  });
+  return removedCount;
 }

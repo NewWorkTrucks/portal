@@ -1,16 +1,35 @@
 "use client";
 
-import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { Ellipsis, Pencil, ShieldOff } from "lucide-react";
+import { useEffect, useState } from "react";
+import { getTwoFactorEnrolledUserIds, resetTeamMemberTwoFactor } from "@/api/two-factor";
+import { useDataMode } from "@/components/data-mode-provider";
 import { useCurrentUser } from "@/components/current-user-provider";
 import TeamMemberForm from "@/components/forms/team-member-form";
 import SettingsSection from "@/components/settings/settings-section";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import UserAvatar from "@/components/user-avatar";
 import GoogleCalendarIcon from "@/components/google-calendar-icon";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
+import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
 import type { TeamMember, TeamMemberFormValues } from "@/types/team";
 
 /**
@@ -19,8 +38,30 @@ import type { TeamMember, TeamMemberFormValues } from "@/types/team";
  * with the development lead for now.
  */
 export default function TeamSettingsSection() {
-  const { teamMembers, currentBusiness, updateTeamMember, hasPermission } = useCurrentUser();
+  const { teamMembers, currentBusiness, currentUser, updateTeamMember, hasPermission } = useCurrentUser();
+  const { dataMode } = useDataMode();
   const [editingTeamMember, setEditingTeamMember] = useState<TeamMember | null>(null);
+  const [resettingTeamMember, setResettingTeamMember] = useState<TeamMember | null>(null);
+  // Null until loaded, and in mock mode, so no badges show.
+  const [enrollment, setEnrollment] = useState<{ businessId: string; userIds: string[] } | null>(null);
+  const canSeeTwoFactor = dataMode === "live" && hasPermission("people");
+
+  useEffect(() => {
+    if (!canSeeTwoFactor) {
+      return;
+    }
+    let isCancelled = false;
+    getTwoFactorEnrolledUserIds(currentBusiness.id)
+      .then((userIds) => {
+        if (!isCancelled) {
+          setEnrollment({ businessId: currentBusiness.id, userIds });
+        }
+      })
+      .catch((loadError: unknown) => showRequestErrorToast(loadError, "check who has set up two-factor sign-in"));
+    return () => {
+      isCancelled = true;
+    };
+  }, [canSeeTwoFactor, currentBusiness.id]);
 
   if (!hasPermission("people")) {
     return null;
@@ -41,6 +82,25 @@ export default function TeamSettingsSection() {
     }
   }
 
+  async function handleClickConfirmReset() {
+    const teamMember = resettingTeamMember;
+    if (!teamMember) {
+      return;
+    }
+    setResettingTeamMember(null);
+    try {
+      const removedCount = await resetTeamMemberTwoFactor(teamMember.id);
+      setEnrollment((previous) =>
+        previous ? { ...previous, userIds: previous.userIds.filter((userId) => userId !== teamMember.id) } : previous,
+      );
+      showSuccessToast(
+        removedCount === 0 ? "There was nothing to reset" : `Two-factor sign-in reset for ${teamMember.name}`,
+      );
+    } catch (resetError) {
+      showRequestErrorToast(resetError, "reset their two-factor sign-in");
+    }
+  }
+
   async function handleSubmitTeamMember(teamMemberFormValues: TeamMemberFormValues) {
     if (!editingTeamMember) {
       return null;
@@ -55,7 +115,7 @@ export default function TeamSettingsSection() {
   return (
     <SettingsSection
       title={`Team and access · ${currentBusiness.shortName}`}
-      description="Everyone in this business and their role. Select Edit to change someone's name, title, manager or role."
+      description="Everyone in this business and their role. Use the menu beside a person to change their name, title, manager or role."
     >
       <ul className="flex flex-col divide-y">
         {businessMembers.map((teamMember) => (
@@ -76,13 +136,57 @@ export default function TeamSettingsSection() {
             <Badge variant="secondary" title={KANBAN_ROLE_DEFINITIONS[teamMember.role].description}>
               {KANBAN_ROLE_DEFINITIONS[teamMember.role].label}
             </Badge>
-            <Button variant="outline" size="sm" onClick={() => setEditingTeamMember(teamMember)}>
-              <Pencil aria-hidden />
-              Edit
-            </Button>
+            {enrollment?.businessId === currentBusiness.id && (
+              <Badge variant="outline">
+                {enrollment.userIds.includes(teamMember.id) ? "2FA set up" : "2FA not set up"}
+              </Badge>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" size="icon-sm" aria-label={`Actions for ${teamMember.name}`} />}
+              >
+                <Ellipsis aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setEditingTeamMember(teamMember)}>
+                  <Pencil aria-hidden />
+                  Edit
+                </DropdownMenuItem>
+                {dataMode === "live" && currentUser.role === "admin" && (
+                  <DropdownMenuItem variant="destructive" onClick={() => setResettingTeamMember(teamMember)}>
+                    <ShieldOff aria-hidden />
+                    Reset 2FA
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </li>
         ))}
       </ul>
+
+      <AlertDialog
+        open={resettingTeamMember !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            setResettingTeamMember(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset 2FA for {resettingTeamMember?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Their authenticator is removed. They set it up again at their next sign-in.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={() => void handleClickConfirmReset()}>
+              Reset 2FA
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <Dialog open={editingTeamMember !== null} onOpenChange={handleChangeEditDialogOpen}>
         <DialogContent>

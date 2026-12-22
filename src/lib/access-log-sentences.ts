@@ -124,6 +124,9 @@ export function describeAccessLogEntry(entry: AccessLogEntry, ticketLabels: Acce
     const featureName = feature.replace(/[-_]/g, " ");
     return `Turned the ${featureName.charAt(0).toUpperCase()}${featureName.slice(1)} feature ${isEnabled ? "on" : "off"}.`;
   }
+  if (entry.path === "settings/2fa-reset" && typeof entry.details.target_name === "string") {
+    return `Reset two-factor sign-in for ${entry.details.target_name}.`;
+  }
   return OTHER_SENTENCES[entry.path] ?? UNKNOWN_SENTENCE;
 }
 
