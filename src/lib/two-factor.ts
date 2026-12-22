@@ -1,4 +1,4 @@
-import type { TwoFactorStep } from "@/types/two-factor";
+import type { TwoFactorReminderChoice, TwoFactorStep } from "@/types/two-factor";
 
 /**
  * The next sign-in step. `factors` must come from auth.getUser() rather than the stored session, so
@@ -16,4 +16,11 @@ export function getTwoFactorStep(
     return "done";
   }
   return factors?.some((factor) => factor.status === "verified") ? "code" : "setup";
+}
+
+export function shouldShowTwoFactorReminder(choice: TwoFactorReminderChoice | undefined, today: string): boolean {
+  if (choice?.isHidden) {
+    return false;
+  }
+  return !choice?.remindOn || today >= choice.remindOn;
 }

@@ -8,3 +8,11 @@ export type TotpEnrollment = {
   /** The same key as text, for typing into the app by hand. */
   secret: string;
 };
+
+/** What the person chose on the setup reminder, kept on their account. */
+export type TwoFactorReminderChoice = {
+  /** "Don't show again". */
+  isHidden?: boolean;
+  /** "Remind me later": the first day to ask again, as YYYY-MM-DD. */
+  remindOn?: string;
+};

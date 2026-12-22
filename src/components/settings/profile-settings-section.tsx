@@ -2,7 +2,7 @@
 
 import { KeyRound, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
-import { hasTwoFactorSetUp } from "@/api/two-factor";
+import { hasTwoFactorSetUp, watchTwoFactorVerified } from "@/api/two-factor";
 import ChangePasswordDialog from "@/components/auth/change-password-dialog";
 import TwoFactorSetupDialog from "@/components/auth/two-factor-setup-dialog";
 import { useCurrentUser } from "@/components/current-user-provider";
@@ -31,6 +31,7 @@ export default function ProfileSettingsSection() {
     hasTwoFactorSetUp()
       .then(setIsTwoFactorSetUp)
       .catch((loadError: unknown) => showRequestErrorToast(loadError, "check your two-factor sign-in"));
+    return watchTwoFactorVerified(() => setIsTwoFactorSetUp(true));
   }, [dataMode]);
 
   function handleFinishTwoFactorSetup() {

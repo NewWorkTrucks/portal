@@ -14,7 +14,7 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
         Icon: ShieldCheck,
         title: "Two-factor sign-in",
         description:
-          "Protect your account with a code from your phone. Set it up when you sign in, or under Settings, Profile. It signs out your other computers once.",
+          "Protect your account with a code from your phone. Set it up from the reminder, or under Settings, Profile. It signs out your other computers once.",
       },
     ],
   },

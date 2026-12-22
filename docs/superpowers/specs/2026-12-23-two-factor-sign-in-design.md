@@ -81,8 +81,9 @@ code screen must work even though the database will refuse its sign-out bookkeep
 
 - Setup and code screens, **Set up 2FA** under Settings → Profile (for people who stay signed
   in), reset button and script.
-- Setup has "Set up later", which continues into the portal. The proxy sends only people who
-  already have an authenticator to the code step, so "later" never loops.
+- People without 2FA get a dialog inside the portal: **Set up now**, **Remind me later**
+  (asks again the next day) or **Don't show again** (kept on the account). Sign-in has no setup
+  step. The proxy sends only people who already have an authenticator to the code step.
 - Settings → Team and access shows each person as set up or not set up, so you know when
   everyone is ready. The portal server supplies this.
 - Enforcement is screen-only during this step.

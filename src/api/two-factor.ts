@@ -1,9 +1,9 @@
 import { callPortalApi } from "@/lib/portal-api";
-import { getTwoFactorStep } from "@/lib/two-factor";
+import { getTwoFactorStep, shouldShowTwoFactorReminder } from "@/lib/two-factor";
 import { describeRequestError } from "@/lib/request-error";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { showRequestErrorToast } from "@/lib/toast";
-import type { TotpEnrollment, TwoFactorStep } from "@/types/two-factor";
+import type { TotpEnrollment, TwoFactorReminderChoice, TwoFactorStep } from "@/types/two-factor";
 
 const WRONG_CODE_MESSAGE =
   "That code didn't work. Enter the newest code from your app, and check your phone's clock is set automatically.";
@@ -101,4 +101,37 @@ export async function resetTeamMemberTwoFactor(userId: string): Promise<number> 
     body: { userId },
   });
   return removedCount;
+}
+
+// Kept in the account's user metadata, so the choice follows the person to every computer.
+const REMINDER_METADATA_KEY = "two_factor_reminder";
+
+/** Whether to ask this person now to set up two-factor sign-in. */
+export async function isTwoFactorReminderDue(today: string): Promise<boolean> {
+  const { data, error } = await getSupabase().auth.getUser();
+  if (error) {
+    throw error;
+  }
+  const hasAuthenticator = data.user.factors?.some((factor) => factor.status === "verified") ?? false;
+  return (
+    !hasAuthenticator &&
+    shouldShowTwoFactorReminder(data.user.user_metadata[REMINDER_METADATA_KEY] as TwoFactorReminderChoice, today)
+  );
+}
+
+export async function saveTwoFactorReminderChoice(choice: TwoFactorReminderChoice): Promise<void> {
+  const { error } = await getSupabase().auth.updateUser({ data: { [REMINDER_METADATA_KEY]: choice } });
+  if (error) {
+    throw error;
+  }
+}
+
+/** Calls back when a code is accepted anywhere in this browser. Returns how to stop watching. */
+export function watchTwoFactorVerified(onVerified: () => void): () => void {
+  const { data } = getSupabase().auth.onAuthStateChange((event) => {
+    if (event === "MFA_CHALLENGE_VERIFIED") {
+      onVerified();
+    }
+  });
+  return () => data.subscription.unsubscribe();
 }

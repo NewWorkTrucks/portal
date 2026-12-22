@@ -141,7 +141,7 @@ assert.equal(getTwoFactorStep("aal1", undefined, true), "setup");
 
 **Files:** Modify `sign-in-panel.tsx`, `proxy.ts`, `live-current-user-provider.tsx`, `ticket-link-redirect.tsx`, `client/src/lib/request-error.ts`, `client/src/data/release-notes.ts`
 
-- [ ] **Step 1:** Remove `onSkip`. Proxy, loader and ticket link treat `setup` like `code`.
+- [ ] **Step 1:** Remove the reminder dialog (`two-factor-reminder.tsx`), bring the setup step back to the sign-in panel without any "later" choice, and have proxy, loader and ticket link treat `setup` like `code`. "Don't show again" no longer applies.
 - [ ] **Step 2:** `describeRequestError` maps code `FFL02` to "Your two-factor code is needed. Refresh the page to enter it." A tab already open also goes to `/login?next=<current page>` by itself: the live user loader rechecks the step when the window regains focus.
 - [ ] **Step 3:** `npm run lint`, `npm run build`. Commit `feat: require two-factor sign-in`.
 

@@ -1,4 +1,5 @@
 import AccessLogVisitRecorder from "@/components/access-log/access-log-visit-recorder";
+import TwoFactorReminder from "@/components/auth/two-factor-reminder";
 import { PortalFeaturesProvider } from "@/components/portal-features-provider";
 import { PortalCurrentUserProvider } from "@/components/portal-current-user-provider";
 import { ProposalsProvider } from "@/components/proposals/proposals-provider";
@@ -16,6 +17,7 @@ export default function PortalLayout({ children }: LayoutProps<"/">) {
       <PortalFeaturesProvider>
         <ProposalsProvider>
           <AccessLogVisitRecorder />
+          <TwoFactorReminder />
           <div className="flex min-h-0 flex-1">
             <PortalSidebar />
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">

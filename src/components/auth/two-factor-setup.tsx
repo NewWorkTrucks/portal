@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { startTotpEnrollment, verifyTotpCode } from "@/api/two-factor";
 import TwoFactorCodeForm from "@/components/forms/two-factor-code-form";
@@ -13,12 +13,10 @@ type TwoFactorSetupProps = {
   cancelLabel: "Sign out" | "Cancel";
   onDone: () => void | Promise<void>;
   onCancel: () => void;
-  /** Offers "Set up later" when given. */
-  onSkip?: () => void;
 };
 
 /** First-time setup: scan the QR code, then prove it with a code. */
-export default function TwoFactorSetup({ cancelLabel, onDone, onCancel, onSkip }: TwoFactorSetupProps) {
+export default function TwoFactorSetup({ cancelLabel, onDone, onCancel }: TwoFactorSetupProps) {
   const [enrollment, setEnrollment] = useState<TotpEnrollment | null>(null);
   const [loadError, setLoadError] = useState<RequestErrorDescription | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -96,12 +94,6 @@ export default function TwoFactorSetup({ cancelLabel, onDone, onCancel, onSkip }
           </p>
           <TwoFactorCodeForm submitLabel="Turn on" cancelLabel={cancelLabel} onSubmit={handleSubmitCode} onCancel={onCancel} />
         </>
-      )}
-      {onSkip && (
-        <Button variant="link" onClick={onSkip}>
-          <Clock aria-hidden />
-          Set up later
-        </Button>
       )}
     </div>
   );

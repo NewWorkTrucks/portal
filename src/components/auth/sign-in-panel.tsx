@@ -8,7 +8,6 @@ import { recordActivityEvent } from "@/api/access-log";
 import { getSafeNextPath } from "@/lib/safe-next-path";
 import { signInWithPassword, signOut } from "@/api/auth";
 import { getCurrentTwoFactorStep, verifySignInCode } from "@/api/two-factor";
-import TwoFactorSetup from "@/components/auth/two-factor-setup";
 import { useDataMode } from "@/components/data-mode-provider";
 import EmailSignInForm from "@/components/forms/email-sign-in-form";
 import PasswordSignInForm from "@/components/forms/password-sign-in-form";
@@ -33,7 +32,7 @@ function getAuthCallbackUrl(nextPath: string): string {
 }
 
 /**
- * Email and password sign-in, then a two-factor code or its first-time setup. Google and email
+ * Email and password sign-in, then a two-factor code for people who set it up. Google and email
  * links are available behind flags (E4-3). Mock mode needs no sign-in.
  */
 export default function SignInPanel() {
@@ -60,7 +59,8 @@ export default function SignInPanel() {
         if (isCancelled || hasSignedInOnThisVisit.current) {
           return;
         }
-        if (currentStep === "done") {
+        // Setup is offered inside the portal, so only a code is asked for here.
+        if (currentStep === "done" || currentStep === "setup") {
           router.replace(nextPath);
         } else {
           setTwoFactorStep(currentStep);
@@ -105,7 +105,7 @@ export default function SignInPanel() {
     hasSignedInOnThisVisit.current = true;
     try {
       const nextStep = await getCurrentTwoFactorStep();
-      if (nextStep === "done") {
+      if (nextStep !== "code") {
         await finishSignIn();
       } else {
         setTwoFactorStep(nextStep);
@@ -136,11 +136,6 @@ export default function SignInPanel() {
     return errorMessage;
   }
 
-  async function handleVerifyNewAuthenticator() {
-    hasSignedInOnThisVisit.current = true;
-    await finishSignIn();
-  }
-
   async function handleClickCancelTwoFactor() {
     // Backing out of the code step must not sign them out on their other computers.
     await signOut("live", "local");
@@ -168,13 +163,7 @@ export default function SignInPanel() {
           <LayoutDashboard aria-hidden className="size-4 text-primary" />
           FFL Operations Portal
         </span>
-        <h1 className="font-heading text-xl font-semibold">
-          {twoFactorStep === "code"
-            ? "Enter your code"
-            : twoFactorStep === "setup"
-              ? "Set up two-factor sign-in"
-              : "Sign in"}
-        </h1>
+        <h1 className="font-heading text-xl font-semibold">{twoFactorStep === "code" ? "Enter your code" : "Sign in"}</h1>
       </div>
 
       {dataMode === "mock" ? (
@@ -209,13 +198,6 @@ export default function SignInPanel() {
             onCancel={() => void handleClickCancelTwoFactor()}
           />
         </div>
-      ) : twoFactorStep === "setup" ? (
-        <TwoFactorSetup
-          cancelLabel="Sign out"
-          onDone={handleVerifyNewAuthenticator}
-          onCancel={() => void handleClickCancelTwoFactor()}
-          onSkip={() => void finishSignIn()}
-        />
       ) : (
         <>
           {callbackError && (
