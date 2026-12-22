@@ -27,6 +27,11 @@ function readErrorField(requestError: unknown, fieldName: "code" | "message"): s
  * comment". The raw code and message stay in technicalDetails so the development lead can
  * still trace it.
  */
+function isPortalServerRefusal(requestError: unknown): boolean {
+  const { name, status } = (requestError ?? {}) as { name?: unknown; status?: unknown };
+  return name === "PortalApiError" && typeof status === "number" && status >= 400 && status < 500;
+}
+
 export function describeRequestError(requestError: unknown, failedAction: string): RequestErrorDescription {
   const errorCode = readErrorField(requestError, "code");
   const errorMessage = readErrorField(requestError, "message") || String(requestError);
@@ -81,6 +86,10 @@ export function describeRequestError(requestError: unknown, failedAction: string
       description: "The database stopped before it finished. Try again in a moment; if it keeps happening, tell the development lead.",
       technicalDetails,
     };
+  }
+  // The portal server's own refusals (4xx) already say what happened and what to do.
+  if (isPortalServerRefusal(requestError)) {
+    return { title: `Couldn't ${failedAction}`, description: errorMessage, technicalDetails };
   }
   if (errorMessage === LIVE_MODE_NOT_SET_UP_MESSAGE) {
     return {

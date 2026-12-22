@@ -142,7 +142,8 @@ export default function SignInPanel() {
   }
 
   async function handleClickCancelTwoFactor() {
-    await signOut("live");
+    // Backing out of the code step must not sign them out on their other computers.
+    await signOut("live", "local");
     hasSignedInOnThisVisit.current = false;
     setTwoFactorStep("password");
   }

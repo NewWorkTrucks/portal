@@ -19,7 +19,11 @@ function getSupabase() {
 /** Where the current session stands. Asks Supabase for the person, so a new enrollment is seen. */
 export async function getCurrentTwoFactorStep(): Promise<TwoFactorStep> {
   const supabase = getSupabase();
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  // No session is a normal answer; anything else (network, server) must be shown.
+  if (userError && userError.name !== "AuthSessionMissingError") {
+    throw userError;
+  }
   if (!userData.user) {
     return "password";
   }
