@@ -3,15 +3,19 @@
 import { LayoutDashboard } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { recordActivityEvent } from "@/api/access-log";
 import { getSafeNextPath } from "@/lib/safe-next-path";
-import { signInWithPassword } from "@/api/auth";
+import { signInWithPassword, signOut } from "@/api/auth";
+import { getCurrentTwoFactorStep, verifySignInCode } from "@/api/two-factor";
 import { useDataMode } from "@/components/data-mode-provider";
 import EmailSignInForm from "@/components/forms/email-sign-in-form";
 import PasswordSignInForm from "@/components/forms/password-sign-in-form";
+import TwoFactorCodeForm from "@/components/forms/two-factor-code-form";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
+import { showRequestErrorToast } from "@/lib/toast";
+import type { TwoFactorStep } from "@/types/two-factor";
 
 // Email and password is the only sign-in for now. Set these to true to offer the others again.
 // Google needs its provider set up in Supabase (nwt-server: docs/google-sign-in-setup.md).
@@ -28,8 +32,8 @@ function getAuthCallbackUrl(nextPath: string): string {
 }
 
 /**
- * Email and password sign-in, with Google and email links available behind flags (E4-3).
- * Mock mode needs no sign-in.
+ * Email and password sign-in, then a two-factor code for people who set it up. Google and email
+ * links are available behind flags (E4-3). Mock mode needs no sign-in.
  */
 export default function SignInPanel() {
   const { dataMode } = useDataMode();
@@ -40,6 +44,38 @@ export default function SignInPanel() {
   const supabase = getSupabaseBrowserClient();
 
   const [googleError, setGoogleError] = useState<string | null>(null);
+  // Null while checking whether this browser is already part of the way in.
+  const [twoFactorStep, setTwoFactorStep] = useState<TwoFactorStep | null>(null);
+  // Only a password or code given on this visit counts as a sign-in in the access log.
+  const hasSignedInOnThisVisit = useRef(false);
+
+  useEffect(() => {
+    if (dataMode !== "live" || !supabase) {
+      return;
+    }
+    let isCancelled = false;
+    getCurrentTwoFactorStep()
+      .then((currentStep) => {
+        if (isCancelled || hasSignedInOnThisVisit.current) {
+          return;
+        }
+        // Setup is offered inside the portal, so only a code is asked for here.
+        if (currentStep === "done" || currentStep === "setup") {
+          router.replace(nextPath);
+        } else {
+          setTwoFactorStep(currentStep);
+        }
+      })
+      .catch((stepError: unknown) => {
+        if (!isCancelled) {
+          showRequestErrorToast(stepError, "check your sign-in");
+          setTwoFactorStep("password");
+        }
+      });
+    return () => {
+      isCancelled = true;
+    };
+  }, [dataMode, supabase, router, nextPath]);
 
   const callbackError = SIGN_IN_ERROR_MESSAGES[searchParams.get("error") ?? ""];
 
@@ -63,14 +99,48 @@ export default function SignInPanel() {
     password: string,
   ): Promise<string | null> {
     const errorMessage = await signInWithPassword(emailOrUsername, password);
-    if (!errorMessage) {
-      // Google and email links are recorded by /auth/callback instead.
+    if (errorMessage) {
+      return errorMessage;
+    }
+    hasSignedInOnThisVisit.current = true;
+    try {
+      const nextStep = await getCurrentTwoFactorStep();
+      if (nextStep !== "code") {
+        await finishSignIn();
+      } else {
+        setTwoFactorStep(nextStep);
+      }
+    } catch (stepError) {
+      showRequestErrorToast(stepError, "finish signing in");
+      return "Your password was right, but the next step didn't load. Try again.";
+    }
+    return null;
+  }
+
+  async function finishSignIn() {
+    // Google and email links are recorded by /auth/callback instead.
+    if (hasSignedInOnThisVisit.current) {
       await recordActivityEvent("sign-in");
-      router.replace(nextPath);
-      // Re-render server components with the new session cookie.
-      router.refresh();
+    }
+    router.replace(nextPath);
+    // Re-render server components with the new session cookie.
+    router.refresh();
+  }
+
+  async function handleSubmitSignInCode(code: string) {
+    const errorMessage = await verifySignInCode(code);
+    if (!errorMessage) {
+      hasSignedInOnThisVisit.current = true;
+      await finishSignIn();
     }
     return errorMessage;
+  }
+
+  async function handleClickCancelTwoFactor() {
+    // Backing out of the code step must not sign them out on their other computers.
+    await signOut("live", "local");
+    hasSignedInOnThisVisit.current = false;
+    setTwoFactorStep("password");
   }
 
   async function handleSubmitEmailSignIn(
@@ -93,7 +163,7 @@ export default function SignInPanel() {
           <LayoutDashboard aria-hidden className="size-4 text-primary" />
           FFL Operations Portal
         </span>
-        <h1 className="font-heading text-xl font-semibold">Sign in</h1>
+        <h1 className="font-heading text-xl font-semibold">{twoFactorStep === "code" ? "Enter your code" : "Sign in"}</h1>
       </div>
 
       {dataMode === "mock" ? (
@@ -114,6 +184,20 @@ export default function SignInPanel() {
           Live mode isn&rsquo;t set up: add the Supabase settings to{" "}
           <code>.env</code> (see <code>.env.example</code>).
         </p>
+      ) : twoFactorStep === null ? (
+        <p className="text-sm text-muted-foreground">Checking your sign-in…</p>
+      ) : twoFactorStep === "code" ? (
+        <div className="flex flex-col gap-3 text-sm">
+          <p className="text-muted-foreground">
+            Open your authenticator app and type the 6-digit code. Lost your phone? Ask your portal admin to reset it.
+          </p>
+          <TwoFactorCodeForm
+            submitLabel="Verify"
+            cancelLabel="Sign out"
+            onSubmit={handleSubmitSignInCode}
+            onCancel={() => void handleClickCancelTwoFactor()}
+          />
+        </div>
       ) : (
         <>
           {callbackError && (

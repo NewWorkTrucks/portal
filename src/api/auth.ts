@@ -65,7 +65,8 @@ export async function changePassword(
     : error.message;
 }
 
-export async function signOut(dataMode: DataMode): Promise<void> {
+/** "local" ends only this browser's session; the default ends the person's sessions everywhere. */
+export async function signOut(dataMode: DataMode, scope: "global" | "local" = "global"): Promise<void> {
   if (dataMode === "mock") {
     // TODO: Mock mode has no session; live mode signs out of Supabase below.
     window.alert("TODO: sign out (mock mode has no session)");
@@ -81,5 +82,5 @@ export async function signOut(dataMode: DataMode): Promise<void> {
   // Recorded first: afterwards there's no session to record it with.
   await recordActivityEvent("sign-out");
   // LiveCurrentUserProvider sees the SIGNED_OUT event and sends the user to /login.
-  await getSupabaseBrowserClient()?.auth.signOut();
+  await getSupabaseBrowserClient()?.auth.signOut({ scope });
 }
