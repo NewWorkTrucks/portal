@@ -26,6 +26,10 @@ export type MeetingArtifact = {
   recordingUrlExpiresAt: string | null;
 };
 
+export type MeetingNotesProps = {
+  artifact: MeetingArtifact;
+};
+
 export type MeetingDetailDialogProps = {
   title: string;
   /** Null when the meeting was canceled: there are no notes to load. */

@@ -7,6 +7,18 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
  */
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
   {
+    version: "0.18.0",
+    date: "2026-12-23",
+    notes: [
+      {
+        Icon: ScrollText,
+        title: "Easier meeting notes",
+        description:
+          "Open a meeting's Details: the summary has key points, the transcript reads from start to end, and action items are grouped by person. A recent meeting's recording can play there.",
+      },
+    ],
+  },
+  {
     version: "0.17.0",
     date: "2026-12-23",
     notes: [
