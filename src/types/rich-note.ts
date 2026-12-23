@@ -15,8 +15,8 @@ export type RichNoteListItem = { depth: number; inlines: RichNoteInline[] };
 
 export type RichNoteBlock =
   | { kind: "paragraph"; inlines: RichNoteInline[] }
-  | { kind: "bullet-list"; items: RichNoteListItem[] }
-  | { kind: "numbered-list"; items: RichNoteListItem[] };
+  | { kind: "bullet-list"; items: RichNoteListItem[]; start: number }
+  | { kind: "numbered-list"; items: RichNoteListItem[]; start: number };
 
 /** Visible characters a report may still show of a note, and whether anything was left out. */
 export type NoteBudget = { remaining: number; isCut: boolean };

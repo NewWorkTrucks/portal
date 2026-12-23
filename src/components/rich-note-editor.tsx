@@ -12,16 +12,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import UserAvatar from "@/components/user-avatar";
 import { filterMentionSuggestions } from "@/lib/mentions";
-import { serializeRichNote, toSafeHref } from "@/lib/rich-note";
+import { serializeRichNote, toRichNoteDocument, toSafeHref } from "@/lib/rich-note";
 import { cn } from "@/lib/utils";
 import type { Mentionable } from "@/types/mention";
 
 type RichNoteEditorProps = {
   id: string;
-  /** The note as text (see src/lib/rich-note.ts). Only "" is applied after mount, to clear it. */
+  /** The note as text (see src/lib/rich-note.ts). After mount only "" is applied, to clear it. */
   value: string;
   onChange: (value: string) => void;
-  mentionables: Mentionable[];
+  /** Left out where "@" shouldn't suggest anyone, such as descriptions. */
+  mentionables?: Mentionable[];
   placeholder?: string;
   rows?: number;
   autoFocus?: boolean;
@@ -41,6 +42,7 @@ type MentionSuggestionState = {
 };
 
 const LINE_HEIGHT_REM = 1.5;
+const NO_MENTIONABLES: Mentionable[] = [];
 
 // Styles for the editable area: lists, links, paragraph spacing and the placeholder.
 const EDITOR_CONTENT_CLASS_NAME = [
@@ -61,7 +63,7 @@ export default function RichNoteEditor({
   id,
   value,
   onChange,
-  mentionables,
+  mentionables = NO_MENTIONABLES,
   placeholder,
   rows = 3,
   autoFocus,
@@ -71,6 +73,10 @@ export default function RichNoteEditor({
   // The editor is created once; refs give its callbacks the latest props and state.
   const mentionablesRef = useRef(mentionables);
   const onChangeRef = useRef(onChange);
+  // The text the editor opened with, and how the editor writes it. Until the two differ the
+  // original is kept exactly, so saving an untouched field changes nothing.
+  const [initialValue] = useState(value);
+  const initialSerializedRef = useRef("");
   const suggestionStateRef = useRef<MentionSuggestionState | null>(null);
   const highlightedIndexRef = useRef(0);
 
@@ -125,6 +131,7 @@ export default function RichNoteEditor({
 
   const editor = useEditor({
     immediatelyRender: false,
+    content: toRichNoteDocument(initialValue),
     autofocus: autoFocus ? "end" : false,
     extensions: [
       StarterKit.configure({
@@ -169,8 +176,12 @@ export default function RichNoteEditor({
         style: `min-height: ${rows * LINE_HEIGHT_REM}rem`,
       },
     },
+    onCreate: ({ editor: createdEditor }) => {
+      initialSerializedRef.current = serializeRichNote(createdEditor.getJSON());
+    },
     onUpdate: ({ editor: updatedEditor }) => {
-      onChangeRef.current(updatedEditor.isEmpty ? "" : serializeRichNote(updatedEditor.getJSON()));
+      const serializedNote = updatedEditor.isEmpty ? "" : serializeRichNote(updatedEditor.getJSON());
+      onChangeRef.current(serializedNote === initialSerializedRef.current ? initialValue : serializedNote);
     },
   });
 

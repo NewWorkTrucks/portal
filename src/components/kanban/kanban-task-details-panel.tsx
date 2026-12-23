@@ -187,7 +187,9 @@ export default function KanbanTaskDetailsPanel({
         </div>
         <SheetTitle className="text-base">{task.title}</SheetTitle>
         <SheetDescription render={<div />}>
-          <ExpandableContent collapsedHeightRem={5}>{task.description || "No description."}</ExpandableContent>
+          <ExpandableContent collapsedHeightRem={5}>
+            {task.description ? <RichNoteText note={task.description} /> : "No description."}
+          </ExpandableContent>
         </SheetDescription>
       </SheetHeader>
 

@@ -1,4 +1,4 @@
-import { AtSign, BellRing, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
+import { AtSign, BellRing, Bold, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -10,6 +10,12 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
     version: "0.18.0",
     date: "2026-12-23",
     notes: [
+      {
+        Icon: Bold,
+        title: "Formatted descriptions",
+        description:
+          "Add bold, italic, lists and links to the description of a card, proposal or card template, using the buttons above the box.",
+      },
       {
         Icon: ScrollText,
         title: "Easier meeting notes",

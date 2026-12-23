@@ -2,6 +2,7 @@
 
 import { Repeat2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import RichNoteEditor from "@/components/rich-note-editor";
 import KanbanRecurrenceDialog from "@/components/kanban/kanban-recurrence-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import MentionTextarea from "@/components/mention-textarea";
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
@@ -177,11 +177,10 @@ export default function KanbanTaskForm({
           <FieldLabel htmlFor="kanban-task-description">
             Description <span className="font-normal text-muted-foreground">(optional)</span>
           </FieldLabel>
-          <Textarea
+          <RichNoteEditor
             id="kanban-task-description"
             value={formValues.description}
-            onChange={(event) => updateFormValue("description", event.target.value)}
-            rows={3}
+            onChange={(description) => updateFormValue("description", description)}
           />
         </Field>
 

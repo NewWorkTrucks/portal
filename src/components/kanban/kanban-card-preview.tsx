@@ -42,7 +42,7 @@ export default function KanbanCardPreview({ task, businessName }: KanbanCardPrev
         <p className="text-sm font-medium break-words">{task.title}</p>
         {businessName && <p className="text-muted-foreground">{businessName}</p>}
       </div>
-      {task.description && <p className="line-clamp-6 break-words text-muted-foreground">{task.description}</p>}
+      {task.description && <p className="line-clamp-6 break-words text-muted-foreground">{toPlainNoteText(task.description)}</p>}
       {task.latestNote && task.latestNote !== task.revisionNotes && (
         <p className="flex gap-1.5 rounded-md bg-muted px-2 py-1.5">
           <MessageSquareText aria-hidden className="mt-0.5 size-3 shrink-0" />

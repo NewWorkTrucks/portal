@@ -143,7 +143,7 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
         </span>
       </header>
 
-      {isFullCard && <p className="line-clamp-2 text-xs text-muted-foreground">{task.description}</p>}
+      {isFullCard && <p className="line-clamp-2 text-xs text-muted-foreground">{toPlainNoteText(task.description)}</p>}
 
       <KanbanTaskFlags task={task} />
 

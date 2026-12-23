@@ -65,7 +65,7 @@ function renderNoteInlinesHtml(inlines: RichNoteInline[], budget: NoteBudget): s
 }
 
 /** List items as nested <ul>/<ol>, one level deeper for each two spaces of indent. */
-function renderNoteListHtml(listTag: "ul" | "ol", items: RichNoteListItem[], budget: NoteBudget): string {
+function renderNoteListHtml(listTag: "ul" | "ol", items: RichNoteListItem[], start: number, budget: NoteBudget): string {
   let html = "";
   let openDepth = -1;
   for (const item of items) {
@@ -75,7 +75,8 @@ function renderNoteListHtml(listTag: "ul" | "ol", items: RichNoteListItem[], bud
     }
     const depth = Math.min(item.depth, openDepth + 1);
     while (openDepth < depth) {
-      html += `<${listTag} style="${NOTE_LIST_STYLE}">`;
+      const startAttribute = listTag === "ol" && openDepth === -1 && start !== 1 ? ` start="${start}"` : "";
+      html += `<${listTag}${startAttribute} style="${NOTE_LIST_STYLE}">`;
       openDepth += 1;
     }
     while (openDepth > depth) {
@@ -103,7 +104,7 @@ function renderNoteHtml(note: string): string {
     if (block.kind === "paragraph") {
       html += `<p style="${NOTE_PARAGRAPH_STYLE}">${renderNoteInlinesHtml(block.inlines, budget)}</p>`;
     } else {
-      html += renderNoteListHtml(block.kind === "bullet-list" ? "ul" : "ol", block.items, budget);
+      html += renderNoteListHtml(block.kind === "bullet-list" ? "ul" : "ol", block.items, block.start, budget);
     }
   }
   if (budget.isCut) html += `<p style="${NOTE_CUT_NOTICE_STYLE}">${escapeHtml(NOTE_CUT_NOTICE)}</p>`;
