@@ -1,7 +1,8 @@
 // Decides where a link may go. No Electron imports, so `node --test` can load it.
 
 const OPENABLE_PROTOCOLS = ["https:", "http:", "mailto:"];
-const STORAGE_HOST_SUFFIX = ".supabase.co";
+// The portal's own Supabase project.
+const STORAGE_HOST = "ufrictpsiwoqaakdcrxd.supabase.co";
 const SIGNED_FILE_PATH_PREFIX = "/storage/v1/object/sign/";
 
 /**
@@ -21,7 +22,7 @@ function classifyUrl(targetUrl, portalOrigin) {
   if (parsedUrl.origin === portalOrigin) return "portal";
   const isSignedFileDownload =
     parsedUrl.protocol === "https:" &&
-    parsedUrl.hostname.endsWith(STORAGE_HOST_SUFFIX) &&
+    parsedUrl.host === STORAGE_HOST &&
     parsedUrl.pathname.startsWith(SIGNED_FILE_PATH_PREFIX) &&
     parsedUrl.searchParams.has("download");
   return isSignedFileDownload ? "download" : "external";

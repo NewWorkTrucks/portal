@@ -6,8 +6,10 @@ const PORTAL_ORIGIN = "https://portal.nwtos.com";
 const CASES = [
   ["https://portal.nwtos.com/kanban?task=1", "portal"],
   ["https://portal.nwtos.com.evil.example/", "external"],
-  ["https://x.supabase.co/storage/v1/object/sign/a/b.pdf?token=t&download=b.pdf", "download"],
-  ["https://x.supabase.co/storage/v1/object/sign/a/b.pdf?token=t", "external"],
+  ["https://ufrictpsiwoqaakdcrxd.supabase.co/storage/v1/object/sign/a/b.pdf?token=t&download=b.pdf", "download"],
+  ["https://ufrictpsiwoqaakdcrxd.supabase.co/storage/v1/object/sign/a/b.pdf?token=t", "external"],
+  // Another Supabase project can serve any file, so only the portal's own downloads in the app.
+  ["https://x.supabase.co/storage/v1/object/sign/a/b.pdf?token=t&download=b.pdf", "external"],
   ["https://evil.example/x.dmg?download=1", "external"],
   ["https://evil.example/storage/v1/object/sign/x?download=1", "external"],
   ["https://meet.google.com/abc", "external"],

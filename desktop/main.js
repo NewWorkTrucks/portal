@@ -212,7 +212,7 @@ function handleClickSendTestNotification() {
     dialog.showMessageBox({
       type: "error",
       message: "macOS refused the notification.",
-      detail: `Move FFL Portal to Applications, quit it, open it from there and try again.\n\nTechnical details: ${error}`,
+      detail: `Allow FFL Portal under System Settings, Notifications. Also move it to Applications, quit it, open it from there and try again.\n\nTechnical details: ${error}`,
     });
   });
   testNotification.show();
@@ -245,8 +245,7 @@ function setApplicationMenu() {
             label: "Start at Login",
             type: "checkbox",
             checked: app.getLoginItemSettings().openAtLogin,
-            // Never registers the development copy of Electron as a login item.
-            enabled: app.isPackaged,
+            enabled: canSetLoginItem(),
             click: handleClickStartAtLoginCheckbox,
           },
           { label: "Send Test Notification", click: handleClickSendTestNotification },
@@ -268,9 +267,14 @@ function setApplicationMenu() {
   );
 }
 
+// A copy run from the .dmg or Downloads must not register itself: that path soon goes away.
+function canSetLoginItem() {
+  return app.isPackaged && app.isInApplicationsFolder();
+}
+
 // Done once, so someone who turns it off in System Settings stays turned off.
 function setLoginItemOnFirstLaunch() {
-  if (!app.isPackaged || readSettings().hasSetLoginItem) return;
+  if (!canSetLoginItem() || readSettings().hasSetLoginItem) return;
   app.setLoginItemSettings({ openAtLogin: true });
   writeSettings({ hasSetLoginItem: true });
 }
