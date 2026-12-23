@@ -610,6 +610,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       value={{
         // Sample cards are there from the start.
         loadState: { status: "ready" },
+        isBoardCurrent: true,
         reloadBoard: () => undefined,
         teamMembers,
         assignableTeamMembers,

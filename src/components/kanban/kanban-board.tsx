@@ -62,6 +62,7 @@ import {
 } from "@/lib/kanban";
 import { isSameRecurrence } from "@/lib/kanban-recurrence";
 import { celebrateCardDone } from "@/lib/confetti";
+import { showErrorToast } from "@/lib/toast";
 import { countActiveKanbanTaskFilters, filterKanbanTasksByStatus } from "@/lib/kanban-filters";
 import { getTaskReviewerName, isTaskPartOfUsersWork } from "@/lib/kanban-permissions";
 import { getNextApproverName } from "@/lib/kanban-review";
@@ -122,6 +123,7 @@ export default function KanbanBoard() {
     getTaskPermissions,
     getMoveDeniedReason,
     loadState,
+    isBoardCurrent,
     reloadBoard,
     approveReviewStep,
   } = useKanbanBoard();
@@ -635,6 +637,37 @@ export default function KanbanBoard() {
     showDetailsPanel(task);
   }
 
+  /** When the address moves on (Back, Forward, a link), dialogs over the board don't stay behind. */
+  function closeOtherDialogs() {
+    // As when cancelling: a card waiting for its move note goes back where it was.
+    if (isNoteDialogOpen && pendingNoteOperation?.kind === "move" && pendingNoteOperation.tasksBeforeMove) {
+      setTasksByStatus(pendingNoteOperation.tasksBeforeMove);
+    }
+    setIsNoteDialogOpen(false);
+    setOpenDialogKind(null);
+    setIsCardActionsDialogOpen(false);
+    setIsCommandPaletteOpen(false);
+    setIsShortcutListOpen(false);
+  }
+
+  function openDetailsPanelFromUrl(task: KanbanTask) {
+    closeOtherDialogs();
+    openDetailsPanel(task);
+  }
+
+  function closeDetailsPanelFromUrl() {
+    closeOtherDialogs();
+    setIsDetailsPanelOpen(false);
+  }
+
+  // TODO: Task 7 replaces this toast with the not-found message over the board.
+  function handleTicketUnavailable(ticketLabel: string) {
+    showErrorToast(`${ticketLabel} couldn't be opened`, {
+      description:
+        "It isn't on a board you can see. It may have been archived or removed, or you may not have access. Ask the person who shared it.",
+    });
+  }
+
   function handleClickAddSubtask(parentTask: KanbanTask) {
     openTaskDialog("create", parentTask);
   }
@@ -886,9 +919,16 @@ export default function KanbanBoard() {
       <DragOverlay>{activeTask ? <KanbanCardContent task={activeTask} isOverlay /> : null}</DragOverlay>
 
       <PageTour page="kanban" />
-      {/* Reads ?task= from a notification link; suspended so the board still prerenders. */}
+      {/* Keeps ?ticket= and the open card in step; suspended so the board still prerenders. */}
       <Suspense fallback={null}>
-        <KanbanOpenTaskFromUrl tasksByStatus={tasksByStatus} onOpenTask={openDetailsPanel} />
+        <KanbanOpenTaskFromUrl
+          tasksByStatus={tasksByStatus}
+          isBoardReady={loadState.status === "ready" && isBoardCurrent}
+          openTicketLabel={isDetailsPanelOpen && detailsTask ? detailsTask.ticketLabel : null}
+          onOpenTask={openDetailsPanelFromUrl}
+          onCloseTask={closeDetailsPanelFromUrl}
+          onTicketUnavailable={handleTicketUnavailable}
+        />
       </Suspense>
       <Suspense fallback={null}>
         <KanbanFilterOwnerFromUrl onFilterOwner={handleFilterOwner} />
