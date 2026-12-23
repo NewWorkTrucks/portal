@@ -1,18 +1,104 @@
-const { app, BrowserWindow, dialog, Menu, Notification } = require("electron");
+const { app, BrowserWindow, dialog, Menu, Notification, screen, session, shell } = require("electron");
+const path = require("node:path");
+const { classifyUrl } = require("./navigation");
 const { readSettings, writeSettings } = require("./settings");
 
 const PRODUCTION_PORTAL_URL = "https://portal.nwtos.com";
 // The override is for development only; a packaged app always shows the live portal.
 const PORTAL_URL = (!app.isPackaged && process.env.FFL_PORTAL_URL) || PRODUCTION_PORTAL_URL;
 
+const PORTAL_ORIGIN = new URL(PORTAL_URL).origin;
+const DEFAULT_WINDOW_SIZE = { width: 1280, height: 800 };
+const ALLOWED_PERMISSIONS = ["notifications", "clipboard-read", "clipboard-sanitized-write", "fullscreen"];
+// Chromium's code for a load that was replaced by another one, which is not a failure.
+const ABORTED_LOAD_ERROR_CODE = -3;
+
 // Held at file level so they are not garbage-collected while still on screen.
 let mainWindow = null;
 let testNotification = null;
+let isQuitting = false;
+
+// Saved bounds are dropped when their display is gone, so the window can't open off screen.
+function getRestoredWindowBounds() {
+  const { windowBounds } = readSettings();
+  if (!windowBounds) return DEFAULT_WINDOW_SIZE;
+  const isOnConnectedDisplay = screen.getAllDisplays().some(({ workArea }) => (
+    windowBounds.x < workArea.x + workArea.width &&
+    windowBounds.x + windowBounds.width > workArea.x &&
+    windowBounds.y < workArea.y + workArea.height &&
+    windowBounds.y + windowBounds.height > workArea.y
+  ));
+  return isOnConnectedDisplay ? windowBounds : DEFAULT_WINDOW_SIZE;
+}
+
+function loadPortalUrl(targetUrl) {
+  // A failed load is shown by the did-fail-load handler.
+  mainWindow.loadURL(targetUrl).catch(() => {});
+}
+
+function openInBrowser(targetUrl) {
+  shell.openExternal(targetUrl).catch((error) => {
+    dialog.showMessageBox({
+      type: "error",
+      message: "Couldn't open the link in your browser.",
+      detail: `Check that a default web browser is set in System Settings, then click the link again.\n\nTechnical details: ${error.message}`,
+    });
+  });
+}
+
+// Where every link and new-window request ends up. A blocked link does nothing.
+function openUrl(targetUrl) {
+  const urlKind = classifyUrl(targetUrl, PORTAL_ORIGIN);
+  if (urlKind === "portal") loadPortalUrl(targetUrl);
+  if (urlKind === "download") mainWindow.webContents.downloadURL(targetUrl);
+  if (urlKind === "external") openInBrowser(targetUrl);
+}
+
+function handleWillNavigate(event) {
+  // Portal pages, including the offline page's retry, navigate as usual.
+  if (classifyUrl(event.url, PORTAL_ORIGIN) === "portal") return;
+  event.preventDefault();
+  openUrl(event.url);
+}
+
+function handleWindowOpenRequest({ url }) {
+  openUrl(url);
+  return { action: "deny" };
+}
+
+function handleDidFailLoad(_event, errorCode, errorDescription, failedUrl, isMainFrame) {
+  // The file: check stops a broken offline page from loading itself forever.
+  if (!isMainFrame || errorCode === ABORTED_LOAD_ERROR_CODE || failedUrl.startsWith("file:")) return;
+  const retryUrl = classifyUrl(failedUrl, PORTAL_ORIGIN) === "portal" ? failedUrl : PORTAL_URL;
+  mainWindow
+    .loadFile(path.join(__dirname, "offline.html"), {
+      query: { error: `${errorDescription} (${errorCode})`, retryUrl },
+    })
+    .catch(() => {});
+}
+
+function handleRenderProcessGone(_event, details) {
+  if (isQuitting || details.reason === "clean-exit") return;
+  mainWindow.webContents.reload();
+}
+
+// Closing only hides the window, so notifications keep arriving. Quitting closes it for real.
+function handleCloseMainWindow(event) {
+  writeSettings({ windowBounds: mainWindow.getNormalBounds() });
+  if (isQuitting) return;
+  event.preventDefault();
+  if (mainWindow.isFullScreen()) {
+    // Hiding a full screen window leaves a black screen behind.
+    mainWindow.once("leave-full-screen", () => mainWindow.hide());
+    mainWindow.setFullScreen(false);
+    return;
+  }
+  mainWindow.hide();
+}
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    ...getRestoredWindowBounds(),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
@@ -20,10 +106,44 @@ function createMainWindow() {
       backgroundThrottling: false,
     },
   });
+  mainWindow.on("close", handleCloseMainWindow);
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
-  mainWindow.loadURL(PORTAL_URL);
+  mainWindow.webContents.on("will-navigate", handleWillNavigate);
+  mainWindow.webContents.setWindowOpenHandler(handleWindowOpenRequest);
+  mainWindow.webContents.on("did-fail-load", handleDidFailLoad);
+  mainWindow.webContents.on("render-process-gone", handleRenderProcessGone);
+  loadPortalUrl(PORTAL_URL);
+}
+
+function showMainWindow() {
+  if (!app.isReady()) return;
+  if (!mainWindow) {
+    createMainWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function isAllowedPermission(permission, requestingUrl) {
+  return ALLOWED_PERMISSIONS.includes(permission) && classifyUrl(requestingUrl, PORTAL_ORIGIN) === "portal";
+}
+
+function setSessionHandlers() {
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, respond, details) => {
+    respond(isAllowedPermission(permission, details.requestingUrl));
+  });
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission, requestingOrigin) => (
+    isAllowedPermission(permission, requestingOrigin)
+  ));
+  session.defaultSession.on("will-download", (_event, downloadItem) => {
+    downloadItem.setSaveDialogOptions({
+      defaultPath: path.join(app.getPath("downloads"), downloadItem.getFilename()),
+    });
+  });
 }
 
 function handleClickSendTestNotification() {
@@ -47,6 +167,15 @@ function handleClickSendTestNotification() {
   testNotification.show();
 }
 
+function handleClickNotificationsCheckbox(menuItem) {
+  writeSettings({ isNotificationsEnabled: menuItem.checked });
+}
+
+function handleClickStartAtLoginCheckbox(menuItem) {
+  app.setLoginItemSettings({ openAtLogin: menuItem.checked });
+  setApplicationMenu();
+}
+
 function setApplicationMenu() {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
@@ -55,6 +184,20 @@ function setApplicationMenu() {
         submenu: [
           { role: "about" },
           { type: "separator" },
+          {
+            label: "Notifications",
+            type: "checkbox",
+            checked: readSettings().isNotificationsEnabled,
+            click: handleClickNotificationsCheckbox,
+          },
+          {
+            label: "Start at Login",
+            type: "checkbox",
+            checked: app.getLoginItemSettings().openAtLogin,
+            // Never registers the development copy of Electron as a login item.
+            enabled: app.isPackaged,
+            click: handleClickStartAtLoginCheckbox,
+          },
           { label: "Send Test Notification", click: handleClickSendTestNotification },
           { type: "separator" },
           { role: "services" },
@@ -80,8 +223,24 @@ function setLoginItemOnFirstLaunch() {
   writeSettings({ hasSetLoginItem: true });
 }
 
-app.whenReady().then(() => {
-  setApplicationMenu();
-  createMainWindow();
-  setLoginItemOnFirstLaunch();
-});
+function startApp() {
+  app.on("second-instance", showMainWindow);
+  app.on("activate", showMainWindow);
+  app.on("before-quit", () => {
+    isQuitting = true;
+  });
+  app.whenReady().then(() => {
+    setSessionHandlers();
+    setLoginItemOnFirstLaunch();
+    setApplicationMenu();
+    createMainWindow();
+    // Start at Login can be changed in System Settings while the app is in the background.
+    app.on("did-become-active", setApplicationMenu);
+  });
+}
+
+if (app.requestSingleInstanceLock()) {
+  startApp();
+} else {
+  app.quit();
+}

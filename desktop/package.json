@@ -14,6 +14,12 @@
   "build": {
     "appId": "com.nwtos.portal",
     "productName": "FFL Portal",
+    "files": [
+      "main.js",
+      "settings.js",
+      "navigation.js",
+      "offline.html"
+    ],
     "mac": {
       "target": "dmg",
       "identity": "-",
