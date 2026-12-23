@@ -61,6 +61,11 @@ function handleWillNavigate(event) {
   openUrl(event.url);
 }
 
+// A server redirect doesn't fire will-navigate. Frames inside the page are left alone.
+function handleWillRedirect(event) {
+  if (event.isMainFrame) handleWillNavigate(event);
+}
+
 function handleWindowOpenRequest({ url }) {
   openUrl(url);
   return { action: "deny" };
@@ -111,6 +116,7 @@ function createMainWindow() {
     mainWindow = null;
   });
   mainWindow.webContents.on("will-navigate", handleWillNavigate);
+  mainWindow.webContents.on("will-redirect", handleWillRedirect);
   mainWindow.webContents.setWindowOpenHandler(handleWindowOpenRequest);
   mainWindow.webContents.on("did-fail-load", handleDidFailLoad);
   mainWindow.webContents.on("render-process-gone", handleRenderProcessGone);
@@ -209,6 +215,7 @@ function setApplicationMenu() {
           { role: "quit" },
         ],
       },
+      { role: "fileMenu" },
       { role: "editMenu" },
       { role: "viewMenu" },
       { role: "windowMenu" },
