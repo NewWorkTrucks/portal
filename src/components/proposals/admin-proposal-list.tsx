@@ -41,7 +41,7 @@ export default function AdminProposalList({
   return (
     <ProposalSection
       title="All other proposals"
-      description="Admins can read these. They aren't in their approval chain."
+      description="Outside your approval chain. You can act for an approver, after confirming."
       proposals={visibleProposals}
       isDefaultOpen={false}
       isForcedOpen={isForcedOpen}

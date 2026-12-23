@@ -44,7 +44,7 @@ export function canSeeProposal(proposal: Proposal, personId: string): boolean {
   return isInProposalChain(proposal, personId);
 }
 
-/** Admins also see every proposal in their business, read-only outside the chain (decided 2026-12-03). */
+/** Admins also see every proposal in their business (decided 2026-12-03). What they may do is in getProposalPermissions. */
 export function canViewProposal(proposal: Proposal, personId: string, canManageAllProposals: boolean): boolean {
   return canSeeProposal(proposal, personId) || canManageAllProposals;
 }

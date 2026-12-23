@@ -217,7 +217,7 @@ const PROPOSALS_TOUR_STEPS: OnboardingTourStep[] = [
     id: "waiting",
     target: "proposals-waiting",
     title: "Waiting for you",
-    description: "Proposals that need your decision. Open one to approve it, ask for changes or decline it.",
+    description: "Proposals that need your decision. Approve or decline here, or open one to ask for changes.",
     side: "right",
     roles: ["department_head", "admin"],
   },

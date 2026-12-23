@@ -106,7 +106,7 @@ export default function ProposalsView() {
       ),
     [proposals, currentUser.id],
   );
-  // Admins see proposals outside their chain too, read-only (decided 2026-12-03).
+  // Admins see proposals outside their chain too (decided 2026-12-03), and may act for an approver.
   const canManageAllProposals = hasPermission("proposals");
   const adminOtherProposals = useMemo(
     () => (canManageAllProposals ? proposals.filter((proposal) => !isInProposalChain(proposal, currentUser.id)) : []),
@@ -558,20 +558,20 @@ export default function ProposalsView() {
             )}
           </div>
           {selectedProposal ? (
-            <>
-              {!isInProposalChain(selectedProposal, currentUser.id) && (
+            <div className="flex flex-col gap-2">
+              {!canManageAllProposals && !isInProposalChain(selectedProposal, currentUser.id) && (
                 <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
                   View only: you&apos;re not in this proposal&apos;s approval chain, so you can read it but not change it.
                 </p>
               )}
               <ProposalDetails
-              proposal={selectedProposal}
-              events={eventsByProposalId[selectedProposal.id]}
-              teamMembers={teamMembers}
-              permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role, canManageAllProposals)}
-              onOpenDialog={setOpenDialog}
+                proposal={selectedProposal}
+                events={eventsByProposalId[selectedProposal.id]}
+                teamMembers={teamMembers}
+                permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role, canManageAllProposals)}
+                onOpenDialog={setOpenDialog}
               />
-            </>
+            </div>
           ) : (
             <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
               Pick a proposal to see its details, approvals and history.
