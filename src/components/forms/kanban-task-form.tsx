@@ -3,6 +3,8 @@
 import { Repeat2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import RichNoteEditor from "@/components/rich-note-editor";
+import KanbanDraftBanner from "@/components/kanban/kanban-draft-banner";
+import { useTicketDraft } from "@/hooks/use-ticket-draft";
 import KanbanRecurrenceDialog from "@/components/kanban/kanban-recurrence-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,6 +39,7 @@ import type {
   KanbanTurnaroundUnit,
 } from "@/types/kanban";
 import type { Mentionable } from "@/types/mention";
+import type { TicketDraftSaveResult } from "@/types/ticket-draft";
 import type { TeamMember } from "@/types/team";
 
 const KANBAN_STATUS_OPTIONS = KANBAN_COLUMNS.map((column) => ({
@@ -60,7 +63,9 @@ type KanbanTaskFormProps = {
   /** False locks the owner field, for users who may not reassign this card (E4-1). */
   canChangeOwner?: boolean;
   submitLabel?: string;
-  onSubmit: (values: KanbanTaskFormValues) => void | Promise<void>;
+  onSubmit: (values: KanbanTaskFormValues) => TicketDraftSaveResult | Promise<TicketDraftSaveResult>;
+  /** The card being edited, to keep unsaved text as a draft. Without it nothing is drafted. */
+  draftTaskId?: string;
   onCancel?: () => void;
 };
 
@@ -104,6 +109,7 @@ export default function KanbanTaskForm({
   submitLabel = "Save changes",
   onSubmit,
   onCancel,
+  draftTaskId,
 }: KanbanTaskFormProps) {
   const [formValues, setFormValues] = useState<KanbanTaskFormValues>(initialValues);
   const [turnaroundAmountInput, setTurnaroundAmountInput] = useState(
@@ -115,6 +121,19 @@ export default function KanbanTaskForm({
   const [formErrors, setFormErrors] = useState<KanbanTaskFormErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isRecurrenceDialogOpen, setIsRecurrenceDialogOpen] = useState(false);
+  // Changes when a draft is restored, so the description editor starts again with that text.
+  const [restoreCount, setRestoreCount] = useState(0);
+  const titleDraft = useTicketDraft(draftTaskId, "edit-title", formValues.title, (title) =>
+    updateFormValue("title", title),
+  );
+  const descriptionDraft = useTicketDraft(draftTaskId, "edit-description", formValues.description, (description) => {
+    updateFormValue("description", description);
+    setRestoreCount((currentCount) => currentCount + 1);
+  });
+  const noteDraft = useTicketDraft(draftTaskId, "edit-note", formValues.note, (note) =>
+    updateFormValue("note", note),
+  );
+  const fieldDrafts = [titleDraft, descriptionDraft, noteDraft];
 
   function updateFormValue<FieldName extends keyof KanbanTaskFormValues>(
     fieldName: FieldName,
@@ -145,7 +164,9 @@ export default function KanbanTaskForm({
 
     setIsSubmitting(true);
     try {
-      await onSubmit(trimmedFormValues);
+      if ((await onSubmit(trimmedFormValues)) !== false) {
+        fieldDrafts.forEach((fieldDraft) => fieldDraft.discard());
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -160,6 +181,13 @@ export default function KanbanTaskForm({
 
   return (
     <form onSubmit={handleSubmitForm} noValidate className="flex flex-col gap-6">
+      {fieldDrafts.some((fieldDraft) => fieldDraft.savedDraft !== null) && (
+        <KanbanDraftBanner
+          onClickRestore={() => fieldDrafts.forEach((fieldDraft) => fieldDraft.restore())}
+          onClickDiscard={() => fieldDrafts.forEach((fieldDraft) => fieldDraft.declineDraft())}
+        />
+      )}
+
       <FieldGroup>
         <Field data-invalid={Boolean(formErrors.title)}>
           <FieldLabel htmlFor="kanban-task-title">Title</FieldLabel>
@@ -178,6 +206,7 @@ export default function KanbanTaskForm({
             Description <span className="font-normal text-muted-foreground">(optional)</span>
           </FieldLabel>
           <RichNoteEditor
+            key={restoreCount}
             id="kanban-task-description"
             value={formValues.description}
             onChange={(description) => updateFormValue("description", description)}

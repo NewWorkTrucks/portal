@@ -15,11 +15,16 @@ import {
 import { KANBAN_DAILY_UPDATE_HEALTH_OPTIONS } from "@/constants/kanban-stages";
 import { getNoteLengthError } from "@/lib/rich-note";
 import type { KanbanDailyUpdate, KanbanDailyUpdateHealth } from "@/types/kanban-stages";
+import KanbanDraftBanner from "@/components/kanban/kanban-draft-banner";
+import { useTicketDraft } from "@/hooks/use-ticket-draft";
 import type { Mentionable } from "@/types/mention";
+import type { TicketDraftSaveResult } from "@/types/ticket-draft";
 
 type KanbanDailyUpdateFormProps = {
   mentionables: Mentionable[];
-  onSubmit: (values: KanbanDailyUpdate, files: File[]) => void | Promise<void>;
+  onSubmit: (values: KanbanDailyUpdate, files: File[]) => TicketDraftSaveResult | Promise<TicketDraftSaveResult>;
+  /** The card whose draft this form keeps. Without it nothing is drafted. */
+  draftTaskId?: string;
   /** Shows "Add files". Only the card owner, department heads and admins can attach files (E1-4). */
   canAttachFiles?: boolean;
   onCancel?: () => void;
@@ -31,6 +36,7 @@ type KanbanDailyUpdateErrors = Partial<Record<"progress" | "nextSteps" | "issues
 export default function KanbanDailyUpdateForm({
   mentionables,
   onSubmit,
+  draftTaskId,
   canAttachFiles = false,
   onCancel,
 }: KanbanDailyUpdateFormProps) {
@@ -43,6 +49,23 @@ export default function KanbanDailyUpdateForm({
   const [formErrors, setFormErrors] = useState<KanbanDailyUpdateErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  // Changes when a draft is restored, so the editors start again with that text.
+  const [restoreCount, setRestoreCount] = useState(0);
+  function restoreFormValue(fieldName: "progress" | "nextSteps" | "issues", restoredText: string) {
+    setFormValues((previousValues) => ({ ...previousValues, [fieldName]: restoredText }));
+    setFormErrors((previousErrors) => ({ ...previousErrors, [fieldName]: undefined }));
+    setRestoreCount((currentCount) => currentCount + 1);
+  }
+  const progressDraft = useTicketDraft(draftTaskId, "daily-progress", formValues.progress, (progress) =>
+    restoreFormValue("progress", progress),
+  );
+  const nextStepsDraft = useTicketDraft(draftTaskId, "daily-next-steps", formValues.nextSteps, (nextSteps) =>
+    restoreFormValue("nextSteps", nextSteps),
+  );
+  const issuesDraft = useTicketDraft(draftTaskId, "daily-issues", formValues.issues, (issues) =>
+    restoreFormValue("issues", issues),
+  );
+  const fieldDrafts = [progressDraft, nextStepsDraft, issuesDraft];
 
   function updateFormValue<FieldName extends keyof KanbanDailyUpdate>(
     fieldName: FieldName,
@@ -75,12 +98,15 @@ export default function KanbanDailyUpdateForm({
 
     setIsSubmitting(true);
     try {
-      await onSubmit({
+      const saveResult = await onSubmit({
         ...formValues,
         progress: formValues.progress.trim(),
         nextSteps: formValues.nextSteps.trim(),
         issues: formValues.issues.trim(),
       }, files);
+      if (saveResult !== false) {
+        fieldDrafts.forEach((fieldDraft) => fieldDraft.discard());
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -88,10 +114,18 @@ export default function KanbanDailyUpdateForm({
 
   return (
     <form onSubmit={handleSubmitForm} noValidate className="flex flex-col gap-6">
+      {fieldDrafts.some((fieldDraft) => fieldDraft.savedDraft !== null) && (
+        <KanbanDraftBanner
+          onClickRestore={() => fieldDrafts.forEach((fieldDraft) => fieldDraft.restore())}
+          onClickDiscard={() => fieldDrafts.forEach((fieldDraft) => fieldDraft.declineDraft())}
+        />
+      )}
+
       <FieldGroup>
         <Field data-invalid={Boolean(formErrors.progress)}>
           <FieldLabel htmlFor="kanban-daily-update-progress">Progress</FieldLabel>
           <RichNoteEditor
+            key={restoreCount}
             id="kanban-daily-update-progress"
             value={formValues.progress}
             onChange={(fieldValue) => updateFormValue("progress", fieldValue)}
@@ -130,6 +164,7 @@ export default function KanbanDailyUpdateForm({
         <Field data-invalid={Boolean(formErrors.nextSteps)}>
           <FieldLabel htmlFor="kanban-daily-update-next">Next steps</FieldLabel>
           <RichNoteEditor
+            key={restoreCount}
             id="kanban-daily-update-next"
             value={formValues.nextSteps}
             onChange={(fieldValue) => updateFormValue("nextSteps", fieldValue)}
@@ -144,6 +179,7 @@ export default function KanbanDailyUpdateForm({
         <Field data-invalid={Boolean(formErrors.issues)}>
           <FieldLabel htmlFor="kanban-daily-update-issues">Issues (optional)</FieldLabel>
           <RichNoteEditor
+            key={restoreCount}
             id="kanban-daily-update-issues"
             value={formValues.issues}
             onChange={(fieldValue) => updateFormValue("issues", fieldValue)}
