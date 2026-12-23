@@ -88,6 +88,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   // Only the newest load may update the board: a slow one for the previous business can finish last.
   const latestLoadNumberRef = useRef(0);
   const [tasksByStatus, setTasksByStatus] = useState<KanbanTasksByStatus>(() => groupTasksByStatus([]));
+  // Which businesses the cards above belong to; it trails the header while another business loads.
+  const [loadedBusinessIdsKey, setLoadedBusinessIdsKey] = useState<string | null>(null);
   const [archivedTasks, setArchivedTasks] = useState<ArchivedKanbanTask[]>([]);
   const [auditLogEntries, setAuditLogEntries] = useState<readonly KanbanAuditLogEntry[]>([]);
   const [mentionGroups, setMentionGroups] = useState<MentionGroup[]>([]);
@@ -223,6 +225,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
     hasLoadedRef.current = true;
     setLoadState({ status: "ready" });
+    setLoadedBusinessIdsKey(boardBusinessIdsKey);
     setTasksByStatus(
       groupTasksByStatus(tasks.filter((_task, taskIndex) => taskRows[taskIndex].archived_at === null)),
     );
@@ -637,6 +640,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     <KanbanBoardContext.Provider
       value={{
         loadState,
+        isBoardCurrent: loadedBusinessIdsKey === boardBusinessIdsKey,
         reloadBoard: handleReloadBoard,
         teamMembers,
         assignableTeamMembers,

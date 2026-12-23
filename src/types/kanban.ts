@@ -252,6 +252,8 @@ export type KanbanBoardContextValue = {
   /** False when the save was refused. */
   setTaskReviewApprovers: (task: KanbanTask, approverNames: string[] | null, note: string) => Promise<boolean>;
   loadState: KanbanBoardLoadState;
+  /** False while the cards still belong to the business picked before this one. */
+  isBoardCurrent: boolean;
   /** Tries the first load again. */
   reloadBoard: () => void;
   teamMembers: TeamMember[];
