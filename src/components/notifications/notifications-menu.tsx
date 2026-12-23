@@ -2,7 +2,7 @@
 
 import { Bell, CheckCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { usePortalNotifications } from "@/components/notifications/use-portal-notifications";
@@ -20,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import UserAvatar from "@/components/user-avatar";
+import { getDesktopBridge } from "@/lib/desktop-app";
 import { describeNotification, getNotificationHref } from "@/lib/notifications";
 import { toPlainNoteText } from "@/lib/rich-note";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,23 @@ export default function NotificationsMenu() {
   function handleClickMarkAllRead() {
     void markRead(null);
   }
+
+  // The Mac app's Dock badge. Cleared when the bell goes away, such as on signing out.
+  useEffect(() => {
+    const desktopBridge = getDesktopBridge();
+    desktopBridge?.setUnreadCount(unreadCount);
+    return () => desktopBridge?.setUnreadCount(0);
+  }, [unreadCount]);
+
+  // The summary notification has no id, and an older one may be gone: the window showing is enough.
+  const handleDesktopNotificationClick = useEffectEvent((notificationId: string) => {
+    const clickedNotification = notifications.find((notification) => notification.id === notificationId);
+    if (clickedNotification) {
+      handleClickNotification(clickedNotification);
+    }
+  });
+
+  useEffect(() => getDesktopBridge()?.onNotificationClick((notificationId) => handleDesktopNotificationClick(notificationId)), []);
 
   return (
     <DropdownMenu onOpenChange={setIsMenuOpen}>
