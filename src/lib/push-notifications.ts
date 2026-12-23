@@ -4,6 +4,7 @@ import {
   savePushSubscription,
   sendTestPush,
 } from "@/api/push-subscriptions";
+import { getDesktopBridge } from "@/lib/desktop-app";
 import type { DataMode } from "@/types/data-mode";
 import type { PushStatus } from "@/types/push-notifications";
 
@@ -19,7 +20,8 @@ function isTabletOrPhone(): boolean {
 }
 
 function isPushSupported(): boolean {
-  return !isTabletOrPhone() && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  // The Mac app shows its own notifications, so browser push would double them.
+  return !getDesktopBridge() && !isTabletOrPhone() && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
 async function getCurrentSubscription(): Promise<PushSubscription | null> {
