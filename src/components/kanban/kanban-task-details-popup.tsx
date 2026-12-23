@@ -18,9 +18,9 @@ export default function KanbanTaskDetailsPopup({ isOpen, onOpenChange, ...bodyPr
         overlayClassName="bg-black/65"
         className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
       >
-        {/* The content scrolls inside, so the X stays in place. isolate keeps the sticky header under the X. */}
+        {/* The heading and X stay put; the body scrolls under them. */}
         {/* Keyed by card, so opening the parent from the breadcrumb starts at the top. */}
-        <div key={task?.id} className="isolate min-h-0 overflow-y-auto overscroll-contain">
+        <div key={task?.id} className="flex min-h-0 flex-col">
           <KanbanTaskDetailsBody
             {...bodyProps}
             headerActions={bodyProps.task && <KanbanDraftMenu task={bodyProps.task} taskActions={bodyProps.taskActions} />}

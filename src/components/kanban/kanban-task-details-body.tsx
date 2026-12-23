@@ -605,7 +605,7 @@ export default function KanbanTaskDetailsBody({
 
   return (
     <>
-      <SheetHeader className={cn("gap-2 border-b pr-12", isTwoColumn && "sticky top-0 z-10 bg-popover")}>
+      <SheetHeader className={cn("gap-2 border-b pr-12", isTwoColumn && "shrink-0")}>
         {headerStart}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 font-medium">
@@ -637,13 +637,16 @@ export default function KanbanTaskDetailsBody({
       </SheetHeader>
 
       {isTwoColumn ? (
-        // Source order is the stacked order: description, details, then updates.
-        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
-          <div className="min-w-0 px-4 pt-4 lg:col-start-1 lg:row-start-1">{description}</div>
-          <div className="flex min-w-0 flex-col gap-6 p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-l">
+        // Wide: each column scrolls on its own under the heading. Narrow: one scroll, ordered
+        // description, details, then updates.
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden">
+          <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-col lg:overflow-y-auto lg:overscroll-contain">
+            <div className="order-1 min-w-0 shrink-0 px-4 pt-4">{description}</div>
+            <div className="order-3 flex min-w-0 shrink-0 flex-col gap-6 p-4">{updateSections}</div>
+          </div>
+          <div className="order-2 flex min-w-0 shrink-0 flex-col gap-6 p-4 lg:min-h-0 lg:shrink lg:overflow-y-auto lg:overscroll-contain lg:border-l">
             {detailSections}
           </div>
-          <div className="flex min-w-0 flex-col gap-6 p-4 lg:col-start-1 lg:row-start-2">{updateSections}</div>
         </div>
       ) : (
         <div className="flex flex-col gap-6 p-4">
