@@ -12,8 +12,8 @@ import AdminProposalList from "@/components/proposals/admin-proposal-list";
 import PageTour from "@/components/tour/page-tour";
 import PageTourButton from "@/components/tour/page-tour-button";
 import ProposalDetails from "@/components/proposals/proposal-details";
-import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
+import ProposalSection from "@/components/proposals/proposal-section";
 import { useProposals } from "@/components/proposals/proposals-provider";
 import { useRecordOpened } from "@/hooks/use-record-activity";
 import { Button } from "@/components/ui/button";
@@ -26,11 +26,9 @@ import {
   getSkippedApproverIds,
   isInProposalChain,
   isProposalMatchingSearch,
-  isProposalOpen,
 } from "@/lib/proposals";
 import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import type { CardTemplate } from "@/types/card-template";
 import type { TeamMember } from "@/types/team";
 import type {
@@ -116,6 +114,11 @@ export default function ProposalsView() {
     : null;
   useRecordOpened("open-proposal", selectedProposal?.id ?? null);
   const canPropose = getProposalApproverIds(teamMembers, currentBusiness.id, currentUser.id).length > 0;
+
+  const isSearching = searchText.trim() !== "";
+  const visibleWaitingForYou = waitingForYou.filter((proposal) => isProposalMatchingSearch(proposal, searchText));
+  const visibleYourProposals = yourProposals.filter((proposal) => isProposalMatchingSearch(proposal, searchText));
+  const visibleYourTeamsProposals = yourTeamsProposals.filter((proposal) => isProposalMatchingSearch(proposal, searchText));
 
   useEffect(() => {
     if (selectedProposalId && selectedProposalStep) {
@@ -214,40 +217,8 @@ export default function ProposalsView() {
     );
   }
 
-  function matchesProposalSearch(proposal: Proposal): boolean {
-    return isProposalMatchingSearch(proposal, searchText);
-  }
-
-  function renderProposalList(listTitle: string, listedProposals: Proposal[], emptyMessage: string, tourTarget?: string) {
-    return (
-      <section data-tour={tourTarget} className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          {listTitle} ({listedProposals.length})
-        </h2>
-        {listedProposals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {listedProposals.map((proposal) => (
-              <li key={proposal.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedProposalId(proposal.id)}
-                  aria-current={proposal.id === selectedProposalId ? "true" : undefined}
-                  className={cn(
-                    "flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted",
-                    proposal.id === selectedProposalId && "border-primary bg-muted",
-                    !isProposalOpen(proposal) && "text-muted-foreground",
-                  )}
-                >
-                  <ProposalListItemText proposal={proposal} getPersonName={getPersonName} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    );
+  function holdsSelectedProposal(listedProposals: Proposal[]): boolean {
+    return listedProposals.some((proposal) => proposal.id === selectedProposalId);
   }
 
   function renderDialogBody(dialog: ProposalDialog) {
@@ -453,9 +424,35 @@ export default function ProposalsView() {
                 className="pl-8"
               />
             </div>
-            {renderProposalList("Waiting for you", waitingForYou.filter(matchesProposalSearch), "Nothing needs your approval.", "proposals-waiting")}
-            {renderProposalList("Your proposals", yourProposals.filter(matchesProposalSearch), canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.", "proposals-yours")}
-            {renderProposalList("From your team", yourTeamsProposals.filter(matchesProposalSearch), "Nothing else from your team.")}
+            <ProposalSection
+              title="Waiting for you"
+              proposals={visibleWaitingForYou}
+              isDefaultOpen
+              isForcedOpen={isSearching || holdsSelectedProposal(visibleWaitingForYou)}
+              selectedProposalId={selectedProposalId}
+              getPersonName={getPersonName}
+              onSelectProposal={setSelectedProposalId}
+              tourTarget="proposals-waiting"
+            />
+            <ProposalSection
+              title="Your proposals"
+              proposals={visibleYourProposals}
+              isDefaultOpen
+              isForcedOpen={isSearching || holdsSelectedProposal(visibleYourProposals)}
+              selectedProposalId={selectedProposalId}
+              getPersonName={getPersonName}
+              onSelectProposal={setSelectedProposalId}
+              tourTarget="proposals-yours"
+            />
+            <ProposalSection
+              title="From your team"
+              proposals={visibleYourTeamsProposals}
+              isDefaultOpen={false}
+              isForcedOpen={isSearching || holdsSelectedProposal(visibleYourTeamsProposals)}
+              selectedProposalId={selectedProposalId}
+              getPersonName={getPersonName}
+              onSelectProposal={setSelectedProposalId}
+            />
             {canManageAllProposals && (
               <AdminProposalList
                 proposals={adminOtherProposals}
