@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import type { KanbanTask, KanbanTaskActions } from "@/types/kanban";
 
 type KanbanTaskDetailsContentProps = {
@@ -24,4 +24,7 @@ export type KanbanTaskDetailsBodyProps = KanbanTaskDetailsContentProps & {
   headerActions?: ReactNode;
   /** Description and updates on the left, details on the right, stacked when narrow. */
   isTwoColumn?: boolean;
+  /** The card whose attachments are all shown, kept by the view so it survives closing. */
+  taskIdWithAllAttachmentsShown: string | null;
+  onChangeTaskIdWithAllAttachmentsShown: Dispatch<SetStateAction<string | null>>;
 };

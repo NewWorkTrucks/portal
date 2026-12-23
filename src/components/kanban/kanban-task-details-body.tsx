@@ -99,13 +99,13 @@ export default function KanbanTaskDetailsBody({
   headerStart,
   headerActions,
   isTwoColumn = false,
+  taskIdWithAllAttachmentsShown,
+  onChangeTaskIdWithAllAttachmentsShown,
 }: KanbanTaskDetailsBodyProps) {
   const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, auditLogEntries, teamMembers } =
     useKanbanBoard();
   const { currentUser } = useCurrentUser();
 
-  // Remembered per card, so opening another card starts with the short list again.
-  const [taskIdWithAllAttachmentsShown, setTaskIdWithAllAttachmentsShown] = useState<string | null>(null);
   const [isRecurrenceDialogOpen, setIsRecurrenceDialogOpen] = useState(false);
   const [isHelpersDialogOpen, setIsHelpersDialogOpen] = useState(false);
 
@@ -139,7 +139,7 @@ export default function KanbanTaskDetailsBody({
   }
 
   function handleClickToggleAttachments() {
-    setTaskIdWithAllAttachmentsShown((currentTaskId) => (currentTaskId === task?.id ? null : (task?.id ?? null)));
+    onChangeTaskIdWithAllAttachmentsShown((currentTaskId) => (currentTaskId === task?.id ? null : (task?.id ?? null)));
   }
 
   if (!task || !taskPermissions) {

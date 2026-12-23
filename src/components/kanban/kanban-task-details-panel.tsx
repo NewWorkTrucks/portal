@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import KanbanTaskDetailsBody from "@/components/kanban/kanban-task-details-body";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -8,9 +9,17 @@ import type { KanbanTaskDetailsViewProps } from "@/types/kanban-task-details";
 
 /** Side panel opened by clicking a card: full details, actions for the current role, and the card's own activity. */
 export default function KanbanTaskDetailsPanel({ isOpen, onOpenChange, ...bodyProps }: KanbanTaskDetailsViewProps) {
+  // Held here because the body unmounts on close. Per card, so another card starts with the short list again.
+  const [taskIdWithAllAttachmentsShown, setTaskIdWithAllAttachmentsShown] = useState<string | null>(null);
   const isPhoneViewport = useIsPhoneViewport();
 
-  const panelBody = <KanbanTaskDetailsBody {...bodyProps} />;
+  const panelBody = (
+    <KanbanTaskDetailsBody
+      {...bodyProps}
+      taskIdWithAllAttachmentsShown={taskIdWithAllAttachmentsShown}
+      onChangeTaskIdWithAllAttachmentsShown={setTaskIdWithAllAttachmentsShown}
+    />
+  );
 
   // Phones get a bottom drawer that swipes closed, like a native app.
   if (isPhoneViewport) {
