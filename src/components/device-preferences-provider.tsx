@@ -11,6 +11,7 @@ import {
   LOW_SPEC_MODE_STORAGE_KEY,
   REDUCED_MOTION_QUERY,
   SINGLE_KEY_SHORTCUTS_STORAGE_KEY,
+  TICKET_VIEW_STORAGE_KEY,
 } from "@/constants/device-preferences";
 import { readStoredValue, writeStoredValue } from "@/lib/browser-storage";
 import type {
@@ -19,6 +20,7 @@ import type {
   BoardCardScope,
   DevicePreferences,
   DevicePreferencesContextValue,
+  TicketView,
 } from "@/types/device-preferences";
 
 const DevicePreferencesContext = createContext<DevicePreferencesContextValue | null>(null);
@@ -30,6 +32,7 @@ const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
   boardCardScope: "all",
   boardBusinessScope: "current",
   boardCardDetail: "calm",
+  ticketView: "panel",
   areSingleKeyShortcutsOn: true,
 };
 
@@ -85,6 +88,10 @@ export function DevicePreferencesProvider({ children }: DevicePreferencesProvide
     updateDevicePreference("boardCardDetail", boardCardDetail, BOARD_CARD_DETAIL_STORAGE_KEY);
   }
 
+  function setTicketView(ticketView: TicketView) {
+    updateDevicePreference("ticketView", ticketView, TICKET_VIEW_STORAGE_KEY);
+  }
+
   function setSingleKeyShortcutsOn(areSingleKeyShortcutsOn: boolean) {
     updateDevicePreference("areSingleKeyShortcutsOn", areSingleKeyShortcutsOn, SINGLE_KEY_SHORTCUTS_STORAGE_KEY);
   }
@@ -105,6 +112,7 @@ export function DevicePreferencesProvider({ children }: DevicePreferencesProvide
       boardCardScope: readStoredValue(BOARD_CARD_SCOPE_STORAGE_KEY) === "mine" ? "mine" : "all",
       boardBusinessScope: readStoredValue(BOARD_BUSINESS_SCOPE_STORAGE_KEY) === "all" ? "all" : "current",
       boardCardDetail: readStoredValue(BOARD_CARD_DETAIL_STORAGE_KEY) === "full" ? "full" : "calm",
+      ticketView: readStoredValue(TICKET_VIEW_STORAGE_KEY) === "popup" ? "popup" : "panel",
       areSingleKeyShortcutsOn: readStoredBoolean(SINGLE_KEY_SHORTCUTS_STORAGE_KEY, true),
     });
   }, []);
@@ -119,6 +127,7 @@ export function DevicePreferencesProvider({ children }: DevicePreferencesProvide
         setBoardCardScope,
         setBoardBusinessScope,
         setBoardCardDetail,
+        setTicketView,
         setSingleKeyShortcutsOn,
       }}
     >

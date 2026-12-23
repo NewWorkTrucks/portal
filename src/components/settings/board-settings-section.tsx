@@ -16,7 +16,8 @@ import { Switch } from "@/components/ui/switch";
 import { BOARD_CARD_DETAIL_OPTIONS } from "@/constants/board-card-detail";
 import { BOARD_BUSINESS_SCOPE_OPTIONS, BOARD_CARD_SCOPE_OPTIONS } from "@/constants/board-scope";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
-import type { BoardBusinessScope, BoardCardDetail, BoardCardScope } from "@/types/device-preferences";
+import { TICKET_VIEW_OPTIONS } from "@/constants/ticket-view";
+import type { BoardBusinessScope, BoardCardDetail, BoardCardScope, TicketView } from "@/types/device-preferences";
 
 const FIRST_BUSINESS_VALUE = "first";
 
@@ -28,12 +29,14 @@ export default function BoardSettingsSection() {
     boardCardScope,
     boardBusinessScope,
     boardCardDetail,
+    ticketView,
     areSingleKeyShortcutsOn,
     setDoneColumnHidden,
     setDefaultBusinessId,
     setBoardCardScope,
     setBoardBusinessScope,
     setBoardCardDetail,
+    setTicketView,
     setSingleKeyShortcutsOn,
   } = useDevicePreferences();
   const { dataMode } = useDataMode();
@@ -73,6 +76,12 @@ export default function BoardSettingsSection() {
   function handleChangeCardDetail(selectedValue: BoardCardDetail | null) {
     if (selectedValue) {
       setBoardCardDetail(selectedValue);
+    }
+  }
+
+  function handleChangeTicketView(selectedValue: TicketView | null) {
+    if (selectedValue) {
+      setTicketView(selectedValue);
     }
   }
 
@@ -169,6 +178,26 @@ export default function BoardSettingsSection() {
                 <SelectItem key={cardDetailOption.value} value={cardDetailOption.value}>
                   <cardDetailOption.Icon aria-hidden />
                   {cardDetailOption.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </SettingsRow>
+
+        <SettingsRow
+          controlId="settings-ticket-view"
+          label="How tickets open"
+          description="Beside the board or in a large pop-up over it. Phones always use a bottom drawer."
+        >
+          <Select items={TICKET_VIEW_OPTIONS} value={ticketView} onValueChange={handleChangeTicketView}>
+            <SelectTrigger id="settings-ticket-view" className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TICKET_VIEW_OPTIONS.map((ticketViewOption) => (
+                <SelectItem key={ticketViewOption.value} value={ticketViewOption.value}>
+                  <ticketViewOption.Icon aria-hidden />
+                  {ticketViewOption.label}
                 </SelectItem>
               ))}
             </SelectContent>

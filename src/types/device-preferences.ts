@@ -7,6 +7,9 @@ export type BoardBusinessScope = "current" | "all";
 /** How much each card shows. Calm moves the less urgent details to a preview. */
 export type BoardCardDetail = "calm" | "full";
 
+/** Whether a ticket opens in the side panel or in a large pop-up over the board. Phones always use the bottom drawer. */
+export type TicketView = "panel" | "popup";
+
 /** Preferences saved in this browser only, because they depend on the device (or are personal habits per device). */
 export type DevicePreferences = {
   /** Turns off animations, transitions and blur for slower devices. */
@@ -20,6 +23,7 @@ export type DevicePreferences = {
   /** Heads and admins only; members always see the current business. */
   boardBusinessScope: BoardBusinessScope;
   boardCardDetail: BoardCardDetail;
+  ticketView: TicketView;
   /** Shortcuts without ⌘ or Ctrl. These can misfire with voice control, so people can turn them off. */
   areSingleKeyShortcutsOn: boolean;
 };
@@ -31,5 +35,6 @@ export type DevicePreferencesContextValue = DevicePreferences & {
   setBoardCardScope: (boardCardScope: BoardCardScope) => void;
   setBoardBusinessScope: (boardBusinessScope: BoardBusinessScope) => void;
   setBoardCardDetail: (boardCardDetail: BoardCardDetail) => void;
+  setTicketView: (ticketView: TicketView) => void;
   setSingleKeyShortcutsOn: (areSingleKeyShortcutsOn: boolean) => void;
 };

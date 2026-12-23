@@ -21,6 +21,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
+import { useIsPhoneViewport } from "@/hooks/use-is-phone-viewport";
 import { useRecordActivity } from "@/hooks/use-record-activity";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { KanbanCardContent } from "@/components/kanban/kanban-card";
@@ -126,7 +127,8 @@ export default function KanbanBoard() {
   } = useKanbanBoard();
   const recordActivity = useRecordActivity();
   const { currentUser } = useCurrentUser();
-  const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope } = useDevicePreferences();
+  const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope, ticketView } = useDevicePreferences();
+  const isPhoneViewport = useIsPhoneViewport();
   const dndContextId = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: POINTER_ACTIVATION_DISTANCE_PX } }),
@@ -705,8 +707,7 @@ export default function KanbanBoard() {
   useKeyboardShortcut("search", () => searchInputRef.current?.focus(), areShortcutsEnabled);
   useKeyboardShortcut("new-task", () => openTaskDialog("create", null), areShortcutsEnabled && canCreateTasks);
 
-  // TODO: Read this from the "How tickets open" setting once it exists.
-  const isPopupView: boolean = false;
+  const isPopupView = ticketView === "popup" && !isPhoneViewport;
   const KanbanTaskDetailsView = isPopupView ? KanbanTaskDetailsPopup : KanbanTaskDetailsPanel;
 
   const stageOperation: KanbanStageOperation | null =
