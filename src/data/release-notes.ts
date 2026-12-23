@@ -20,7 +20,7 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
         Icon: Laptop,
         title: "FFL Portal for Mac",
         description:
-          "There's now a Mac app with notifications, an unread count on the Dock icon and start at login. Ask Alexis for the installer. If you use it, turn off notifications in your browser so you don't get two.",
+          "There's now a Mac app with notifications, an unread count on the Dock icon and start at login. Ask Alexis for the installer. If you use it, turn off \"Push on this device\" in your browser so you don't get two.",
       },
     ],
   },

@@ -26,13 +26,17 @@ export default function PushNotificationSettingsSection() {
   const { pushStatus, isBusy, turnOn, turnOff, sendTest } = usePushNotifications();
 
   // The status is still loading on the server, so the bridge is only read in the browser.
-  const statusDescription =
-    pushStatus === "unsupported" && getDesktopBridge() ? MAC_APP_DESCRIPTION : STATUS_DESCRIPTIONS[pushStatus];
+  const isMacApp = pushStatus === "unsupported" && getDesktopBridge() !== null;
+  const statusDescription = isMacApp ? MAC_APP_DESCRIPTION : STATUS_DESCRIPTIONS[pushStatus];
 
   return (
     <SettingsSection
       title="Push notifications"
-      description="Desktop notifications from your browser. Set per browser; what you receive follows your choices above."
+      description={
+        isMacApp
+          ? "Desktop notifications from the Mac app; what you receive follows your choices above."
+          : "Desktop notifications from your browser. Set per browser; what you receive follows your choices above."
+      }
     >
       <SettingsRow controlId={SWITCH_ID} label="Push on this device" description={statusDescription}>
         <div className="flex items-center gap-3">

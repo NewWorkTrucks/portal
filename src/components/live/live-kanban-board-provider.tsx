@@ -20,6 +20,7 @@ import {
   getTaskMoveDeniedReason,
 } from "@/lib/kanban-permissions";
 import { getCentralToday } from "@/lib/daily-tasks";
+import { createRejoinHandler } from "@/lib/realtime";
 import { getStandInFields, toStandIns } from "@/lib/stand-in";
 import { getReviewStepNames } from "@/lib/kanban-review";
 import { describeDailyUpdate, describeStageTransition, formatFileSize } from "@/lib/kanban-stages";
@@ -613,7 +614,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       .channel(`kanban-board-${boardBusinessIdsKey}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "kanban_tasks", filter: businessFilter }, scheduleReload)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "kanban_activity", filter: businessFilter }, scheduleReload)
-      .subscribe();
+      .subscribe(createRejoinHandler(scheduleReload));
 
     return () => {
       if (reloadTimeoutRef.current !== null) {
