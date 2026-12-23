@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import KanbanDraftMenu from "@/components/kanban/kanban-draft-menu";
 import KanbanTaskBreadcrumbs from "@/components/kanban/kanban-task-breadcrumbs";
 import KanbanTaskDetailsBody from "@/components/kanban/kanban-task-details-body";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ export default function KanbanTaskDetailsPopup({ isOpen, onOpenChange, ...bodyPr
         <div key={task?.id} className="isolate min-h-0 overflow-y-auto overscroll-contain">
           <KanbanTaskDetailsBody
             {...bodyProps}
+            headerActions={bodyProps.task && <KanbanDraftMenu task={bodyProps.task} taskActions={bodyProps.taskActions} />}
             isTwoColumn
             headerStart={
               task && parentTask ? (

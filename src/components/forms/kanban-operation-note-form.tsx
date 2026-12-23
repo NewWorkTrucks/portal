@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import UpdateFilesField from "@/components/update-files-field";
 import RichNoteEditor from "@/components/rich-note-editor";
+import KanbanDraftBanner from "@/components/kanban/kanban-draft-banner";
+import { useTicketDraft } from "@/hooks/use-ticket-draft";
 import type { Mentionable } from "@/types/mention";
+import type { TicketDraftSaveResult, TicketDraftTarget } from "@/types/ticket-draft";
 
 type KanbanOperationNoteFormProps = {
   noteLabel: string;
@@ -16,7 +19,9 @@ type KanbanOperationNoteFormProps = {
   submitLabel: string;
   SubmitIcon?: LucideIcon;
   submitVariant?: "default" | "destructive";
-  onSubmit: (note: string, files: File[]) => void | Promise<void>;
+  onSubmit: (note: string, files: File[]) => TicketDraftSaveResult | Promise<TicketDraftSaveResult>;
+  /** Keeps the note as a draft until it's saved. Left out for notes that aren't drafted. */
+  draft?: TicketDraftTarget;
   /** Shows "Add files". Only the card owner, department heads and admins can attach files (E1-4). */
   canAttachFiles?: boolean;
   onCancel?: () => void;
@@ -34,13 +39,21 @@ export default function KanbanOperationNoteForm({
   SubmitIcon,
   submitVariant = "default",
   onSubmit,
+  draft,
   canAttachFiles = false,
   onCancel,
 }: KanbanOperationNoteFormProps) {
   const [note, setNote] = useState("");
+  // Changes when a draft is restored, so the editor starts again with that text.
+  const [restoreCount, setRestoreCount] = useState(0);
   const [noteError, setNoteError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+  const noteDraft = useTicketDraft(draft?.taskId, draft?.field ?? "", note, (restoredNote) => {
+    setNote(restoredNote);
+    setNoteError(null);
+    setRestoreCount((currentCount) => currentCount + 1);
+  });
 
   async function handleSubmitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,7 +72,9 @@ export default function KanbanOperationNoteForm({
 
     setIsSubmitting(true);
     try {
-      await onSubmit(trimmedNote, files);
+      if ((await onSubmit(trimmedNote, files)) !== false) {
+        noteDraft.discard();
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -67,9 +82,14 @@ export default function KanbanOperationNoteForm({
 
   return (
     <form onSubmit={handleSubmitForm} noValidate className="flex flex-col gap-6">
+      {noteDraft.savedDraft !== null && (
+        <KanbanDraftBanner onClickRestore={noteDraft.restore} onClickDiscard={noteDraft.declineDraft} />
+      )}
+
       <Field data-invalid={Boolean(noteError)}>
         <FieldLabel htmlFor="kanban-operation-note">{noteLabel}</FieldLabel>
         <RichNoteEditor
+          key={restoreCount}
           id="kanban-operation-note"
           value={note}
           onChange={(noteValue) => {

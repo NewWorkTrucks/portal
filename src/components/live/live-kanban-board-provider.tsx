@@ -258,18 +258,25 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     });
   }
 
-  /** Runs a kanban_* function, then reloads. Errors are shown and the board is reloaded. */
-  /** Returns what the function returned, or null when it failed. */
-  async function callKanbanFunction(functionName: string, params: Record<string, unknown>): Promise<unknown> {
+  /**
+   * Runs a kanban_* function, then reloads. Errors are shown and the board is reloaded.
+   * `isSaved` is separate because a function that returns nothing also has null data.
+   */
+  async function runKanbanFunction(functionName: string, params: Record<string, unknown>) {
     if (!supabase) {
-      return null;
+      return { data: null, isSaved: false };
     }
     const { data, error } = await supabase.rpc(functionName, params);
     if (error) {
       showRequestErrorToast(error, "save your change", "The board has been reloaded.");
     }
     await loadBoard();
-    return error ? null : data;
+    return { data: error ? null : (data as unknown), isSaved: !error };
+  }
+
+  /** Returns what the function returned, or null when it failed. */
+  async function callKanbanFunction(functionName: string, params: Record<string, unknown>): Promise<unknown> {
+    return (await runKanbanFunction(functionName, params)).data;
   }
 
   /**
@@ -341,7 +348,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   }
 
   async function updateTask(task: KanbanTask, formValues: KanbanTaskFormValues) {
-    await callKanbanFunction("kanban_update_task", {
+    const { isSaved } = await runKanbanFunction("kanban_update_task", {
       p_task_id: task.id,
       p_title: formValues.title,
       p_description: formValues.description,
@@ -353,6 +360,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       p_note: formValues.note,
       p_mentioned_user_ids: getMentionedUserIds(formValues.note),
     });
+    return isSaved;
   }
 
   async function renameTask(task: KanbanTask, title: string, note: string) {
@@ -526,9 +534,9 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     const note = describeDailyUpdate(dailyUpdate);
     const uploadedFiles = await uploadUpdateFiles(task, files);
     if (uploadedFiles === null) {
-      return;
+      return false;
     }
-    await callKanbanFunction("kanban_post_daily_update", {
+    const { isSaved } = await runKanbanFunction("kanban_post_daily_update", {
       p_task_id: task.id,
       p_progress: dailyUpdate.progress,
       p_health: dailyUpdate.health,
@@ -538,27 +546,30 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       p_mentioned_user_ids: getMentionedUserIds(note),
       p_attachments: uploadedFiles,
     });
+    return isSaved;
   }
 
   async function addTaskUpdate(task: KanbanTask, note: string, files: File[] = []) {
     const uploadedFiles = await uploadUpdateFiles(task, files);
     if (uploadedFiles === null) {
-      return;
+      return false;
     }
-    await callKanbanFunction("kanban_post_task_update", {
+    const { isSaved } = await runKanbanFunction("kanban_post_task_update", {
       p_task_id: task.id,
       p_note: note,
       p_mentioned_user_ids: getMentionedUserIds(note),
       p_attachments: uploadedFiles,
     });
+    return isSaved;
   }
 
   async function addUpdateComment(_task: KanbanTask, parentActivityId: string, note: string) {
-    await callKanbanFunction("kanban_post_update_comment", {
+    const { isSaved } = await runKanbanFunction("kanban_post_update_comment", {
       p_parent_activity_id: parentActivityId,
       p_note: note,
       p_mentioned_user_ids: getMentionedUserIds(note),
     });
+    return isSaved;
   }
 
   async function attachFiles(task: KanbanTask, files: File[], note: string) {

@@ -2,6 +2,7 @@ import { recordActivityEvent } from "@/api/access-log";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { DataMode } from "@/types/data-mode";
 import { turnOffPush } from "@/lib/push-notifications";
+import { removeAllTicketDrafts } from "@/lib/ticket-drafts";
 
 const SIGN_IN_NOT_SET_UP_MESSAGE = "Sign-in isn't set up.";
 
@@ -67,6 +68,9 @@ export async function changePassword(
 
 /** "local" ends only this browser's session; the default ends the person's sessions everywhere. */
 export async function signOut(dataMode: DataMode, scope: "global" | "local" = "global"): Promise<void> {
+  // A shared computer must not keep this person's unsaved ticket text.
+  removeAllTicketDrafts();
+
   if (dataMode === "mock") {
     // TODO: Mock mode has no session; live mode signs out of Supabase below.
     window.alert("TODO: sign out (mock mode has no session)");

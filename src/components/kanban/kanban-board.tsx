@@ -485,14 +485,15 @@ export default function KanbanBoard() {
 
   async function handleSubmitEditTask(formValues: KanbanTaskFormValues) {
     if (!dialogTask) {
-      return;
+      return false;
     }
 
-    await updateTask(dialogTask, formValues);
+    const isSaved = await updateTask(dialogTask, formValues);
     if (!isSameRecurrence(dialogTask.recurrence, formValues.recurrence)) {
       await setTaskRecurrence(dialogTask, formValues.recurrence ?? null);
     }
     setOpenDialogKind(null);
+    return isSaved;
   }
 
   async function handleSubmitRenameTask(title: string, note: string) {
@@ -542,9 +543,11 @@ export default function KanbanBoard() {
 
   async function handleConfirmNoteOperation(note: string, files: File[]) {
     if (!pendingNoteOperation) {
-      return;
+      return false;
     }
 
+    // Only updates keep a draft, so only they need to say whether they were saved.
+    let isSaved = true;
     switch (pendingNoteOperation.kind) {
       case "approve-step":
         await approveReviewStep(pendingNoteOperation.task, pendingNoteOperation.expectedReviewerName, note, files);
@@ -556,7 +559,7 @@ export default function KanbanBoard() {
         await archiveTask(pendingNoteOperation.task, note);
         break;
       case "add-update":
-        await addTaskUpdate(pendingNoteOperation.task, note, files);
+        isSaved = await addTaskUpdate(pendingNoteOperation.task, note, files);
         break;
       case "attach-files":
         await attachFiles(pendingNoteOperation.task, pendingNoteOperation.files, note);
@@ -567,6 +570,7 @@ export default function KanbanBoard() {
     }
 
     closeNoteDialogAfterSave();
+    return isSaved;
   }
 
   async function handleConfirmStageTransition(transition: KanbanStageTransition, files: File[]) {
@@ -585,11 +589,12 @@ export default function KanbanBoard() {
 
   async function handleConfirmDailyUpdate(dailyUpdate: KanbanDailyUpdate, files: File[]) {
     if (pendingNoteOperation?.kind !== "daily-update") {
-      return;
+      return false;
     }
 
-    await postDailyUpdate(pendingNoteOperation.task, dailyUpdate, files);
+    const isSaved = await postDailyUpdate(pendingNoteOperation.task, dailyUpdate, files);
     closeNoteDialogAfterSave();
+    return isSaved;
   }
 
   function handleSelectTaskOwner(task: KanbanTask, newOwnerName: string) {
