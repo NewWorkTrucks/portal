@@ -348,6 +348,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       }),
     );
     await recordAuditLogEntry({ ...task, ...editedFields }, "edited", editSummary, formValues.note || "Details edited.");
+    return true;
   }
 
   async function renameTask(task: KanbanTask, title: string, note: string) {
@@ -521,6 +522,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     );
     const activityId = await recordAuditLogEntry(task, "daily-update", "Daily update", dailyUpdateNote);
     await addUpdateFiles(task, files, activityId, dailyUpdateNote);
+    return true;
   }
 
   async function addTaskUpdate(task: KanbanTask, note: string, files: File[] = []) {
@@ -536,6 +538,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     );
     const activityId = await recordAuditLogEntry(task, "update", `Posted in ${getColumnTitle(task.status)}`, note);
     await addUpdateFiles(task, files, activityId, note);
+    return true;
   }
 
   async function addUpdateComment(task: KanbanTask, parentActivityId: string, note: string) {
@@ -547,6 +550,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
 
     await postKanbanUpdateComment(parentActivityId, note);
     await recordAuditLogEntry(task, "comment", "Commented on an update", note, [], parentActivityId);
+    return true;
   }
 
   async function attachFiles(task: KanbanTask, files: File[], note: string) {
@@ -610,6 +614,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
       value={{
         // Sample cards are there from the start.
         loadState: { status: "ready" },
+        isBoardCurrent: true,
         reloadBoard: () => undefined,
         teamMembers,
         assignableTeamMembers,

@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, History, ListTree, MessageCircle, MessageSquareText } from "lucide-react";
+import { getTicketDraftKey, readTicketDraft } from "@/lib/ticket-drafts";
 import { useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
 import { useCurrentUser } from "@/components/current-user-provider";
@@ -111,6 +112,7 @@ function KanbanTaskActivityList({
   onOpenTask,
 }: KanbanTaskActivityListProps) {
   const { addUpdateComment, mentionables } = useKanbanBoard();
+  const { signedInUser } = useCurrentUser();
 
   const [visibleEntryCount, setVisibleEntryCount] = useState(ACTIVITY_PAGE_SIZE);
   const [commentingOnUpdateId, setCommentingOnUpdateId] = useState<string | null>(null);
@@ -129,10 +131,12 @@ function KanbanTaskActivityList({
 
   async function handleSubmitComment(updateId: string, note: string) {
     try {
-      await addUpdateComment(task, updateId, note);
+      const isSaved = await addUpdateComment(task, updateId, note);
       setCommentingOnUpdateId(null);
+      return isSaved;
     } catch (error) {
       showRequestErrorToast(error, "post your comment", "It's still in the box.");
+      return false;
     }
   }
 
@@ -178,7 +182,9 @@ function KanbanTaskActivityList({
                   onClick={() => setCommentingOnUpdateId(auditLogEntry.id)}
                 >
                   <MessageCircle aria-hidden />
-                  Comment
+                  {readTicketDraft(getTicketDraftKey(signedInUser.id, task.id, `comment-${auditLogEntry.id}`)) === null
+                    ? "Comment"
+                    : "Comment (draft saved)"}
                 </Button>
               )}
 
@@ -188,6 +194,7 @@ function KanbanTaskActivityList({
                     noteLabel="Your comment"
                     notePlaceholder="Reply to this update"
                     mentionables={mentionables}
+                    draft={{ taskId: task.id, field: `comment-${auditLogEntry.id}` }}
                     submitLabel="Post comment"
                     SubmitIcon={MessageCircle}
                     onSubmit={(note) => handleSubmitComment(auditLogEntry.id, note)}

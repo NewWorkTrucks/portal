@@ -13,6 +13,9 @@ const ESCAPED_CHARACTERS = /[\\*_[\]]/g;
 const BULLET_LINE = /^( *)[-*] (.*)$/;
 const NUMBERED_LINE = /^( *)\d+\. (.*)$/;
 const SAFE_LINK_PROTOCOLS = ["http:", "https:", "mailto:"];
+/** What a backslash can escape. Before anything else it's a literal backslash (C:\\Users). */
+const ESCAPABLE_CHARACTER = /[\\*_[\].-]/;
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
 
 // Serializing the editor's document ------------------------------------------------------------
 
@@ -25,9 +28,20 @@ function escapeLineStart(line: string): string {
   return line.replace(/^(\s*)(\d+)\. /, "$1$2\\. ").replace(/^(\s*)- /, "$1\\- ");
 }
 
+/** Italics that start or stop in the middle of a word can't be written with "_", so are left off. */
+function splitsWord(nodes: JSONContent[], nodeIndex: number): boolean {
+  const text = nodes[nodeIndex].text ?? "";
+  const textBefore = nodes[nodeIndex - 1]?.text ?? "";
+  const textAfter = nodes[nodeIndex + 1]?.text ?? "";
+  return (
+    (WORD_CHARACTER.test(textBefore.slice(-1)) && WORD_CHARACTER.test(text.charAt(0))) ||
+    (WORD_CHARACTER.test(text.slice(-1)) && WORD_CHARACTER.test(textAfter.charAt(0)))
+  );
+}
+
 function serializeInlineNodes(nodes: JSONContent[] | undefined): string {
   return (nodes ?? [])
-    .map((node) => {
+    .map((node, nodeIndex, allNodes) => {
       if (node.type === "hardBreak") {
         return "\n";
       }
@@ -40,7 +54,9 @@ function serializeInlineNodes(nodes: JSONContent[] | undefined): string {
 
       let text = escapeMarkdownText(node.text);
       const markTypes = new Set((node.marks ?? []).map((mark) => mark.type));
-      if (markTypes.has("italic")) {
+      // Bold or a link puts its own marks between the "_" and the neighbouring word.
+      const isWrapped = markTypes.has("bold") || markTypes.has("link");
+      if (markTypes.has("italic") && (isWrapped || !splitsWord(allNodes, nodeIndex))) {
         text = `_${text}_`;
       }
       if (markTypes.has("bold")) {
@@ -97,7 +113,7 @@ function serializeBlocks(rootNodes: JSONContent[] | undefined): string[] {
     } else if (node.type === "bulletList" || node.type === "orderedList") {
       const listSteps: RichNoteSerializeStep[] = [];
       (node.content ?? []).forEach((listItem, itemIndex) => {
-        const marker = node.type === "bulletList" ? "- " : `${itemIndex + 1}. `;
+        const marker = node.type === "bulletList" ? "- " : `${Number(node.attrs?.start ?? 1) + itemIndex}. `;
         const [firstChild, ...nestedChildren] = listItem.content ?? [];
         const itemText =
           firstChild?.type === "paragraph" ? serializeInlineNodes(firstChild.content).replace(/\n/g, " ") : "";
@@ -122,6 +138,61 @@ export function serializeRichNote(document: JSONContent): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+// Loading note text into the editor -------------------------------------------------------------
+
+function toTextNodes(inlines: RichNoteInline[], marks: NonNullable<JSONContent["marks"]> = []): JSONContent[] {
+  return inlines.flatMap((inline): JSONContent[] => {
+    switch (inline.kind) {
+      case "text":
+        return [{ type: "text", text: inline.text, marks }];
+      case "break":
+        return [{ type: "hardBreak" }];
+      case "link":
+        return toTextNodes(inline.children, [...marks, { type: "link", attrs: { href: inline.href } }]);
+      default:
+        return toTextNodes(inline.children, [...marks, { type: inline.kind }]);
+    }
+  });
+}
+
+/** Note text as the editor's document, the reverse of serializeRichNote. */
+export function toRichNoteDocument(note: string): JSONContent {
+  const content: JSONContent[] = [];
+
+  for (const block of parseRichNote(note)) {
+    if (block.kind === "paragraph") {
+      content.push({ type: "paragraph", content: toTextNodes(block.inlines) });
+      continue;
+    }
+    // A list of one kind nested under the other arrives as its own block, so carry on inside the
+    // list before it instead of starting over at the top.
+    const openLists: JSONContent[] = [];
+    let previousBlockNode = content.at(-1);
+    while (previousBlockNode?.type === "bulletList" || previousBlockNode?.type === "orderedList") {
+      openLists.push(previousBlockNode);
+      previousBlockNode = previousBlockNode.content?.at(-1)?.content?.at(-1);
+    }
+
+    const listType = block.kind === "bullet-list" ? "bulletList" : "orderedList";
+    block.items.forEach((listItem, itemIndex) => {
+      const depth = Math.min(listItem.depth, openLists.length);
+      openLists.length = Math.min(openLists.length, depth + 1);
+      let list: JSONContent | undefined = openLists[depth];
+      if (list?.type !== listType) {
+        const attrs = listType === "orderedList" ? { start: block.start + itemIndex } : undefined;
+        list = { type: listType, attrs, content: [] };
+        const siblings = depth === 0 ? content : openLists[depth - 1].content!.at(-1)!.content!;
+        siblings.push(list);
+        openLists.length = depth;
+        openLists.push(list);
+      }
+      list.content!.push({ type: "listItem", content: [{ type: "paragraph", content: toTextNodes(listItem.inlines) }] });
+    });
+  }
+
+  return { type: "doc", content: content.length > 0 ? content : [{ type: "paragraph" }] };
 }
 
 /** The form error for a note field that's too long, or null when its length is fine. */
@@ -157,6 +228,23 @@ function findUnescaped(text: string, marker: string, fromIndex: number): number 
   return -1;
 }
 
+/** An "_" with a letter or number on both sides is part of a word (SENDGRID_API_KEY), never italics. */
+function isInsideWord(text: string, index: number): boolean {
+  return WORD_CHARACTER.test(text[index - 1] ?? "") && WORD_CHARACTER.test(text[index + 1] ?? "");
+}
+
+/** Index of the "_" that ends italics opened at `openingIndex`, or -1. */
+function findItalicEnd(text: string, openingIndex: number): number {
+  if (isInsideWord(text, openingIndex)) {
+    return -1;
+  }
+  let closingIndex = findUnescaped(text, "_", openingIndex + 1);
+  while (closingIndex !== -1 && isInsideWord(text, closingIndex)) {
+    closingIndex = findUnescaped(text, "_", closingIndex + 1);
+  }
+  return closingIndex;
+}
+
 export function parseInline(text: string): RichNoteInline[] {
   const inlines: RichNoteInline[] = [];
   let plainText = "";
@@ -172,7 +260,7 @@ export function parseInline(text: string): RichNoteInline[] {
   while (index < text.length) {
     const character = text[index];
 
-    if (character === "\\" && index + 1 < text.length) {
+    if (character === "\\" && ESCAPABLE_CHARACTER.test(text[index + 1] ?? "")) {
       plainText += text[index + 1];
       index += 2;
       continue;
@@ -193,7 +281,7 @@ export function parseInline(text: string): RichNoteInline[] {
       }
     }
     if (character === "_") {
-      const closingIndex = findUnescaped(text, "_", index + 1);
+      const closingIndex = findItalicEnd(text, index);
       if (closingIndex > index + 1) {
         flushPlainText();
         inlines.push({ kind: "italic", children: parseInline(text.slice(index + 1, closingIndex)) });
@@ -247,7 +335,8 @@ export function parseRichNote(note: string): RichNoteBlock[] {
       if (previousBlock?.kind === listKind) {
         previousBlock.items.push(listItem);
       } else {
-        blocks.push({ kind: listKind, items: [listItem] });
+        const start = numberedMatch ? Number(line.trim().split(".")[0]) : 1;
+        blocks.push({ kind: listKind, items: [listItem], start });
       }
     } else if (line.trim() === "") {
       flushParagraph();

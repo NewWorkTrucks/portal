@@ -107,6 +107,8 @@ function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly 
             {/* The row handles the click, so keyboard users get the same action from this button. */}
             <button
               type="button"
+              // Where focus goes when this card's ticket closes.
+              data-task-id={task.id}
               className={cn(
                 "block w-full rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 !isNested && "font-medium",

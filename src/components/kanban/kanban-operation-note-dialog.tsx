@@ -23,6 +23,7 @@ import { formatFileSize } from "@/lib/kanban-stages";
 import type { KanbanNoteOnlyOperation } from "@/types/kanban";
 
 import type { Mentionable } from "@/types/mention";
+import type { TicketDraftSaveResult } from "@/types/ticket-draft";
 
 type KanbanOperationNoteDialogProps = {
   /** Kept after the dialog closes so its content doesn't vanish during the exit animation. */
@@ -32,7 +33,7 @@ type KanbanOperationNoteDialogProps = {
   onOpenChange: (isOpen: boolean) => void;
   /** Whether the current user may attach files to this card (owner, department head, admin). */
   canAttachFiles: boolean;
-  onConfirm: (note: string, files: File[]) => void | Promise<void>;
+  onConfirm: (note: string, files: File[]) => TicketDraftSaveResult | Promise<TicketDraftSaveResult>;
 };
 
 type OperationDialogCopy = {
@@ -173,6 +174,7 @@ export default function KanbanOperationNoteDialog({
               SubmitIcon={operationDialogCopy.SubmitIcon}
               submitVariant={operationDialogCopy.submitVariant}
               onSubmit={onConfirm}
+              draft={operation.kind === "add-update" ? { taskId: operation.task.id, field: "update-note" } : undefined}
               // Files go with updates; reassigning, archiving and attachment changes stay note-only.
               canAttachFiles={(operation.kind === "add-update" || operation.kind === "approve-step") && canAttachFiles}
               mentionables={mentionables}

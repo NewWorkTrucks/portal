@@ -1,5 +1,6 @@
 import { Ban, Check, ExternalLink, MessageSquareWarning, PencilLine, Undo2, UsersRound } from "lucide-react";
 import Link from "next/link";
+import RichNoteText from "@/components/rich-note-text";
 import RelativeDate from "@/components/relative-date";
 import ApprovalSteps from "@/components/approval-steps";
 import PersonName from "@/components/people/person-name";
@@ -116,7 +117,9 @@ export default function ProposalDetails({ proposal, events, teamMembers, permiss
         {proposal.description && (
           <div className="sm:col-span-3">
             <dt className="text-muted-foreground">Description</dt>
-            <dd className="whitespace-pre-wrap">{proposal.description}</dd>
+            <dd>
+              <RichNoteText note={proposal.description} />
+            </dd>
           </div>
         )}
       </dl>

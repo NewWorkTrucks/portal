@@ -4,6 +4,8 @@ const TYPING_SELECTOR = "input, textarea, select, [contenteditable]:not([content
 // Base UI adds this to a popup while it fades out, when it can still hold focus.
 const CLOSING_SELECTOR = "[data-closed]";
 const POPUP_SELECTOR = "[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox']";
+// Base UI gives each toast a dialog role, but a toast isn't something to close before carrying on.
+const TOAST_AREA_SELECTOR = "[data-toast-area]";
 
 /** Whether an element is in a popup that's fading out. Those don't count, so quick key presses aren't lost. */
 export function isInClosingPopup(element: Element): boolean {
@@ -11,9 +13,9 @@ export function isInClosingPopup(element: Element): boolean {
 }
 
 /** Next.js keeps pages you've left in the document, hidden, so only popups people can see count. */
-function isPopupOpen(): boolean {
+export function isPopupOpen(): boolean {
   return [...document.querySelectorAll(POPUP_SELECTOR)].some(
-    (popup) => popup.checkVisibility() && !isInClosingPopup(popup),
+    (popup) => popup.checkVisibility() && !isInClosingPopup(popup) && !popup.closest(TOAST_AREA_SELECTOR),
   );
 }
 

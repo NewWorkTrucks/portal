@@ -252,6 +252,8 @@ export type KanbanBoardContextValue = {
   /** False when the save was refused. */
   setTaskReviewApprovers: (task: KanbanTask, approverNames: string[] | null, note: string) => Promise<boolean>;
   loadState: KanbanBoardLoadState;
+  /** False while the cards still belong to the business picked before this one. */
+  isBoardCurrent: boolean;
   /** Tries the first load again. */
   reloadBoard: () => void;
   teamMembers: TeamMember[];
@@ -267,7 +269,8 @@ export type KanbanBoardContextValue = {
   /** `parentTaskId` makes the new card a subtask of that card. */
   /** Resolves to the new card's id, so a template can add its subtasks under it. */
   createTask: (formValues: KanbanTaskFormValues, parentTaskId?: string) => Promise<string | null>;
-  updateTask: (task: KanbanTask, formValues: KanbanTaskFormValues) => Promise<void>;
+  /** False when the change wasn't saved (the reason is shown as a toast). The update calls below do the same. */
+  updateTask: (task: KanbanTask, formValues: KanbanTaskFormValues) => Promise<boolean>;
   renameTask: (task: KanbanTask, title: string, note: string) => Promise<void>;
   /** Sets, changes or (with null) removes how a card repeats (US-1.3). Heads and admins only. */
   setTaskRecurrence: (task: KanbanTask, values: KanbanRecurrenceFormValues) => Promise<void>;
@@ -288,10 +291,10 @@ export type KanbanBoardContextValue = {
   /** Saves a card's new position within its column after a drag (live mode). */
   reorderTask: (taskId: string, orderedTaskIds: string[]) => Promise<void>;
   /** `files` are posted with the update and shown under it in the activity log (E1-4). */
-  postDailyUpdate: (task: KanbanTask, dailyUpdate: KanbanDailyUpdate, files?: File[]) => Promise<void>;
-  addTaskUpdate: (task: KanbanTask, note: string, files?: File[]) => Promise<void>;
+  postDailyUpdate: (task: KanbanTask, dailyUpdate: KanbanDailyUpdate, files?: File[]) => Promise<boolean>;
+  addTaskUpdate: (task: KanbanTask, note: string, files?: File[]) => Promise<boolean>;
   /** Replies to an update. Doesn't change the card or its latest note. */
-  addUpdateComment: (task: KanbanTask, parentActivityId: string, note: string) => Promise<void>;
+  addUpdateComment: (task: KanbanTask, parentActivityId: string, note: string) => Promise<boolean>;
   attachFiles: (task: KanbanTask, files: File[], note: string) => Promise<void>;
   removeAttachment: (task: KanbanTask, attachment: KanbanAttachment, note: string) => Promise<void>;
   /** Who the current user may give cards to: themselves and anyone who reports to them (G6). */

@@ -11,6 +11,7 @@ import {
 import type { KanbanTask, KanbanTaskFormValues } from "@/types/kanban";
 import type { Mentionable } from "@/types/mention";
 import type { TeamMember } from "@/types/team";
+import type { TicketDraftSaveResult } from "@/types/ticket-draft";
 
 type KanbanTaskEditDialogProps = {
   task: KanbanTask | null;
@@ -19,7 +20,7 @@ type KanbanTaskEditDialogProps = {
   canChangeOwner: boolean;
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
-  onSubmit: (values: KanbanTaskFormValues) => void | Promise<void>;
+  onSubmit: (values: KanbanTaskFormValues) => TicketDraftSaveResult | Promise<TicketDraftSaveResult>;
 };
 
 export default function KanbanTaskEditDialog({
@@ -43,6 +44,7 @@ export default function KanbanTaskEditDialog({
           <KanbanTaskForm
             key={task.id}
             mode="edit"
+            draftTaskId={task.id}
             canChangeOwner={canChangeOwner}
             initialValues={{
               title: task.title,

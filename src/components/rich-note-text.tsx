@@ -5,10 +5,13 @@ import { cn } from "@/lib/utils";
 import type { Mentionable } from "@/types/mention";
 import type { RichNoteInline, RichNoteListItem } from "@/types/rich-note";
 
+const NO_MENTIONABLES: Mentionable[] = [];
+
 type RichNoteTextProps = {
   note: string;
-  mentionables: Mentionable[];
-  currentUserName: string;
+  /** Left out where "@" doesn't mention anyone, such as descriptions. */
+  mentionables?: Mentionable[];
+  currentUserName?: string;
   className?: string;
 };
 
@@ -17,7 +20,7 @@ type RichNoteTextProps = {
  * elements only, never raw HTML, so a note can't inject markup; links are limited to
  * http(s) and mailto by the parser.
  */
-export default function RichNoteText({ note, mentionables, currentUserName, className }: RichNoteTextProps) {
+export default function RichNoteText({ note, mentionables = NO_MENTIONABLES, currentUserName = "", className }: RichNoteTextProps) {
   function renderInlines(inlines: RichNoteInline[]): ReactNode {
     return inlines.map((inline, inlineIndex) => {
       switch (inline.kind) {
@@ -66,7 +69,7 @@ export default function RichNoteText({ note, mentionables, currentUserName, clas
         <Fragment key={blockIndex}>
           {block.kind === "paragraph" && <p>{renderInlines(block.inlines)}</p>}
           {block.kind === "bullet-list" && <ul className="list-disc pl-5">{renderListItems(block.items)}</ul>}
-          {block.kind === "numbered-list" && <ol className="list-decimal pl-5">{renderListItems(block.items)}</ol>}
+          {block.kind === "numbered-list" && <ol start={block.start} className="list-decimal pl-5">{renderListItems(block.items)}</ol>}
         </Fragment>
       ))}
     </div>

@@ -6,9 +6,11 @@ import { findTicket, type TicketLookup } from "@/api/tickets";
 import { useDataMode } from "@/components/data-mode-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DEFAULT_BUSINESS_STORAGE_KEY } from "@/constants/device-preferences";
+import { TICKET_UNAVAILABLE_MESSAGES } from "@/constants/ticket-unavailable";
 import { writeStoredValue } from "@/lib/browser-storage";
 import { describeRequestError } from "@/lib/request-error";
 import { cn } from "@/lib/utils";
+import type { TicketUnavailableReason } from "@/types/ticket-links";
 
 type TicketLinkRedirectProps = {
   /** The label from the address, or null when the address isn't a ticket. */
@@ -50,13 +52,24 @@ export default function TicketLinkRedirect({ ticketLabel }: TicketLinkRedirectPr
     };
   }, [ticketLabel, dataMode]);
 
-  if (!ticketLabel || lookup?.status === "not-found") {
+  let unavailableReason: TicketUnavailableReason | null = null;
+  if (!ticketLabel || (lookup?.status === "not-found" && lookup.isAccessUnknown)) {
+    unavailableReason = "unavailable";
+  } else if (lookup?.status === "not-found") {
+    unavailableReason = "missing";
+  } else if (lookup?.status === "no-access") {
+    unavailableReason = "no-access";
+  }
+
+  if (unavailableReason) {
+    const message = TICKET_UNAVAILABLE_MESSAGES[unavailableReason];
     return (
       <div className="flex flex-col gap-2">
-        <p className="font-medium">This ticket isn&rsquo;t available to you.</p>
-        <p className="text-sm text-muted-foreground">
-          It may have been removed, or you may not have access to it. Ask the person who shared it.
-        </p>
+        {ticketLabel && unavailableReason !== "unavailable" && (
+          <p className="text-sm text-muted-foreground">{ticketLabel}</p>
+        )}
+        <p className="font-medium">{message.title}</p>
+        <p className="text-sm text-muted-foreground">{message.description}</p>
       </div>
     );
   }

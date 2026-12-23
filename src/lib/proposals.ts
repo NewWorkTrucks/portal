@@ -4,6 +4,7 @@ import type {
   ProposalEventDetails,
   ProposalFields,
   ProposalPermissions,
+  ProposalStatus,
 } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
 import type { TeamMember } from "@/types/team";
@@ -43,7 +44,7 @@ export function canSeeProposal(proposal: Proposal, personId: string): boolean {
   return isInProposalChain(proposal, personId);
 }
 
-/** Admins also see every proposal in their business, read-only outside the chain (decided 2026-12-03). */
+/** Admins also see every proposal in their business (decided 2026-12-03). What they may do is in getProposalPermissions. */
 export function canViewProposal(proposal: Proposal, personId: string, canManageAllProposals: boolean): boolean {
   return canSeeProposal(proposal, personId) || canManageAllProposals;
 }
@@ -71,6 +72,14 @@ export function isProposalMatchingSearch(proposal: Proposal, searchText: string)
   return (
     proposal.ticketLabel.toLowerCase().includes(normalizedSearchText) ||
     proposal.title.toLowerCase().includes(normalizedSearchText)
+  );
+}
+
+/** Matches the search and, when any statuses are picked, one of them. */
+export function isProposalMatchingFilters(proposal: Proposal, searchText: string, statusFilters: ProposalStatus[]): boolean {
+  return (
+    isProposalMatchingSearch(proposal, searchText) &&
+    (statusFilters.length === 0 || statusFilters.includes(proposal.status))
   );
 }
 

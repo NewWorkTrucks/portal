@@ -254,6 +254,7 @@ export function getNextMockTicketLabel(businessId: string, existingLabels: strin
   return `${prefix}-${Math.max(0, ...usedNumbers) + 1}`;
 }
 
+
 // Numbered in list order within each business, like the database numbers real cards.
 const mockTicketNumberByBusinessId = new Map<string, number>();
 export const MOCK_KANBAN_TASKS: KanbanTask[] = MOCK_TASKS_WITHOUT_TICKET_LABELS.map((task) => {

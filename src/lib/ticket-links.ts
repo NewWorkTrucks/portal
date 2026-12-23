@@ -2,6 +2,9 @@
 
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 
+/** The board's address parameter for the ticket that is open, such as /kanban?ticket=NWT-12. */
+export const TICKET_PARAM = "ticket";
+
 /** The address people share for a ticket, such as portal.nwtos.com/t/NWT-12. */
 export function getTicketLink(ticketLabel: string): string {
   return `${window.location.origin}/t/${encodeURIComponent(ticketLabel)}`;

@@ -21,6 +21,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
+import { useIsPhoneViewport } from "@/hooks/use-is-phone-viewport";
 import { useRecordActivity } from "@/hooks/use-record-activity";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { KanbanCardContent } from "@/components/kanban/kanban-card";
@@ -34,6 +35,8 @@ import KanbanFilterOwnerFromUrl from "@/components/kanban/kanban-filter-owner-fr
 import KanbanCommandPalette from "@/components/kanban/kanban-command-palette";
 import KanbanTaskCreateDialog from "@/components/kanban/kanban-task-create-dialog";
 import KanbanTaskDetailsPanel from "@/components/kanban/kanban-task-details-panel";
+import KanbanTaskDetailsPopup from "@/components/kanban/kanban-task-details-popup";
+import KanbanTicketUnavailable from "@/components/kanban/kanban-ticket-unavailable";
 import KanbanTaskEditDialog from "@/components/kanban/kanban-task-edit-dialog";
 import KanbanTaskList from "@/components/kanban/kanban-task-list";
 import KanbanTaskRenameDialog from "@/components/kanban/kanban-task-rename-dialog";
@@ -63,6 +66,7 @@ import { celebrateCardDone } from "@/lib/confetti";
 import { countActiveKanbanTaskFilters, filterKanbanTasksByStatus } from "@/lib/kanban-filters";
 import { getTaskReviewerName, isTaskPartOfUsersWork } from "@/lib/kanban-permissions";
 import { getNextApproverName } from "@/lib/kanban-review";
+import { showErrorToast } from "@/lib/toast";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanTaskFilters } from "@/types/kanban-filters";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
@@ -78,6 +82,7 @@ import type {
   KanbanTaskFormValues,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import type { TicketUnavailableReason, UnavailableTicket } from "@/types/ticket-links";
 
 const POINTER_ACTIVATION_DISTANCE_PX = 5;
 // Long enough for the stage and card entrance to finish on a seven-stage board.
@@ -120,12 +125,14 @@ export default function KanbanBoard() {
     getTaskPermissions,
     getMoveDeniedReason,
     loadState,
+    isBoardCurrent,
     reloadBoard,
     approveReviewStep,
   } = useKanbanBoard();
   const recordActivity = useRecordActivity();
   const { currentUser } = useCurrentUser();
-  const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope } = useDevicePreferences();
+  const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope, ticketView } = useDevicePreferences();
+  const isPhoneViewport = useIsPhoneViewport();
   const dndContextId = useId();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: POINTER_ACTIVATION_DISTANCE_PX } }),
@@ -147,6 +154,8 @@ export default function KanbanBoard() {
   const [isShowingAllOfOwner, setIsShowingAllOfOwner] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutListOpen, setIsShortcutListOpen] = useState(false);
+  const [unavailableTicket, setUnavailableTicket] = useState<UnavailableTicket | null>(null);
+  const [isTicketUnavailableOpen, setIsTicketUnavailableOpen] = useState(false);
   const [openDialogKind, setOpenDialogKind] = useState<KanbanTaskDialogKind | null>(null);
   // Kept after a dialog closes so its content doesn't vanish during the exit animation.
   const [dialogTask, setDialogTask] = useState<KanbanTask | null>(null);
@@ -480,14 +489,15 @@ export default function KanbanBoard() {
 
   async function handleSubmitEditTask(formValues: KanbanTaskFormValues) {
     if (!dialogTask) {
-      return;
+      return false;
     }
 
-    await updateTask(dialogTask, formValues);
+    const isSaved = await updateTask(dialogTask, formValues);
     if (!isSameRecurrence(dialogTask.recurrence, formValues.recurrence)) {
       await setTaskRecurrence(dialogTask, formValues.recurrence ?? null);
     }
     setOpenDialogKind(null);
+    return isSaved;
   }
 
   async function handleSubmitRenameTask(title: string, note: string) {
@@ -537,9 +547,11 @@ export default function KanbanBoard() {
 
   async function handleConfirmNoteOperation(note: string, files: File[]) {
     if (!pendingNoteOperation) {
-      return;
+      return false;
     }
 
+    // Only updates keep a draft, so only they need to say whether they were saved.
+    let isSaved = true;
     switch (pendingNoteOperation.kind) {
       case "approve-step":
         await approveReviewStep(pendingNoteOperation.task, pendingNoteOperation.expectedReviewerName, note, files);
@@ -551,7 +563,7 @@ export default function KanbanBoard() {
         await archiveTask(pendingNoteOperation.task, note);
         break;
       case "add-update":
-        await addTaskUpdate(pendingNoteOperation.task, note, files);
+        isSaved = await addTaskUpdate(pendingNoteOperation.task, note, files);
         break;
       case "attach-files":
         await attachFiles(pendingNoteOperation.task, pendingNoteOperation.files, note);
@@ -562,6 +574,7 @@ export default function KanbanBoard() {
     }
 
     closeNoteDialogAfterSave();
+    return isSaved;
   }
 
   async function handleConfirmStageTransition(transition: KanbanStageTransition, files: File[]) {
@@ -580,11 +593,12 @@ export default function KanbanBoard() {
 
   async function handleConfirmDailyUpdate(dailyUpdate: KanbanDailyUpdate, files: File[]) {
     if (pendingNoteOperation?.kind !== "daily-update") {
-      return;
+      return false;
     }
 
-    await postDailyUpdate(pendingNoteOperation.task, dailyUpdate, files);
+    const isSaved = await postDailyUpdate(pendingNoteOperation.task, dailyUpdate, files);
     closeNoteDialogAfterSave();
+    return isSaved;
   }
 
   function handleSelectTaskOwner(task: KanbanTask, newOwnerName: string) {
@@ -630,6 +644,45 @@ export default function KanbanBoard() {
       void recordActivity("open-card", task.id);
     }
     showDetailsPanel(task);
+  }
+
+  /** When the address moves on (Back, Forward, a link), dialogs over the board don't stay behind. */
+  function closeOtherDialogs() {
+    // As when cancelling: a card waiting for its move note goes back where it was.
+    if (isNoteDialogOpen && pendingNoteOperation?.kind === "move" && pendingNoteOperation.tasksBeforeMove) {
+      setTasksByStatus(pendingNoteOperation.tasksBeforeMove);
+    }
+    setIsNoteDialogOpen(false);
+    setOpenDialogKind(null);
+    setIsCardActionsDialogOpen(false);
+    setIsCommandPaletteOpen(false);
+    setIsShortcutListOpen(false);
+    setIsTicketUnavailableOpen(false);
+  }
+
+  function openDetailsPanelFromUrl(task: KanbanTask) {
+    closeOtherDialogs();
+    openDetailsPanel(task);
+  }
+
+  function closeDetailsPanelFromUrl() {
+    closeOtherDialogs();
+    setIsDetailsPanelOpen(false);
+  }
+
+  function handleTicketUnavailable(ticketLabel: string, reason: TicketUnavailableReason) {
+    // Missing or off limits can't be told apart here, so this stays a toast that leaves the board alone.
+    if (reason === "unavailable") {
+      showErrorToast(`${ticketLabel} couldn't be opened`, {
+        description:
+          "It isn't on a board you can see. It may have been archived or removed, or you may not have access. Ask the person who shared it.",
+      });
+      return;
+    }
+    // A dialog may have been opened while the ticket was being looked up.
+    closeDetailsPanelFromUrl();
+    setUnavailableTicket({ label: ticketLabel, reason });
+    setIsTicketUnavailableOpen(true);
   }
 
   function handleClickAddSubtask(parentTask: KanbanTask) {
@@ -703,6 +756,9 @@ export default function KanbanBoard() {
   useKeyboardShortcut("shortcut-list", () => setIsShortcutListOpen(true), areShortcutsEnabled);
   useKeyboardShortcut("search", () => searchInputRef.current?.focus(), areShortcutsEnabled);
   useKeyboardShortcut("new-task", () => openTaskDialog("create", null), areShortcutsEnabled && canCreateTasks);
+
+  const isPopupView = ticketView === "popup" && !isPhoneViewport;
+  const KanbanTaskDetailsView = isPopupView ? KanbanTaskDetailsPopup : KanbanTaskDetailsPanel;
 
   const stageOperation: KanbanStageOperation | null =
     pendingNoteOperation?.kind === "move" || pendingNoteOperation?.kind === "daily-update"
@@ -880,9 +936,16 @@ export default function KanbanBoard() {
       <DragOverlay>{activeTask ? <KanbanCardContent task={activeTask} isOverlay /> : null}</DragOverlay>
 
       <PageTour page="kanban" />
-      {/* Reads ?task= from a notification link; suspended so the board still prerenders. */}
+      {/* Keeps ?ticket= and the open card in step; suspended so the board still prerenders. */}
       <Suspense fallback={null}>
-        <KanbanOpenTaskFromUrl tasksByStatus={tasksByStatus} onOpenTask={openDetailsPanel} />
+        <KanbanOpenTaskFromUrl
+          tasksByStatus={tasksByStatus}
+          isBoardReady={loadState.status === "ready" && isBoardCurrent}
+          openTicketLabel={isDetailsPanelOpen && detailsTask ? detailsTask.ticketLabel : null}
+          onOpenTask={openDetailsPanelFromUrl}
+          onCloseTask={closeDetailsPanelFromUrl}
+          onTicketUnavailable={handleTicketUnavailable}
+        />
       </Suspense>
       <Suspense fallback={null}>
         <KanbanFilterOwnerFromUrl onFilterOwner={handleFilterOwner} />
@@ -911,7 +974,12 @@ export default function KanbanBoard() {
         isOpen={isCardActionsDialogOpen && cardActionsTask !== null}
         onOpenChange={setIsCardActionsDialogOpen}
       />
-      <KanbanTaskDetailsPanel
+      <KanbanTicketUnavailable
+        ticket={unavailableTicket}
+        isOpen={isTicketUnavailableOpen}
+        onOpenChange={setIsTicketUnavailableOpen}
+      />
+      <KanbanTaskDetailsView
         task={detailsTask}
         taskActions={detailsPanelTaskActions}
         parentTask={detailsParentTask}

@@ -2,6 +2,7 @@ import RelativeDate from "@/components/relative-date";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { PROPOSAL_EVENT_LABELS, PROPOSAL_FIELD_LABELS } from "@/constants/proposals";
 import { formatEstimatedTurnaround, formatKanbanDate } from "@/lib/kanban";
+import { toPlainNoteText } from "@/lib/rich-note";
 import type { KanbanEstimatedTurnaround } from "@/types/kanban";
 import type { ProposalFields, ProposalHistoryProps } from "@/types/proposal";
 
@@ -20,7 +21,7 @@ function formatFieldValue(fieldName: keyof ProposalFields, fieldValue: unknown):
   if (fieldName === "priority") {
     return KANBAN_TASK_PRIORITY_OPTIONS.find((priorityOption) => priorityOption.value === fieldValue)?.label ?? String(fieldValue);
   }
-  const textValue = String(fieldValue);
+  const textValue = fieldName === "description" ? toPlainNoteText(String(fieldValue)) : String(fieldValue);
   return textValue.length > LONG_VALUE_LENGTH ? `${textValue.slice(0, LONG_VALUE_LENGTH)}…` : textValue;
 }
 

@@ -2,6 +2,7 @@ import { KANBAN_COLUMNS } from "@/constants/kanban-columns";
 import { EMPTY_KANBAN_TASK_FILTERS, KANBAN_DUE_DATE_FILTER_OPTIONS } from "@/constants/kanban-filters";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import { getTodayIsoDate } from "@/lib/kanban";
+import { toPlainNoteText } from "@/lib/rich-note";
 import type { KanbanTask, KanbanTasksByStatus } from "@/types/kanban";
 import type { KanbanDueDateFilter, KanbanTaskFilters } from "@/types/kanban-filters";
 
@@ -39,7 +40,7 @@ export function matchesKanbanTaskFilters(
   const matchesSearchText =
     !normalizedSearchText ||
     // The ticket number too, so "NWT-12" finds that card.
-    [task.ticketLabel, task.title, task.description, task.latestNote].some((text) =>
+    [task.ticketLabel, task.title, toPlainNoteText(task.description), task.latestNote].some((text) =>
       text.toLowerCase().includes(normalizedSearchText),
     );
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import RichNoteEditor from "@/components/rich-note-editor";
 import TurnaroundInput from "@/components/turnaround-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -14,8 +15,10 @@ import type { KanbanTaskPriority, KanbanTurnaroundUnit } from "@/types/kanban";
 import type { ProposalFormProps, ProposalFormValues } from "@/types/proposal";
 
 const TITLE_MAX_LENGTH = 200;
+// The database refuses a longer one (kanban_private.require_proposal_fields).
+const MAX_PROPOSAL_DESCRIPTION_LENGTH = 10_000;
 
-type ProposalFormErrors = Partial<Record<"title" | "estimatedTurnaround" | "note", string>>;
+type ProposalFormErrors = Partial<Record<"title" | "description" | "estimatedTurnaround" | "note", string>>;
 
 /** Propose work, or change a proposal (US-3.9). The fields match the card it becomes. */
 export default function ProposalForm({
@@ -63,6 +66,10 @@ export default function ProposalForm({
         validationErrors.note = noteLengthError;
       }
     }
+    const descriptionLength = formValues.description.trim().length;
+    if (descriptionLength > MAX_PROPOSAL_DESCRIPTION_LENGTH) {
+      validationErrors.description = `Shorten the description to ${MAX_PROPOSAL_DESCRIPTION_LENGTH.toLocaleString("en-US")} characters or fewer, formatting included (now ${descriptionLength.toLocaleString("en-US")}).`;
+    }
     return validationErrors;
   }
 
@@ -103,14 +110,15 @@ export default function ProposalForm({
           <FieldError>{formErrors.title}</FieldError>
         </Field>
 
-        <Field>
+        <Field data-invalid={Boolean(formErrors.description)}>
           <FieldLabel htmlFor="proposal-description">Description {optionalLabel}</FieldLabel>
-          <Textarea
+          <RichNoteEditor
             id="proposal-description"
             value={formValues.description}
-            onChange={(event) => updateFormValue("description", event.target.value)}
-            rows={3}
+            onChange={(description) => updateFormValue("description", description)}
+            aria-invalid={Boolean(formErrors.description)}
           />
+          <FieldError>{formErrors.description}</FieldError>
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-3">

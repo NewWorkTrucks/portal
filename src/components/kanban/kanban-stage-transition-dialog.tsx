@@ -20,6 +20,7 @@ import { getColumnTitle } from "@/lib/kanban";
 import type { KanbanStageOperation } from "@/types/kanban";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
 import type { Mentionable } from "@/types/mention";
+import type { TicketDraftSaveResult } from "@/types/ticket-draft";
 
 type KanbanStageTransitionDialogProps = {
   /** Kept after the dialog closes so its content doesn't vanish during the exit animation. */
@@ -32,7 +33,10 @@ type KanbanStageTransitionDialogProps = {
   /** Whether the current user may attach files to this card (owner, department head, admin). */
   canAttachFiles: boolean;
   onConfirmTransition: (transition: KanbanStageTransition, files: File[]) => void | Promise<void>;
-  onConfirmDailyUpdate: (dailyUpdate: KanbanDailyUpdate, files: File[]) => void | Promise<void>;
+  onConfirmDailyUpdate: (
+    dailyUpdate: KanbanDailyUpdate,
+    files: File[],
+  ) => TicketDraftSaveResult | Promise<TicketDraftSaveResult>;
 };
 
 function TaskTitle({ title }: { title: string }) {
@@ -71,6 +75,7 @@ export default function KanbanStageTransitionDialog({
         ),
         form: (
           <KanbanDailyUpdateForm
+            draftTaskId={task.id}
             mentionables={mentionables}
             onSubmit={onConfirmDailyUpdate}
             canAttachFiles={canAttachFiles}

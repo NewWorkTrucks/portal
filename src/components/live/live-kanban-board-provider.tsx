@@ -20,6 +20,7 @@ import {
   getTaskMoveDeniedReason,
 } from "@/lib/kanban-permissions";
 import { getCentralToday } from "@/lib/daily-tasks";
+import { createRejoinHandler } from "@/lib/realtime";
 import { getStandInFields, toStandIns } from "@/lib/stand-in";
 import { getReviewStepNames } from "@/lib/kanban-review";
 import { describeDailyUpdate, describeStageTransition, formatFileSize } from "@/lib/kanban-stages";
@@ -84,7 +85,11 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
   const [loadState, setLoadState] = useState<KanbanBoardLoadState>({ status: "loading" });
   const hasLoadedRef = useRef(false);
+  // Only the newest load may update the board: a slow one for the previous business can finish last.
+  const latestLoadNumberRef = useRef(0);
   const [tasksByStatus, setTasksByStatus] = useState<KanbanTasksByStatus>(() => groupTasksByStatus([]));
+  // Which businesses the cards above belong to; it trails the header while another business loads.
+  const [loadedBusinessIdsKey, setLoadedBusinessIdsKey] = useState<string | null>(null);
   const [archivedTasks, setArchivedTasks] = useState<ArchivedKanbanTask[]>([]);
   const [auditLogEntries, setAuditLogEntries] = useState<readonly KanbanAuditLogEntry[]>([]);
   const [mentionGroups, setMentionGroups] = useState<MentionGroup[]>([]);
@@ -115,6 +120,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       return;
     }
 
+    const loadNumber = ++latestLoadNumberRef.current;
     const businessId = currentBusiness.id;
     const boardBusinessIds = boardBusinessIdsKey.split(",");
     const [tasksResult, activityResult, attachmentsResult, groupsResult, groupMembersResult, helpersResult] =
@@ -143,6 +149,9 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       groupsResult.error ??
       groupMembersResult.error ??
       helpersResult.error;
+    if (loadNumber !== latestLoadNumberRef.current) {
+      return;
+    }
     if (loadError) {
       // Cards that already loaded stay on screen, with a toast. Otherwise, the board shows the error.
       if (hasLoadedRef.current) {
@@ -190,6 +199,10 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       showRequestErrorToast(standInError, "load who is standing in");
       return [];
     });
+    // Checked again: a newer load may have started during the requests above.
+    if (loadNumber !== latestLoadNumberRef.current) {
+      return;
+    }
     const standIns = toStandIns(standInRows, teamMembers);
     const tasks = taskRows.map((taskRow) => {
       const task = toKanbanTask(
@@ -212,6 +225,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
     hasLoadedRef.current = true;
     setLoadState({ status: "ready" });
+    setLoadedBusinessIdsKey(boardBusinessIdsKey);
     setTasksByStatus(
       groupTasksByStatus(tasks.filter((_task, taskIndex) => taskRows[taskIndex].archived_at === null)),
     );
@@ -244,18 +258,25 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     });
   }
 
-  /** Runs a kanban_* function, then reloads. Errors are shown and the board is reloaded. */
-  /** Returns what the function returned, or null when it failed. */
-  async function callKanbanFunction(functionName: string, params: Record<string, unknown>): Promise<unknown> {
+  /**
+   * Runs a kanban_* function, then reloads. Errors are shown and the board is reloaded.
+   * `isSaved` is separate because a function that returns nothing also has null data.
+   */
+  async function runKanbanFunction(functionName: string, params: Record<string, unknown>) {
     if (!supabase) {
-      return null;
+      return { data: null, isSaved: false };
     }
     const { data, error } = await supabase.rpc(functionName, params);
     if (error) {
       showRequestErrorToast(error, "save your change", "The board has been reloaded.");
     }
     await loadBoard();
-    return error ? null : data;
+    return { data: error ? null : (data as unknown), isSaved: !error };
+  }
+
+  /** Returns what the function returned, or null when it failed. */
+  async function callKanbanFunction(functionName: string, params: Record<string, unknown>): Promise<unknown> {
+    return (await runKanbanFunction(functionName, params)).data;
   }
 
   /**
@@ -327,7 +348,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
   }
 
   async function updateTask(task: KanbanTask, formValues: KanbanTaskFormValues) {
-    await callKanbanFunction("kanban_update_task", {
+    const { isSaved } = await runKanbanFunction("kanban_update_task", {
       p_task_id: task.id,
       p_title: formValues.title,
       p_description: formValues.description,
@@ -339,6 +360,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       p_note: formValues.note,
       p_mentioned_user_ids: getMentionedUserIds(formValues.note),
     });
+    return isSaved;
   }
 
   async function renameTask(task: KanbanTask, title: string, note: string) {
@@ -512,9 +534,9 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     const note = describeDailyUpdate(dailyUpdate);
     const uploadedFiles = await uploadUpdateFiles(task, files);
     if (uploadedFiles === null) {
-      return;
+      return false;
     }
-    await callKanbanFunction("kanban_post_daily_update", {
+    const { isSaved } = await runKanbanFunction("kanban_post_daily_update", {
       p_task_id: task.id,
       p_progress: dailyUpdate.progress,
       p_health: dailyUpdate.health,
@@ -524,27 +546,30 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       p_mentioned_user_ids: getMentionedUserIds(note),
       p_attachments: uploadedFiles,
     });
+    return isSaved;
   }
 
   async function addTaskUpdate(task: KanbanTask, note: string, files: File[] = []) {
     const uploadedFiles = await uploadUpdateFiles(task, files);
     if (uploadedFiles === null) {
-      return;
+      return false;
     }
-    await callKanbanFunction("kanban_post_task_update", {
+    const { isSaved } = await runKanbanFunction("kanban_post_task_update", {
       p_task_id: task.id,
       p_note: note,
       p_mentioned_user_ids: getMentionedUserIds(note),
       p_attachments: uploadedFiles,
     });
+    return isSaved;
   }
 
   async function addUpdateComment(_task: KanbanTask, parentActivityId: string, note: string) {
-    await callKanbanFunction("kanban_post_update_comment", {
+    const { isSaved } = await runKanbanFunction("kanban_post_update_comment", {
       p_parent_activity_id: parentActivityId,
       p_note: note,
       p_mentioned_user_ids: getMentionedUserIds(note),
     });
+    return isSaved;
   }
 
   async function attachFiles(task: KanbanTask, files: File[], note: string) {
@@ -594,7 +619,6 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
   useEffect(() => {
     // Initial load for this business, then realtime reloads (RLS filters what arrives).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading external data on mount
     void loadBoard();
 
     if (!supabase) {
@@ -613,7 +637,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       .channel(`kanban-board-${boardBusinessIdsKey}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "kanban_tasks", filter: businessFilter }, scheduleReload)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "kanban_activity", filter: businessFilter }, scheduleReload)
-      .subscribe();
+      .subscribe(createRejoinHandler(scheduleReload));
 
     return () => {
       if (reloadTimeoutRef.current !== null) {
@@ -627,6 +651,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
     <KanbanBoardContext.Provider
       value={{
         loadState,
+        isBoardCurrent: loadedBusinessIdsKey === boardBusinessIdsKey,
         reloadBoard: handleReloadBoard,
         teamMembers,
         assignableTeamMembers,

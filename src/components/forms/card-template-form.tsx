@@ -2,12 +2,12 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import RichNoteEditor from "@/components/rich-note-editor";
 import TurnaroundInput from "@/components/turnaround-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { KANBAN_TASK_PRIORITY_OPTIONS } from "@/constants/kanban-task-priorities";
 import {
   MAX_CARD_TEMPLATE_SUBTASK_LENGTH,
@@ -157,11 +157,10 @@ export default function CardTemplateForm({
           <FieldLabel htmlFor="card-template-description">
             Description {optionalLabel}
           </FieldLabel>
-          <Textarea
+          <RichNoteEditor
             id="card-template-description"
             value={formValues.description}
-            onChange={(event) => updateFormValue("description", event.target.value)}
-            rows={3}
+            onChange={(description) => updateFormValue("description", description)}
           />
         </Field>
 

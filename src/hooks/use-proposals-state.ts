@@ -27,6 +27,7 @@ import {
   getSkippedApproverIds,
   pickProposalFields,
 } from "@/lib/proposals";
+import { createRejoinHandler } from "@/lib/realtime";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import { showRequestErrorToast } from "@/lib/toast";
 import type {
@@ -335,7 +336,7 @@ export function useProposalsState(): ProposalsState {
         { event: "*", schema: "public", table: "kanban_proposals", filter: `business_id=eq.${businessId}` },
         () => void loadProposals(),
       )
-      .subscribe();
+      .subscribe(createRejoinHandler(() => void loadProposals()));
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { KanbanEstimatedTurnaround, KanbanTaskPriority } from "@/types/kanban";
 import type { TeamMember } from "@/types/team";
 
@@ -221,4 +222,40 @@ export type ProposalDetailsProps = {
 export type ProposalHistoryProps = {
   events: ProposalEvent[] | undefined;
   teamMembers: TeamMember[];
+};
+
+export type ProposalSectionProps = {
+  title: string;
+  description?: string;
+  proposals: Proposal[];
+  isDefaultOpen: boolean;
+  /** Keeps the section open while it holds a search or filter match, or the selected proposal. */
+  isForcedOpen: boolean;
+  selectedProposalId: string | null;
+  getPersonName: (personId: string) => string;
+  onSelectProposal: (proposalId: string) => void;
+  /** Buttons beside a row, outside the button that opens it. */
+  renderRowActions?: (proposal: Proposal) => ReactNode;
+  /** Sits under the header, such as a filter for this section only. */
+  children?: ReactNode;
+  tourTarget?: string;
+};
+
+export type ProposalStatusFilterProps = {
+  statusFilters: ProposalStatus[];
+  onChangeStatusFilters: (statusFilters: ProposalStatus[]) => void;
+};
+
+export type AdminProposalListProps = {
+  /** Proposals outside the admin's own chain that match the search and status, for the proposer options. */
+  proposals: Proposal[];
+  /** The ones left after the search, status and proposer filters. */
+  visibleProposals: Proposal[];
+  teamMembers: TeamMember[];
+  proposerFilters: string[];
+  onChangeProposerFilters: (proposerIds: string[]) => void;
+  isForcedOpen: boolean;
+  selectedProposalId: string | null;
+  getPersonName: (personId: string) => string;
+  onSelectProposal: (proposalId: string) => void;
 };
