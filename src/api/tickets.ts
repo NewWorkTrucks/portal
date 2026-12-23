@@ -1,4 +1,4 @@
-import { MOCK_KANBAN_TASKS, MOCK_NO_ACCESS_TICKET_LABEL } from "@/data/mock-kanban-tasks";
+import { MOCK_KANBAN_TASKS } from "@/data/mock-kanban-tasks";
 import { getCurrentTwoFactorStep } from "@/api/two-factor";
 import { isMissingDatabaseObjectError } from "@/lib/request-error";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
@@ -21,7 +21,7 @@ export async function findTicket(ticketLabel: string, dataMode: DataMode): Promi
     if (mockTask) {
       return { status: "found", taskId: mockTask.id, businessId: mockTask.businessId };
     }
-    return { status: ticketLabel === MOCK_NO_ACCESS_TICKET_LABEL ? "no-access" : "not-found" };
+    return { status: "not-found" };
   }
 
   const supabase = getSupabaseBrowserClient();

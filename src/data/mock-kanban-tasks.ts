@@ -254,8 +254,6 @@ export function getNextMockTicketLabel(businessId: string, existingLabels: strin
   return `${prefix}-${Math.max(0, ...usedNumbers) + 1}`;
 }
 
-/** A sample number that answers "you don't have access", so mock mode can show that message. */
-export const MOCK_NO_ACCESS_TICKET_LABEL = "NWT-403";
 
 // Numbered in list order within each business, like the database numbers real cards.
 const mockTicketNumberByBusinessId = new Map<string, number>();
