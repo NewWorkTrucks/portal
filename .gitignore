@@ -10,10 +10,6 @@
 !.yarn/releases
 !.yarn/versions
 
-# Mac app
-/desktop/node_modules
-/desktop/dist
-
 # testing
 /coverage
 

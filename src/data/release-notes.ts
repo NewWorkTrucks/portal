@@ -1,4 +1,4 @@
-import { AtSign, BellRing, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Laptop, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
+import { AtSign, BellRing, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -15,12 +15,6 @@ export const RELEASE_NOTES: ReleaseNotesEntry[] = [
         title: "Easier meeting notes",
         description:
           "Open a meeting's Details: the summary has key points, the transcript reads from start to end, and action items are grouped by person. A recent meeting's recording can play there.",
-      },
-      {
-        Icon: Laptop,
-        title: "FFL Portal for Mac",
-        description:
-          "There's now a Mac app with notifications, an unread count on the Dock icon and start at login. Ask Alexis for the installer. If you use it, turn off \"Push on this device\" in your browser so you don't get two.",
       },
     ],
   },

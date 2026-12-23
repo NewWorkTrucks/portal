@@ -6,12 +6,9 @@ import SettingsSection from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
-import { getDesktopBridge } from "@/lib/desktop-app";
 import type { PushStatus } from "@/types/push-notifications";
 
 const SWITCH_ID = "settings-push";
-const MAC_APP_DESCRIPTION =
-  "The Mac app shows these itself. Turn them on or off with Notifications in the FFL Portal menu at the top of your screen.";
 const STATUS_DESCRIPTIONS: Record<PushStatus, string> = {
   loading: "Checking this browser…",
   unsupported: "This browser can't show them. Use Chrome, Edge, Firefox or Safari on a computer.",
@@ -25,20 +22,12 @@ const STATUS_DESCRIPTIONS: Record<PushStatus, string> = {
 export default function PushNotificationSettingsSection() {
   const { pushStatus, isBusy, turnOn, turnOff, sendTest } = usePushNotifications();
 
-  // The status is still loading on the server, so the bridge is only read in the browser.
-  const isMacApp = pushStatus === "unsupported" && getDesktopBridge() !== null;
-  const statusDescription = isMacApp ? MAC_APP_DESCRIPTION : STATUS_DESCRIPTIONS[pushStatus];
-
   return (
     <SettingsSection
       title="Push notifications"
-      description={
-        isMacApp
-          ? "Desktop notifications from the Mac app; what you receive follows your choices above."
-          : "Desktop notifications from your browser. Set per browser; what you receive follows your choices above."
-      }
+      description="Desktop notifications from your browser. Set per browser; what you receive follows your choices above."
     >
-      <SettingsRow controlId={SWITCH_ID} label="Push on this device" description={statusDescription}>
+      <SettingsRow controlId={SWITCH_ID} label="Push on this device" description={STATUS_DESCRIPTIONS[pushStatus]}>
         <div className="flex items-center gap-3">
           {pushStatus === "on" && (
             <Button variant="outline" size="sm" disabled={isBusy} onClick={() => void sendTest()}>
