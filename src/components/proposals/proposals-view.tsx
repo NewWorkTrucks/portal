@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb, Plus, Search } from "lucide-react";
+import { Lightbulb, Plus, Search, X } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
@@ -14,10 +14,12 @@ import PageTourButton from "@/components/tour/page-tour-button";
 import ProposalDetails from "@/components/proposals/proposal-details";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
 import ProposalSection from "@/components/proposals/proposal-section";
+import ProposalStatusFilter from "@/components/proposals/proposal-status-filter";
 import { useProposals } from "@/components/proposals/proposals-provider";
 import { useRecordOpened } from "@/hooks/use-record-activity";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Empty, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import {
   getCurrentApproverId,
@@ -25,7 +27,7 @@ import {
   getProposalPermissions,
   getSkippedApproverIds,
   isInProposalChain,
-  isProposalMatchingSearch,
+  isProposalMatchingFilters,
 } from "@/lib/proposals";
 import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
@@ -37,6 +39,7 @@ import type {
   ProposalApproversFormValues,
   ProposalDialog,
   ProposalFormValues,
+  ProposalStatus,
 } from "@/types/proposal";
 
 const EMPTY_PROPOSAL_FORM_VALUES: ProposalFormValues = {
@@ -82,6 +85,8 @@ export default function ProposalsView() {
 
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
+  const [statusFilters, setStatusFilters] = useState<ProposalStatus[]>([]);
+  const [proposerFilters, setProposerFilters] = useState<string[]>([]);
   const [openDialog, setOpenDialog] = useState<ProposalDialog | null>(null);
   // A template fills the propose form by remounting it with new starting values.
   const [proposalFormInitialValues, setProposalFormInitialValues] = useState<ProposalFormValues>(EMPTY_PROPOSAL_FORM_VALUES);
@@ -115,16 +120,39 @@ export default function ProposalsView() {
   useRecordOpened("open-proposal", selectedProposal?.id ?? null);
   const canPropose = getProposalApproverIds(teamMembers, currentBusiness.id, currentUser.id).length > 0;
 
-  const isSearching = searchText.trim() !== "";
-  const visibleWaitingForYou = waitingForYou.filter((proposal) => isProposalMatchingSearch(proposal, searchText));
-  const visibleYourProposals = yourProposals.filter((proposal) => isProposalMatchingSearch(proposal, searchText));
-  const visibleYourTeamsProposals = yourTeamsProposals.filter((proposal) => isProposalMatchingSearch(proposal, searchText));
+  const isFiltering = searchText.trim() !== "" || statusFilters.length > 0;
+  const isAnyFilterActive = isFiltering || proposerFilters.length > 0;
+  const visibleWaitingForYou = waitingForYou.filter(matchesPageFilters);
+  const visibleYourProposals = yourProposals.filter(matchesPageFilters);
+  const visibleYourTeamsProposals = yourTeamsProposals.filter(matchesPageFilters);
+  const visibleAdminProposals = adminOtherProposals.filter(
+    (proposal) =>
+      matchesPageFilters(proposal) && (proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById)),
+  );
+  const hasNoProposals =
+    waitingForYou.length + yourProposals.length + yourTeamsProposals.length + adminOtherProposals.length === 0;
+  const hasNoMatches =
+    visibleWaitingForYou.length +
+      visibleYourProposals.length +
+      visibleYourTeamsProposals.length +
+      visibleAdminProposals.length ===
+    0;
 
   useEffect(() => {
     if (selectedProposalId && selectedProposalStep) {
       void loadProposalEvents(selectedProposalId);
     }
   }, [selectedProposalId, selectedProposalStep, loadProposalEvents]);
+
+  function matchesPageFilters(proposal: Proposal): boolean {
+    return isProposalMatchingFilters(proposal, searchText, statusFilters);
+  }
+
+  function handleClickClearFilters() {
+    setSearchText("");
+    setStatusFilters([]);
+    setProposerFilters([]);
+  }
 
   function getPersonName(personId: string): string {
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
@@ -410,25 +438,58 @@ export default function ProposalsView() {
 
       {isLoading ? (
         <p data-tour-loading className="text-sm text-muted-foreground">Loading proposals…</p>
+      ) : hasNoProposals ? (
+        <Empty>
+          <EmptyTitle>No proposals yet</EmptyTitle>
+          <p>
+            {canPropose
+              ? "Suggest work and it goes up your reporting chain for approval."
+              : "You're at the top of the chain, so you add cards to the board directly."}
+          </p>
+          {canPropose && (
+            <Button onClick={() => setOpenDialog({ kind: "propose" })}>
+              <Plus aria-hidden />
+              Propose work
+            </Button>
+          )}
+        </Empty>
       ) : (
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <div className="flex flex-col gap-6">
-            <div data-tour="proposals-search" className="relative">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search ticket or title, e.g. NWT-42"
-                aria-label="Search proposals by ticket number or title"
-                className="pl-8"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div data-tour="proposals-search" className="relative min-w-0 grow basis-48">
+                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="search"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="Search ticket or title, e.g. NWT-42"
+                  aria-label="Search proposals by ticket number or title"
+                  className="pl-8"
+                />
+              </div>
+              <ProposalStatusFilter statusFilters={statusFilters} onChangeStatusFilters={setStatusFilters} />
+              {isAnyFilterActive && !hasNoMatches && (
+                <Button variant="ghost" onClick={handleClickClearFilters}>
+                  <X aria-hidden />
+                  Clear
+                </Button>
+              )}
             </div>
+            {hasNoMatches && (
+              <Empty>
+                <EmptyTitle>No proposals match</EmptyTitle>
+                <Button variant="outline" onClick={handleClickClearFilters}>
+                  <X aria-hidden />
+                  Clear
+                </Button>
+              </Empty>
+            )}
             <ProposalSection
               title="Waiting for you"
               proposals={visibleWaitingForYou}
               isDefaultOpen
-              isForcedOpen={isSearching || holdsSelectedProposal(visibleWaitingForYou)}
+              isForcedOpen={isFiltering || holdsSelectedProposal(visibleWaitingForYou)}
               selectedProposalId={selectedProposalId}
               getPersonName={getPersonName}
               onSelectProposal={setSelectedProposalId}
@@ -438,7 +499,7 @@ export default function ProposalsView() {
               title="Your proposals"
               proposals={visibleYourProposals}
               isDefaultOpen
-              isForcedOpen={isSearching || holdsSelectedProposal(visibleYourProposals)}
+              isForcedOpen={isFiltering || holdsSelectedProposal(visibleYourProposals)}
               selectedProposalId={selectedProposalId}
               getPersonName={getPersonName}
               onSelectProposal={setSelectedProposalId}
@@ -448,17 +509,21 @@ export default function ProposalsView() {
               title="From your team"
               proposals={visibleYourTeamsProposals}
               isDefaultOpen={false}
-              isForcedOpen={isSearching || holdsSelectedProposal(visibleYourTeamsProposals)}
+              isForcedOpen={isFiltering || holdsSelectedProposal(visibleYourTeamsProposals)}
               selectedProposalId={selectedProposalId}
               getPersonName={getPersonName}
               onSelectProposal={setSelectedProposalId}
             />
-            {canManageAllProposals && (
+            {canManageAllProposals && adminOtherProposals.length > 0 && (
               <AdminProposalList
                 proposals={adminOtherProposals}
+                visibleProposals={visibleAdminProposals}
                 teamMembers={teamMembers}
-                searchText={searchText}
+                proposerFilters={proposerFilters}
+                onChangeProposerFilters={setProposerFilters}
+                isForcedOpen={isFiltering || proposerFilters.length > 0 || holdsSelectedProposal(visibleAdminProposals)}
                 selectedProposalId={selectedProposalId}
+                getPersonName={getPersonName}
                 onSelectProposal={setSelectedProposalId}
               />
             )}

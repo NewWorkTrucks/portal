@@ -4,6 +4,7 @@ import type {
   ProposalEventDetails,
   ProposalFields,
   ProposalPermissions,
+  ProposalStatus,
 } from "@/types/proposal";
 import type { PortalRole } from "@/types/roles";
 import type { TeamMember } from "@/types/team";
@@ -71,6 +72,14 @@ export function isProposalMatchingSearch(proposal: Proposal, searchText: string)
   return (
     proposal.ticketLabel.toLowerCase().includes(normalizedSearchText) ||
     proposal.title.toLowerCase().includes(normalizedSearchText)
+  );
+}
+
+/** Matches the search and, when any statuses are picked, one of them. */
+export function isProposalMatchingFilters(proposal: Proposal, searchText: string, statusFilters: ProposalStatus[]): boolean {
+  return (
+    isProposalMatchingSearch(proposal, searchText) &&
+    (statusFilters.length === 0 || statusFilters.includes(proposal.status))
   );
 }
 

@@ -240,3 +240,22 @@ export type ProposalSectionProps = {
   children?: ReactNode;
   tourTarget?: string;
 };
+
+export type ProposalStatusFilterProps = {
+  statusFilters: ProposalStatus[];
+  onChangeStatusFilters: (statusFilters: ProposalStatus[]) => void;
+};
+
+export type AdminProposalListProps = {
+  /** Proposals outside the admin's own chain, before any filter. */
+  proposals: Proposal[];
+  /** The ones left after the search, status and proposer filters. */
+  visibleProposals: Proposal[];
+  teamMembers: TeamMember[];
+  proposerFilters: string[];
+  onChangeProposerFilters: (proposerIds: string[]) => void;
+  isForcedOpen: boolean;
+  selectedProposalId: string | null;
+  getPersonName: (personId: string) => string;
+  onSelectProposal: (proposalId: string) => void;
+};
