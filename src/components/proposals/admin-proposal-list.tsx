@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckCircle2, Clock, MessageCircle, Undo2, UserRound, XCircle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { UserRound } from "lucide-react";
+import { useMemo } from "react";
 import UserAvatar from "@/components/user-avatar";
-import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
+import ProposalSection from "@/components/proposals/proposal-section";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -13,103 +13,45 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { PROPOSAL_STATUS_LABELS } from "@/constants/proposals";
 import { toggleListValue } from "@/lib/kanban-filters";
-import { isProposalMatchingSearch, isProposalOpen } from "@/lib/proposals";
 import { cn } from "@/lib/utils";
-import type { Proposal, ProposalStatus } from "@/types/proposal";
-import type { TeamMember } from "@/types/team";
+import type { AdminProposalListProps } from "@/types/proposal";
 
-const PROPOSAL_STATUS_ORDER: ProposalStatus[] = ["pending", "changes-requested", "approved", "declined", "withdrawn"];
-
-const PROPOSAL_STATUS_ICONS: Record<ProposalStatus, typeof Clock> = {
-  pending: Clock,
-  "changes-requested": MessageCircle,
-  approved: CheckCircle2,
-  declined: XCircle,
-  withdrawn: Undo2,
-};
-
-type AdminProposalListProps = {
-  /** Proposals outside the admin's own chain. */
-  proposals: Proposal[];
-  teamMembers: TeamMember[];
-  /** The page-wide search, which matches ticket labels and titles. */
-  searchText: string;
-  selectedProposalId: string | null;
-  onSelectProposal: (proposalId: string) => void;
-};
-
-/** Admins' read-only list of proposals outside their chain, with status and proposer filters. */
+/** Admins' list of proposals outside their chain, with its own proposer filter. */
 export default function AdminProposalList({
   proposals,
+  visibleProposals,
   teamMembers,
-  searchText,
+  proposerFilters,
+  onChangeProposerFilters,
+  isForcedOpen,
   selectedProposalId,
+  getPersonName,
   onSelectProposal,
 }: AdminProposalListProps) {
-  const [statusFilters, setStatusFilters] = useState<ProposalStatus[]>([]);
-  const [proposerFilters, setProposerFilters] = useState<string[]>([]);
-
   const proposerIdsInList = useMemo(
     () => new Set(proposals.map((proposal) => proposal.proposedById)),
     [proposals],
   );
   const proposerOptions = useMemo(
-    () => teamMembers.filter((teamMember) => proposerIdsInList.has(teamMember.id)),
-    [teamMembers, proposerIdsInList],
+    // Ticked people stay listed, so they can always be unticked.
+    () => teamMembers.filter((teamMember) => proposerIdsInList.has(teamMember.id) || proposerFilters.includes(teamMember.id)),
+    [teamMembers, proposerIdsInList, proposerFilters],
   );
-  const visibleProposals = useMemo(
-    () =>
-      proposals.filter(
-        (proposal) =>
-          isProposalMatchingSearch(proposal, searchText) &&
-          (statusFilters.length === 0 || statusFilters.includes(proposal.status)) &&
-          (proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById)),
-      ),
-    [proposals, searchText, statusFilters, proposerFilters],
-  );
-
-  function getPersonName(personId: string): string {
-    return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
-  }
 
   return (
-    <section data-tour="proposals-all" className="flex flex-col gap-2">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          All other proposals ({visibleProposals.length}
-          {visibleProposals.length !== proposals.length && ` of ${proposals.length}`})
-        </h2>
-        <p className="text-xs text-muted-foreground">Admins can read these. They aren&apos;t in their approval chain.</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" className={cn(statusFilters.length > 0 && "border-primary/50 bg-primary/5")} />}>
-            <Clock aria-hidden />
-            Status{statusFilters.length > 0 && `: ${statusFilters.length}`}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Status</DropdownMenuLabel>
-              {PROPOSAL_STATUS_ORDER.map((status) => {
-                const StatusIcon = PROPOSAL_STATUS_ICONS[status];
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={status}
-                    checked={statusFilters.includes(status)}
-                    onCheckedChange={() => setStatusFilters(toggleListValue(statusFilters, status))}
-                  >
-                    <StatusIcon aria-hidden />
-                    {PROPOSAL_STATUS_LABELS[status]}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-
+    <ProposalSection
+      title="All other proposals"
+      description="Outside your approval chain. You can act for an approver, after confirming."
+      proposals={visibleProposals}
+      isDefaultOpen={false}
+      isForcedOpen={isForcedOpen}
+      selectedProposalId={selectedProposalId}
+      getPersonName={getPersonName}
+      onSelectProposal={onSelectProposal}
+      tourTarget="proposals-all"
+    >
+      <div>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" className={cn(proposerFilters.length > 0 && "border-primary/50 bg-primary/5")} />}>
             <UserRound aria-hidden />
@@ -122,7 +64,7 @@ export default function AdminProposalList({
                 <DropdownMenuCheckboxItem
                   key={proposerOption.id}
                   checked={proposerFilters.includes(proposerOption.id)}
-                  onCheckedChange={() => setProposerFilters(toggleListValue(proposerFilters, proposerOption.id))}
+                  onCheckedChange={() => onChangeProposerFilters(toggleListValue(proposerFilters, proposerOption.id))}
                 >
                   <UserAvatar name={proposerOption.name} className="size-5" />
                   {proposerOption.name}
@@ -132,29 +74,6 @@ export default function AdminProposalList({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-
-      {visibleProposals.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No proposals match these filters.</p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {visibleProposals.map((proposal) => (
-            <li key={proposal.id}>
-              <button
-                type="button"
-                onClick={() => onSelectProposal(proposal.id)}
-                aria-current={proposal.id === selectedProposalId ? "true" : undefined}
-                className={cn(
-                  "flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted",
-                  proposal.id === selectedProposalId && "border-primary bg-muted",
-                  !isProposalOpen(proposal) && "text-muted-foreground",
-                )}
-              >
-                <ProposalListItemText proposal={proposal} getPersonName={getPersonName} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    </ProposalSection>
   );
 }

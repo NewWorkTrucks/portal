@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb, Plus, Search } from "lucide-react";
+import { Check, Lightbulb, Plus, Search, X } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
@@ -12,12 +12,14 @@ import AdminProposalList from "@/components/proposals/admin-proposal-list";
 import PageTour from "@/components/tour/page-tour";
 import PageTourButton from "@/components/tour/page-tour-button";
 import ProposalDetails from "@/components/proposals/proposal-details";
-import ProposalListItemText from "@/components/proposals/proposal-list-item-text";
 import ProposalOpenFromUrl from "@/components/proposals/proposal-open-from-url";
+import ProposalSection from "@/components/proposals/proposal-section";
+import ProposalStatusFilter from "@/components/proposals/proposal-status-filter";
 import { useProposals } from "@/components/proposals/proposals-provider";
 import { useRecordOpened } from "@/hooks/use-record-activity";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Empty, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import {
   getCurrentApproverId,
@@ -25,12 +27,10 @@ import {
   getProposalPermissions,
   getSkippedApproverIds,
   isInProposalChain,
-  isProposalMatchingSearch,
-  isProposalOpen,
+  isProposalMatchingFilters,
 } from "@/lib/proposals";
 import { getProposalAdminCopy } from "@/lib/proposal-admin-copy";
 import { showRequestErrorToast, showSuccessToast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import type { CardTemplate } from "@/types/card-template";
 import type { TeamMember } from "@/types/team";
 import type {
@@ -39,6 +39,7 @@ import type {
   ProposalApproversFormValues,
   ProposalDialog,
   ProposalFormValues,
+  ProposalStatus,
 } from "@/types/proposal";
 
 const EMPTY_PROPOSAL_FORM_VALUES: ProposalFormValues = {
@@ -84,6 +85,8 @@ export default function ProposalsView() {
 
   const [selectedProposalId, setSelectedProposalId] = useState<string | null>(null);
   const [searchText, setSearchText] = useState("");
+  const [statusFilters, setStatusFilters] = useState<ProposalStatus[]>([]);
+  const [proposerFilters, setProposerFilters] = useState<string[]>([]);
   const [openDialog, setOpenDialog] = useState<ProposalDialog | null>(null);
   // A template fills the propose form by remounting it with new starting values.
   const [proposalFormInitialValues, setProposalFormInitialValues] = useState<ProposalFormValues>(EMPTY_PROPOSAL_FORM_VALUES);
@@ -103,7 +106,7 @@ export default function ProposalsView() {
       ),
     [proposals, currentUser.id],
   );
-  // Admins see proposals outside their chain too, read-only (decided 2026-12-03).
+  // Admins see proposals outside their chain too (decided 2026-12-03), and may act for an approver.
   const canManageAllProposals = hasPermission("proposals");
   const adminOtherProposals = useMemo(
     () => (canManageAllProposals ? proposals.filter((proposal) => !isInProposalChain(proposal, currentUser.id)) : []),
@@ -117,11 +120,39 @@ export default function ProposalsView() {
   useRecordOpened("open-proposal", selectedProposal?.id ?? null);
   const canPropose = getProposalApproverIds(teamMembers, currentBusiness.id, currentUser.id).length > 0;
 
+  const isFiltering = searchText.trim() !== "" || statusFilters.length > 0;
+  const isAnyFilterActive = isFiltering || proposerFilters.length > 0;
+  const visibleWaitingForYou = waitingForYou.filter(matchesPageFilters);
+  const visibleYourProposals = yourProposals.filter(matchesPageFilters);
+  const visibleYourTeamsProposals = yourTeamsProposals.filter(matchesPageFilters);
+  const adminProposalsMatchingPage = adminOtherProposals.filter(matchesPageFilters);
+  const visibleAdminProposals = adminProposalsMatchingPage.filter(
+    (proposal) => proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById),
+  );
+  const hasNoProposals =
+    waitingForYou.length + yourProposals.length + yourTeamsProposals.length + adminOtherProposals.length === 0;
+  const hasNoMatches =
+    visibleWaitingForYou.length +
+      visibleYourProposals.length +
+      visibleYourTeamsProposals.length +
+      visibleAdminProposals.length ===
+    0;
+
   useEffect(() => {
     if (selectedProposalId && selectedProposalStep) {
       void loadProposalEvents(selectedProposalId);
     }
   }, [selectedProposalId, selectedProposalStep, loadProposalEvents]);
+
+  function matchesPageFilters(proposal: Proposal): boolean {
+    return isProposalMatchingFilters(proposal, searchText, statusFilters);
+  }
+
+  function handleClickClearFilters() {
+    setSearchText("");
+    setStatusFilters([]);
+    setProposerFilters([]);
+  }
 
   function getPersonName(personId: string): string {
     return teamMembers.find((teamMember) => teamMember.id === personId)?.name ?? "Someone";
@@ -214,39 +245,34 @@ export default function ProposalsView() {
     );
   }
 
-  function matchesProposalSearch(proposal: Proposal): boolean {
-    return isProposalMatchingSearch(proposal, searchText);
+  function holdsSelectedProposal(listedProposals: Proposal[]): boolean {
+    return listedProposals.some((proposal) => proposal.id === selectedProposalId);
   }
 
-  function renderProposalList(listTitle: string, listedProposals: Proposal[], emptyMessage: string, tourTarget?: string) {
+  function renderWaitingRowActions(proposal: Proposal) {
+    const { canApprove, canDecline } = getProposalPermissions(proposal, currentUser.id, currentUser.role, canManageAllProposals);
+    if (!canApprove && !canDecline) {
+      return null;
+    }
     return (
-      <section data-tour={tourTarget} className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted-foreground">
-          {listTitle} ({listedProposals.length})
-        </h2>
-        {listedProposals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{emptyMessage}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {listedProposals.map((proposal) => (
-              <li key={proposal.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedProposalId(proposal.id)}
-                  aria-current={proposal.id === selectedProposalId ? "true" : undefined}
-                  className={cn(
-                    "flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left text-sm transition-colors hover:bg-muted",
-                    proposal.id === selectedProposalId && "border-primary bg-muted",
-                    !isProposalOpen(proposal) && "text-muted-foreground",
-                  )}
-                >
-                  <ProposalListItemText proposal={proposal} getPersonName={getPersonName} />
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div className="flex gap-2 px-3 py-2">
+        {canApprove && (
+          <Button aria-label={`Approve ${proposal.ticketLabel}`} onClick={() => setOpenDialog({ kind: "approve", proposal })}>
+            <Check aria-hidden />
+            Approve
+          </Button>
         )}
-      </section>
+        {canDecline && (
+          <Button
+            variant="outline"
+            aria-label={`Decline ${proposal.ticketLabel}`}
+            onClick={() => setOpenDialog({ kind: "decline", proposal })}
+          >
+            <X aria-hidden />
+            Decline
+          </Button>
+        )}
+      </div>
     );
   }
 
@@ -439,48 +465,112 @@ export default function ProposalsView() {
 
       {isLoading ? (
         <p data-tour-loading className="text-sm text-muted-foreground">Loading proposals…</p>
+      ) : hasNoProposals ? (
+        <Empty>
+          <EmptyTitle>No proposals yet</EmptyTitle>
+          <p>
+            {canPropose
+              ? "Suggest work and it goes up your reporting chain for approval."
+              : "You're at the top of the chain, so you add cards to the board directly."}
+          </p>
+          {canPropose && (
+            <Button onClick={() => setOpenDialog({ kind: "propose" })}>
+              <Plus aria-hidden />
+              Propose work
+            </Button>
+          )}
+        </Empty>
       ) : (
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
           <div className="flex flex-col gap-6">
-            <div data-tour="proposals-search" className="relative">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                value={searchText}
-                onChange={(event) => setSearchText(event.target.value)}
-                placeholder="Search ticket or title, e.g. NWT-42"
-                aria-label="Search proposals by ticket number or title"
-                className="pl-8"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div data-tour="proposals-search" className="relative min-w-0 grow basis-48">
+                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="search"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  placeholder="Search ticket or title, e.g. NWT-42"
+                  aria-label="Search proposals by ticket number or title"
+                  className="pl-8"
+                />
+              </div>
+              <ProposalStatusFilter statusFilters={statusFilters} onChangeStatusFilters={setStatusFilters} />
+              {isAnyFilterActive && !hasNoMatches && (
+                <Button variant="ghost" onClick={handleClickClearFilters}>
+                  <X aria-hidden />
+                  Clear
+                </Button>
+              )}
             </div>
-            {renderProposalList("Waiting for you", waitingForYou.filter(matchesProposalSearch), "Nothing needs your approval.", "proposals-waiting")}
-            {renderProposalList("Your proposals", yourProposals.filter(matchesProposalSearch), canPropose ? "You haven't proposed anything yet." : "You're at the top of the chain, so you add cards to the board directly.", "proposals-yours")}
-            {renderProposalList("From your team", yourTeamsProposals.filter(matchesProposalSearch), "Nothing else from your team.")}
-            {canManageAllProposals && (
+            {hasNoMatches && (
+              <Empty>
+                <EmptyTitle>No proposals match</EmptyTitle>
+                <Button variant="outline" onClick={handleClickClearFilters}>
+                  <X aria-hidden />
+                  Clear
+                </Button>
+              </Empty>
+            )}
+            <ProposalSection
+              title="Waiting for you"
+              proposals={visibleWaitingForYou}
+              isDefaultOpen
+              isForcedOpen={isFiltering || holdsSelectedProposal(visibleWaitingForYou)}
+              selectedProposalId={selectedProposalId}
+              getPersonName={getPersonName}
+              onSelectProposal={setSelectedProposalId}
+              renderRowActions={renderWaitingRowActions}
+              tourTarget="proposals-waiting"
+            />
+            <ProposalSection
+              title="Your proposals"
+              proposals={visibleYourProposals}
+              isDefaultOpen
+              isForcedOpen={isFiltering || holdsSelectedProposal(visibleYourProposals)}
+              selectedProposalId={selectedProposalId}
+              getPersonName={getPersonName}
+              onSelectProposal={setSelectedProposalId}
+              tourTarget="proposals-yours"
+            />
+            <ProposalSection
+              title="From your team"
+              proposals={visibleYourTeamsProposals}
+              isDefaultOpen={false}
+              isForcedOpen={isFiltering || holdsSelectedProposal(visibleYourTeamsProposals)}
+              selectedProposalId={selectedProposalId}
+              getPersonName={getPersonName}
+              onSelectProposal={setSelectedProposalId}
+            />
+            {canManageAllProposals && adminOtherProposals.length > 0 && (
               <AdminProposalList
-                proposals={adminOtherProposals}
+                proposals={adminProposalsMatchingPage}
+                visibleProposals={visibleAdminProposals}
                 teamMembers={teamMembers}
-                searchText={searchText}
+                proposerFilters={proposerFilters}
+                onChangeProposerFilters={setProposerFilters}
+                isForcedOpen={isFiltering || proposerFilters.length > 0 || holdsSelectedProposal(visibleAdminProposals)}
                 selectedProposalId={selectedProposalId}
+                getPersonName={getPersonName}
                 onSelectProposal={setSelectedProposalId}
               />
             )}
           </div>
           {selectedProposal ? (
-            <>
-              {!isInProposalChain(selectedProposal, currentUser.id) && (
+            <div className="flex flex-col gap-2">
+              {!canManageAllProposals && !isInProposalChain(selectedProposal, currentUser.id) && (
                 <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
                   View only: you&apos;re not in this proposal&apos;s approval chain, so you can read it but not change it.
                 </p>
               )}
               <ProposalDetails
-              proposal={selectedProposal}
-              events={eventsByProposalId[selectedProposal.id]}
-              teamMembers={teamMembers}
-              permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role, canManageAllProposals)}
-              onOpenDialog={setOpenDialog}
+                proposal={selectedProposal}
+                events={eventsByProposalId[selectedProposal.id]}
+                teamMembers={teamMembers}
+                permissions={getProposalPermissions(selectedProposal, currentUser.id, currentUser.role, canManageAllProposals)}
+                onOpenDialog={setOpenDialog}
               />
-            </>
+            </div>
           ) : (
             <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
               Pick a proposal to see its details, approvals and history.
