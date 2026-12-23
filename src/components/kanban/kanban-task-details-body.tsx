@@ -126,6 +126,14 @@ export default function KanbanTaskDetailsBody({
   const visibleAttachmentCount = areAllAttachmentsShown ? task.attachments.length : VISIBLE_ATTACHMENT_COUNT;
   const hiddenAttachmentCount = task ? task.attachments.length - visibleAttachmentCount : 0;
 
+  // Empty sections are left out; what can still be added is offered in one row instead.
+  const canHaveSubtasks = task !== null && !task.parentTaskId;
+  const hasSubtasks = canHaveSubtasks && subtasks.length > 0;
+  const hasHelpers = (task?.helperNames?.length ?? 0) > 0;
+  const canAddFirstSubtask = canHaveSubtasks && !hasSubtasks && taskPermissions?.canEdit === true;
+  const canAddRepeat = !task?.recurrence && taskPermissions?.canEdit === true;
+  const canAddFirstHelper = !hasHelpers && taskPermissions?.canManageHelpers === true;
+
   async function handleSubmitRecurrence(values: KanbanRecurrenceFormValues) {
     if (!task) {
       return;
@@ -287,7 +295,7 @@ export default function KanbanTaskDetailsBody({
         </section>
       )}
 
-      {!task.parentTaskId && (subtasks.length > 0 || taskPermissions.canEdit) && (
+      {hasSubtasks && (
         <section aria-labelledby="task-details-subtasks" className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
             <h3 id="task-details-subtasks" className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -299,32 +307,28 @@ export default function KanbanTaskDetailsBody({
               Add subtask
             </Button>
           </div>
-          {subtasks.length > 0 && <KanbanSubtaskProgress subtaskProgress={getSubtaskProgress(subtasks)} />}
-          {subtasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No subtasks yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-1.5">
-              {subtasks.map((subtask) => (
-                <li key={subtask.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenTask(subtask)}
-                    className="flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                  >
-                    <UserAvatar name={subtask.ownerName} className="size-5 shrink-0" />
-                    <span className="min-w-0 flex-1 break-words">{subtask.title}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {KANBAN_COLUMNS.find((kanbanColumn) => kanbanColumn.status === subtask.status)?.title}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <KanbanSubtaskProgress subtaskProgress={getSubtaskProgress(subtasks)} />
+          <ul className="flex flex-col gap-1.5">
+            {subtasks.map((subtask) => (
+              <li key={subtask.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpenTask(subtask)}
+                  className="flex w-full items-center gap-2 rounded-md border px-3 py-2 text-left text-sm hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <UserAvatar name={subtask.ownerName} className="size-5 shrink-0" />
+                  <span className="min-w-0 flex-1 break-words">{subtask.title}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {KANBAN_COLUMNS.find((kanbanColumn) => kanbanColumn.status === subtask.status)?.title}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
-      {(task.recurrence || taskPermissions.canEdit) && (
+      {task.recurrence && (
         <section aria-labelledby="task-details-repeat" className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <h3 id="task-details-repeat" className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -334,33 +338,22 @@ export default function KanbanTaskDetailsBody({
             {taskPermissions.canEdit && (
               <Button variant="outline" size="sm" onClick={() => setIsRecurrenceDialogOpen(true)}>
                 <Repeat2 aria-hidden />
-                {task.recurrence ? "Change repeat" : "Set repeat"}
+                Change repeat
               </Button>
             )}
           </div>
-          {task.recurrence ? (
-            <p className="text-sm">
-              Repeats {describeRecurrence(task.recurrence.rule, task.recurrence.time)} (US Central).
-              {task.recurrence.nextOccurrenceAt && (
-                <span className="block text-xs text-muted-foreground">
-                  Next: {formatAuditLogTimestamp(task.recurrence.nextOccurrenceAt)}
-                </span>
-              )}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">Doesn&rsquo;t repeat.</p>
-          )}
-          <KanbanRecurrenceDialog
-            taskTitle={task.title}
-            initialRecurrence={task.recurrence ?? null}
-            isOpen={isRecurrenceDialogOpen}
-            onOpenChange={setIsRecurrenceDialogOpen}
-            onSubmit={handleSubmitRecurrence}
-          />
+          <p className="text-sm">
+            Repeats {describeRecurrence(task.recurrence.rule, task.recurrence.time)} (US Central).
+            {task.recurrence.nextOccurrenceAt && (
+              <span className="block text-xs text-muted-foreground">
+                Next: {formatAuditLogTimestamp(task.recurrence.nextOccurrenceAt)}
+              </span>
+            )}
+          </p>
         </section>
       )}
 
-      {(taskPermissions.canManageHelpers || (task.helperNames?.length ?? 0) > 0) && (
+      {hasHelpers && (
         <section aria-labelledby="task-details-helpers" className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <h3 id="task-details-helpers" className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -374,42 +367,71 @@ export default function KanbanTaskDetailsBody({
               </Button>
             )}
           </div>
-          {task.helperNames && task.helperNames.length > 0 ? (
-            <>
-              <ul className="flex flex-col gap-1.5">
-                {task.helperNames.map((helperName) => (
-                  <li key={helperName} className="flex items-center gap-2 text-sm">
-                    <UserAvatar name={helperName} className="size-5 shrink-0" />
-                    <PersonName name={helperName} />
-                  </li>
-                ))}
-              </ul>
-              <p className="text-xs text-muted-foreground">
-                Every helper can:{" "}
-                {(task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS).length === 0
-                  ? "nothing yet."
-                  : (task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS)
-                      .map(
-                        (operation) =>
-                          KANBAN_HELPER_OPERATION_OPTIONS.find((option) => option.value === operation)?.label ??
-                          operation,
-                      )
-                      .join(", ")
-                      .toLowerCase()}
-                .
-              </p>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">No helpers yet.</p>
-          )}
-          {taskPermissions.canManageHelpers && (
-            <KanbanCardHelpersDialog
-              task={task}
-              isOpen={isHelpersDialogOpen}
-              onOpenChange={setIsHelpersDialogOpen}
-            />
-          )}
+          <ul className="flex flex-col gap-1.5">
+            {task.helperNames?.map((helperName) => (
+              <li key={helperName} className="flex items-center gap-2 text-sm">
+                <UserAvatar name={helperName} className="size-5 shrink-0" />
+                <PersonName name={helperName} />
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            Every helper can:{" "}
+            {(task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS).length === 0
+              ? "nothing yet."
+              : (task.helperOperations ?? DEFAULT_KANBAN_HELPER_OPERATIONS)
+                  .map(
+                    (operation) =>
+                      KANBAN_HELPER_OPERATION_OPTIONS.find((option) => option.value === operation)?.label ??
+                      operation,
+                  )
+                  .join(", ")
+                  .toLowerCase()}
+            .
+          </p>
         </section>
+      )}
+
+      {(canAddFirstSubtask || canAddRepeat || canAddFirstHelper) && (
+        <section aria-labelledby="task-details-add" className="flex flex-col gap-2">
+          <h3 id="task-details-add" className="text-xs text-muted-foreground">
+            Add to this ticket
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {canAddFirstSubtask && (
+              <Button variant="outline" size="sm" onClick={() => onClickAddSubtask(task)}>
+                <ListTree aria-hidden />
+                Subtask
+              </Button>
+            )}
+            {canAddRepeat && (
+              <Button variant="outline" size="sm" onClick={() => setIsRecurrenceDialogOpen(true)}>
+                <Repeat2 aria-hidden />
+                Repeat
+              </Button>
+            )}
+            {canAddFirstHelper && (
+              <Button variant="outline" size="sm" onClick={() => setIsHelpersDialogOpen(true)}>
+                <UserPlus aria-hidden />
+                Helpers
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Outside their sections, which are hidden until there is something to show. */}
+      {taskPermissions.canEdit && (
+        <KanbanRecurrenceDialog
+          taskTitle={task.title}
+          initialRecurrence={task.recurrence ?? null}
+          isOpen={isRecurrenceDialogOpen}
+          onOpenChange={setIsRecurrenceDialogOpen}
+          onSubmit={handleSubmitRecurrence}
+        />
+      )}
+      {taskPermissions.canManageHelpers && (
+        <KanbanCardHelpersDialog task={task} isOpen={isHelpersDialogOpen} onOpenChange={setIsHelpersDialogOpen} />
       )}
 
       {!task.parentTaskId && subtasks.length > 0 && <KanbanSubtaskToday subtasks={subtasks} onOpenTask={onOpenTask} />}
