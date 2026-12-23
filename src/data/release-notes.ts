@@ -1,4 +1,4 @@
-import { AtSign, BellRing, Bold, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Mail, Repeat, ScrollText, Send, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
+import { AppWindow, AtSign, BellRing, Bold, CalendarClock, CalendarOff, CircleCheck, Info, KeyRound, Mail, Repeat, ScrollText, Send, FileClock, FileText, Link2, ShieldCheck, UserCheck, UsersRound, Volume2 } from "lucide-react";
 import type { ReleaseNotesEntry } from "@/types/release-notes";
 
 /**
@@ -8,8 +8,32 @@ import type { ReleaseNotesEntry } from "@/types/release-notes";
 export const RELEASE_NOTES: ReleaseNotesEntry[] = [
   {
     version: "0.18.0",
-    date: "2026-12-23",
+    date: "2026-12-24",
     notes: [
+      {
+        Icon: AppWindow,
+        title: "Open tickets in a pop-up",
+        description:
+          "Prefer a bigger view? Under Settings, Board, \"How tickets open\", choose Pop-up. The heading stays in place and each side scrolls on its own. Phones still use the bottom drawer.",
+      },
+      {
+        Icon: FileClock,
+        title: "Unsaved text is kept",
+        description:
+          "If you leave a card edit or an update half written, this device keeps it and offers to restore it next time. Signing out clears it.",
+      },
+      {
+        Icon: Link2,
+        title: "Links to open tickets",
+        description:
+          "The address now names the open ticket, so Back closes it, refreshing reopens it and you can paste the address to someone.",
+      },
+      {
+        Icon: FileText,
+        title: "A tidier Proposals page",
+        description:
+          "Sections fold away and empty ones are hidden. Filter by status, and approve or decline straight from the list.",
+      },
       {
         Icon: Bold,
         title: "Formatted descriptions",
