@@ -13,7 +13,7 @@ function ToastList() {
 
   return (
     <Toast.Portal>
-      <Toast.Viewport className="pointer-events-none fixed right-4 bottom-4 left-4 z-[100] flex flex-col items-end gap-2 sm:left-auto sm:w-[26rem]">
+      <Toast.Viewport data-toast-area className="pointer-events-none fixed right-4 bottom-4 left-4 z-[100] flex flex-col items-end gap-2 sm:left-auto sm:w-[26rem]">
         {toasts.map((toast) => {
           const isError = toast.type === "error";
           const StatusIcon = isError ? TriangleAlert : CircleCheck;
