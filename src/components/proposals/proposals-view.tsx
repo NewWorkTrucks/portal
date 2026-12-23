@@ -1,6 +1,6 @@
 "use client";
 
-import { Lightbulb, Plus, Search, X } from "lucide-react";
+import { Check, Lightbulb, Plus, Search, X } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import ProposalApprovalForm from "@/components/forms/proposal-approval-form";
@@ -249,6 +249,34 @@ export default function ProposalsView() {
     return listedProposals.some((proposal) => proposal.id === selectedProposalId);
   }
 
+  function renderWaitingRowActions(proposal: Proposal) {
+    const { canApprove, canDecline } = getProposalPermissions(proposal, currentUser.id, currentUser.role, canManageAllProposals);
+    if (!canApprove && !canDecline) {
+      return null;
+    }
+    return (
+      <div className="flex gap-2 px-3 py-2">
+        {canApprove && (
+          <Button size="sm" aria-label={`Approve ${proposal.ticketLabel}`} onClick={() => setOpenDialog({ kind: "approve", proposal })}>
+            <Check aria-hidden />
+            Approve
+          </Button>
+        )}
+        {canDecline && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Decline ${proposal.ticketLabel}`}
+            onClick={() => setOpenDialog({ kind: "decline", proposal })}
+          >
+            <X aria-hidden />
+            Decline
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   function renderDialogBody(dialog: ProposalDialog) {
     switch (dialog.kind) {
       case "propose":
@@ -493,6 +521,7 @@ export default function ProposalsView() {
               selectedProposalId={selectedProposalId}
               getPersonName={getPersonName}
               onSelectProposal={setSelectedProposalId}
+              renderRowActions={renderWaitingRowActions}
               tourTarget="proposals-waiting"
             />
             <ProposalSection
