@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import KanbanTaskBreadcrumbs from "@/components/kanban/kanban-task-breadcrumbs";
 import KanbanTaskDetailsBody from "@/components/kanban/kanban-task-details-body";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { KanbanTaskDetailsViewProps } from "@/types/kanban-task-details";
@@ -9,6 +10,7 @@ import type { KanbanTaskDetailsViewProps } from "@/types/kanban-task-details";
 export default function KanbanTaskDetailsPopup({ isOpen, onOpenChange, ...bodyProps }: KanbanTaskDetailsViewProps) {
   // Held here because the body unmounts on close. Per card, so another card starts with the short list again.
   const [taskIdWithAllAttachmentsShown, setTaskIdWithAllAttachmentsShown] = useState<string | null>(null);
+  const { task, parentTask, onOpenTask } = bodyProps;
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent
@@ -16,10 +18,16 @@ export default function KanbanTaskDetailsPopup({ isOpen, onOpenChange, ...bodyPr
         className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
       >
         {/* The content scrolls inside, so the X stays in place. isolate keeps the sticky header under the X. */}
-        <div className="isolate min-h-0 overflow-y-auto overscroll-contain">
+        {/* Keyed by card, so opening the parent from the breadcrumb starts at the top. */}
+        <div key={task?.id} className="isolate min-h-0 overflow-y-auto overscroll-contain">
           <KanbanTaskDetailsBody
             {...bodyProps}
             isTwoColumn
+            headerStart={
+              task && parentTask ? (
+                <KanbanTaskBreadcrumbs task={task} parentTask={parentTask} onOpenTask={onOpenTask} />
+              ) : undefined
+            }
             taskIdWithAllAttachmentsShown={taskIdWithAllAttachmentsShown}
             onChangeTaskIdWithAllAttachmentsShown={setTaskIdWithAllAttachmentsShown}
           />
