@@ -34,6 +34,7 @@ import KanbanFilterOwnerFromUrl from "@/components/kanban/kanban-filter-owner-fr
 import KanbanCommandPalette from "@/components/kanban/kanban-command-palette";
 import KanbanTaskCreateDialog from "@/components/kanban/kanban-task-create-dialog";
 import KanbanTaskDetailsPanel from "@/components/kanban/kanban-task-details-panel";
+import KanbanTaskDetailsPopup from "@/components/kanban/kanban-task-details-popup";
 import KanbanTaskEditDialog from "@/components/kanban/kanban-task-edit-dialog";
 import KanbanTaskList from "@/components/kanban/kanban-task-list";
 import KanbanTaskRenameDialog from "@/components/kanban/kanban-task-rename-dialog";
@@ -704,6 +705,10 @@ export default function KanbanBoard() {
   useKeyboardShortcut("search", () => searchInputRef.current?.focus(), areShortcutsEnabled);
   useKeyboardShortcut("new-task", () => openTaskDialog("create", null), areShortcutsEnabled && canCreateTasks);
 
+  // TODO: Read this from the "How tickets open" setting once it exists.
+  const isPopupView: boolean = false;
+  const KanbanTaskDetailsView = isPopupView ? KanbanTaskDetailsPopup : KanbanTaskDetailsPanel;
+
   const stageOperation: KanbanStageOperation | null =
     pendingNoteOperation?.kind === "move" || pendingNoteOperation?.kind === "daily-update"
       ? pendingNoteOperation
@@ -911,7 +916,7 @@ export default function KanbanBoard() {
         isOpen={isCardActionsDialogOpen && cardActionsTask !== null}
         onOpenChange={setIsCardActionsDialogOpen}
       />
-      <KanbanTaskDetailsPanel
+      <KanbanTaskDetailsView
         task={detailsTask}
         taskActions={detailsPanelTaskActions}
         parentTask={detailsParentTask}
