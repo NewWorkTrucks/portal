@@ -6,7 +6,6 @@ import RelativeDate from "@/components/relative-date";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import UserAvatar from "@/components/user-avatar";
-import { getDesktopBridge } from "@/lib/desktop-app";
 import { cn } from "@/lib/utils";
 import type { ActivityReceipt, ActivityReceiptListProps } from "@/types/activity-receipt";
 
@@ -75,14 +74,11 @@ export default function KanbanActivityReceipt({
       return;
     }
 
-    // The Mac app isn't throttled, so a hidden window still says "visible": it needs focus too.
-    const isDesktopApp = getDesktopBridge() !== null;
     let isOnScreen = false;
     let seenTimer: ReturnType<typeof setTimeout> | null = null;
 
     function updateSeenTimer() {
-      const isBeingViewed =
-        isOnScreen && document.visibilityState === "visible" && (!isDesktopApp || document.hasFocus());
+      const isBeingViewed = isOnScreen && document.visibilityState === "visible";
       if (isBeingViewed && seenTimer === null) {
         seenTimer = setTimeout(() => onSeen(activityId), SEEN_AFTER_ON_SCREEN_MS);
       } else if (!isBeingViewed && seenTimer !== null) {
@@ -97,16 +93,10 @@ export default function KanbanActivityReceipt({
     });
     intersectionObserver.observe(seenMarker);
     document.addEventListener("visibilitychange", updateSeenTimer);
-    if (isDesktopApp) {
-      window.addEventListener("focus", updateSeenTimer);
-      window.addEventListener("blur", updateSeenTimer);
-    }
 
     return () => {
       intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", updateSeenTimer);
-      window.removeEventListener("focus", updateSeenTimer);
-      window.removeEventListener("blur", updateSeenTimer);
       if (seenTimer !== null) {
         clearTimeout(seenTimer);
       }
