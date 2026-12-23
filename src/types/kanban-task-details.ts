@@ -28,3 +28,10 @@ export type KanbanTaskDetailsBodyProps = KanbanTaskDetailsContentProps & {
   taskIdWithAllAttachmentsShown: string | null;
   onChangeTaskIdWithAllAttachmentsShown: Dispatch<SetStateAction<string | null>>;
 };
+
+export type KanbanTaskBreadcrumbsProps = {
+  /** The open subtask. */
+  task: KanbanTask;
+  parentTask: KanbanTask;
+  onOpenTask: (task: KanbanTask) => void;
+};
