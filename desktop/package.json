@@ -16,6 +16,7 @@
     "productName": "FFL Portal",
     "files": [
       "main.js",
+      "preload.js",
       "settings.js",
       "navigation.js",
       "offline.html"

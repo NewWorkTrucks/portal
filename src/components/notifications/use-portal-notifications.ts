@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/components/current-user-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { MOCK_NOTIFICATIONS } from "@/data/mock-notifications";
 import { readNotificationSoundPreferences } from "@/hooks/use-notification-sound-preferences";
+import { showDesktopNotifications } from "@/lib/desktop-app";
 import { playSoundForNewNotifications } from "@/lib/notification-sound-player";
 import { findNewNotifications } from "@/lib/notification-sounds";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
@@ -61,6 +62,7 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
       const arrived = seenIds ? findNewNotifications(notificationsState.notifications, seenIds) : [];
       seenIdsRef.current = new Set([...(seenIds ?? []), ...notificationsState.notifications.map(({ id }) => id)]);
       void playSoundForNewNotifications(arrived, readNotificationSoundPreferences());
+      showDesktopNotifications(arrived);
     } catch (error) {
       // A background refresh: keep what's shown and try again on the next change.
       console.error("Couldn't load notifications", error);
@@ -126,7 +128,12 @@ export function usePortalNotifications(): PortalNotificationsHookValue {
         },
         () => void loadNotifications(),
       )
-      .subscribe();
+      // Reports SUBSCRIBED again after every rejoin, which catches up after sleep or a dropped connection.
+      .subscribe((subscriptionStatus) => {
+        if (subscriptionStatus === "SUBSCRIBED") {
+          void loadNotifications();
+        }
+      });
 
     return () => {
       void supabase.removeChannel(realtimeChannel);

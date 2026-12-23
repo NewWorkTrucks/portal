@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, Menu, Notification, screen, session, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, Menu, Notification, screen, session, shell } = require("electron");
 const path = require("node:path");
 const { classifyUrl } = require("./navigation");
 const { readSettings, writeSettings } = require("./settings");
@@ -16,6 +16,7 @@ const ABORTED_LOAD_ERROR_CODE = -3;
 // Held at file level so they are not garbage-collected while still on screen.
 let mainWindow = null;
 let testNotification = null;
+const shownNotifications = new Set();
 let isQuitting = false;
 
 // Saved bounds are dropped when their display is gone, so the window can't open off screen.
@@ -101,6 +102,48 @@ function handleCloseMainWindow(event) {
   mainWindow.hide();
 }
 
+// Only the portal's own pages may use the bridge. The offline page has it too, and is refused.
+function isSentByPortal(event) {
+  return event.senderFrame?.origin === PORTAL_ORIGIN;
+}
+
+function handleShowNotification(event, notification) {
+  if (!isSentByPortal(event)) return;
+  const { id, title, body } = notification ?? {};
+  if (typeof id !== "string" || typeof title !== "string" || typeof body !== "string") return;
+  if (!readSettings().isNotificationsEnabled) return;
+  // The portal plays its own sound.
+  const shownNotification = new Notification({ title, body, silent: true });
+  shownNotifications.add(shownNotification);
+  shownNotification.on("click", () => {
+    shownNotifications.delete(shownNotification);
+    showMainWindow();
+    mainWindow?.webContents.send("desktop:notification-click", id);
+  });
+  shownNotification.on("close", () => shownNotifications.delete(shownNotification));
+  shownNotification.on("failed", (_event, error) => {
+    shownNotifications.delete(shownNotification);
+    console.error("macOS refused a notification", error);
+  });
+  shownNotification.show();
+}
+
+function handleSetUnreadCount(event, unreadCount) {
+  if (!isSentByPortal(event)) return;
+  if (!Number.isInteger(unreadCount) || unreadCount < 0) return;
+  app.setBadgeCount(unreadCount);
+}
+
+// A full load or the offline page drops the old count; a signed-in page sets it again.
+function handleDidNavigate() {
+  app.setBadgeCount(0);
+}
+
+function setIpcHandlers() {
+  ipcMain.on("desktop:show-notification", handleShowNotification);
+  ipcMain.on("desktop:set-unread-count", handleSetUnreadCount);
+}
+
 function createMainWindow() {
   mainWindow = new BrowserWindow({
     ...getRestoredWindowBounds(),
@@ -109,12 +152,14 @@ function createMainWindow() {
       sandbox: true,
       nodeIntegration: false,
       backgroundThrottling: false,
+      preload: path.join(__dirname, "preload.js"),
     },
   });
   mainWindow.on("close", handleCloseMainWindow);
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
+  mainWindow.webContents.on("did-navigate", handleDidNavigate);
   mainWindow.webContents.on("will-navigate", handleWillNavigate);
   mainWindow.webContents.on("will-redirect", handleWillRedirect);
   mainWindow.webContents.setWindowOpenHandler(handleWindowOpenRequest);
@@ -238,6 +283,7 @@ function startApp() {
   });
   app.whenReady().then(() => {
     setSessionHandlers();
+    setIpcHandlers();
     setLoginItemOnFirstLaunch();
     setApplicationMenu();
     createMainWindow();
