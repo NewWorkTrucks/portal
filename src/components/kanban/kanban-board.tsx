@@ -36,6 +36,7 @@ import KanbanCommandPalette from "@/components/kanban/kanban-command-palette";
 import KanbanTaskCreateDialog from "@/components/kanban/kanban-task-create-dialog";
 import KanbanTaskDetailsPanel from "@/components/kanban/kanban-task-details-panel";
 import KanbanTaskDetailsPopup from "@/components/kanban/kanban-task-details-popup";
+import KanbanTicketUnavailable from "@/components/kanban/kanban-ticket-unavailable";
 import KanbanTaskEditDialog from "@/components/kanban/kanban-task-edit-dialog";
 import KanbanTaskList from "@/components/kanban/kanban-task-list";
 import KanbanTaskRenameDialog from "@/components/kanban/kanban-task-rename-dialog";
@@ -62,10 +63,10 @@ import {
 } from "@/lib/kanban";
 import { isSameRecurrence } from "@/lib/kanban-recurrence";
 import { celebrateCardDone } from "@/lib/confetti";
-import { showErrorToast } from "@/lib/toast";
 import { countActiveKanbanTaskFilters, filterKanbanTasksByStatus } from "@/lib/kanban-filters";
 import { getTaskReviewerName, isTaskPartOfUsersWork } from "@/lib/kanban-permissions";
 import { getNextApproverName } from "@/lib/kanban-review";
+import { showErrorToast } from "@/lib/toast";
 import type { KanbanAttachment } from "@/types/attachment";
 import type { KanbanTaskFilters } from "@/types/kanban-filters";
 import type { KanbanDailyUpdate, KanbanStageTransition } from "@/types/kanban-stages";
@@ -81,6 +82,7 @@ import type {
   KanbanTaskFormValues,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import type { TicketUnavailableReason, UnavailableTicket } from "@/types/ticket-links";
 
 const POINTER_ACTIVATION_DISTANCE_PX = 5;
 // Long enough for the stage and card entrance to finish on a seven-stage board.
@@ -152,6 +154,8 @@ export default function KanbanBoard() {
   const [isShowingAllOfOwner, setIsShowingAllOfOwner] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isShortcutListOpen, setIsShortcutListOpen] = useState(false);
+  const [unavailableTicket, setUnavailableTicket] = useState<UnavailableTicket | null>(null);
+  const [isTicketUnavailableOpen, setIsTicketUnavailableOpen] = useState(false);
   const [openDialogKind, setOpenDialogKind] = useState<KanbanTaskDialogKind | null>(null);
   // Kept after a dialog closes so its content doesn't vanish during the exit animation.
   const [dialogTask, setDialogTask] = useState<KanbanTask | null>(null);
@@ -653,6 +657,7 @@ export default function KanbanBoard() {
     setIsCardActionsDialogOpen(false);
     setIsCommandPaletteOpen(false);
     setIsShortcutListOpen(false);
+    setIsTicketUnavailableOpen(false);
   }
 
   function openDetailsPanelFromUrl(task: KanbanTask) {
@@ -665,12 +670,19 @@ export default function KanbanBoard() {
     setIsDetailsPanelOpen(false);
   }
 
-  // TODO: Task 7 replaces this toast with the not-found message over the board.
-  function handleTicketUnavailable(ticketLabel: string) {
-    showErrorToast(`${ticketLabel} couldn't be opened`, {
-      description:
-        "It isn't on a board you can see. It may have been archived or removed, or you may not have access. Ask the person who shared it.",
-    });
+  function handleTicketUnavailable(ticketLabel: string, reason: TicketUnavailableReason) {
+    // Missing or off limits can't be told apart here, so this stays a toast that leaves the board alone.
+    if (reason === "unavailable") {
+      showErrorToast(`${ticketLabel} couldn't be opened`, {
+        description:
+          "It isn't on a board you can see. It may have been archived or removed, or you may not have access. Ask the person who shared it.",
+      });
+      return;
+    }
+    // A dialog may have been opened while the ticket was being looked up.
+    closeDetailsPanelFromUrl();
+    setUnavailableTicket({ label: ticketLabel, reason });
+    setIsTicketUnavailableOpen(true);
   }
 
   function handleClickAddSubtask(parentTask: KanbanTask) {
@@ -961,6 +973,11 @@ export default function KanbanBoard() {
         taskActions={kanbanTaskActions}
         isOpen={isCardActionsDialogOpen && cardActionsTask !== null}
         onOpenChange={setIsCardActionsDialogOpen}
+      />
+      <KanbanTicketUnavailable
+        ticket={unavailableTicket}
+        isOpen={isTicketUnavailableOpen}
+        onOpenChange={setIsTicketUnavailableOpen}
       />
       <KanbanTaskDetailsView
         task={detailsTask}

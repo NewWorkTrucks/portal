@@ -9,7 +9,7 @@ import { findTaskById } from "@/lib/kanban";
 import { TICKET_PARAM } from "@/lib/ticket-links";
 import { showErrorToast, showRequestErrorToast } from "@/lib/toast";
 import type { KanbanTask } from "@/types/kanban";
-import type { KanbanOpenTaskFromUrlProps, PendingTicket } from "@/types/ticket-links";
+import type { KanbanOpenTaskFromUrlProps, PendingTicket, TicketUnavailableReason } from "@/types/ticket-links";
 
 const BOARD_PATH = "/kanban";
 const TASK_ID_PARAM = "task";
@@ -84,10 +84,10 @@ export default function KanbanOpenTaskFromUrl({
     lastSyncedRef.current.urlTicket = null;
   }
 
-  function giveUpOnPendingTicket(ticketLabel: string) {
+  function giveUpOnPendingTicket(ticketLabel: string, reason: TicketUnavailableReason) {
     pendingTicketRef.current = null;
     removeTicketFromUrl();
-    onTicketUnavailable(ticketLabel);
+    onTicketUnavailable(ticketLabel, reason);
   }
 
   function lookUpPendingTicket(pendingTicket: PendingTicket) {
@@ -137,7 +137,7 @@ export default function KanbanOpenTaskFromUrl({
     if (switchedToBusinessId) {
       // Its business has loaded and the card still isn't there.
       if (switchedToBusinessId === currentBusiness.id) {
-        giveUpOnPendingTicket(label);
+        giveUpOnPendingTicket(label, "unavailable");
       }
       return;
     }
@@ -148,16 +148,26 @@ export default function KanbanOpenTaskFromUrl({
       });
       return;
     }
-    if (
-      lookup.status === "found" &&
-      lookup.businessId !== currentBusiness.id &&
-      availableBusinesses.some((business) => business.id === lookup.businessId)
-    ) {
+    if (lookup.status === "no-access") {
+      giveUpOnPendingTicket(label, "no-access");
+      return;
+    }
+    if (lookup.status === "not-found") {
+      giveUpOnPendingTicket(label, lookup.isAccessUnknown ? "unavailable" : "missing");
+      return;
+    }
+    // Sample data can find a ticket of a business the person isn't in; the database never does.
+    if (!availableBusinesses.some((business) => business.id === lookup.businessId)) {
+      giveUpOnPendingTicket(label, "no-access");
+      return;
+    }
+    if (lookup.businessId !== currentBusiness.id) {
       pendingTicket.switchedToBusinessId = lookup.businessId;
       selectBusiness(lookup.businessId);
       return;
     }
-    giveUpOnPendingTicket(label);
+    // It exists but isn't on the loaded board, such as an archived card.
+    giveUpOnPendingTicket(label, "unavailable");
   }
 
   /** The address changed without the board doing it: Back, Forward, a link or a page load. */

@@ -1,6 +1,21 @@
 import type { TicketLookup } from "@/api/tickets";
 import type { KanbanTask, KanbanTasksByStatus } from "@/types/kanban";
 
+/** "unavailable" is for when it can't be told whether the ticket is missing or off limits. */
+export type TicketUnavailableReason = "missing" | "no-access" | "unavailable";
+
+export type UnavailableTicket = {
+  label: string;
+  reason: TicketUnavailableReason;
+};
+
+export type KanbanTicketUnavailableProps = {
+  /** The last ticket that couldn't be opened; kept after closing so the dialog can animate out. */
+  ticket: UnavailableTicket | null;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+};
+
 export type KanbanOpenTaskFromUrlProps = {
   tasksByStatus: KanbanTasksByStatus;
   /** The cards are loaded and belong to the business now picked. */
@@ -10,7 +25,7 @@ export type KanbanOpenTaskFromUrlProps = {
   onOpenTask: (task: KanbanTask) => void;
   onCloseTask: () => void;
   /** The address names a ticket that can't be shown on any board this person has. */
-  onTicketUnavailable: (ticketLabel: string) => void;
+  onTicketUnavailable: (ticketLabel: string, reason: TicketUnavailableReason) => void;
 };
 
 /** A ticket named in the address that isn't on the board yet. */

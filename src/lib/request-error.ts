@@ -21,17 +21,22 @@ function readErrorField(requestError: unknown, fieldName: "code" | "message"): s
   return "";
 }
 
+/** True when the database doesn't have the function or table that was asked for yet. */
+export function isMissingDatabaseObjectError(requestError: unknown): boolean {
+  return MISSING_DATABASE_OBJECT_CODES.has(readErrorField(requestError, "code"));
+}
+
+function isPortalServerRefusal(requestError: unknown): boolean {
+  const { name, status } = (requestError ?? {}) as { name?: unknown; status?: unknown };
+  return name === "PortalApiError" && typeof status === "number" && status >= 400 && status < 500;
+}
+
 /**
  * Turns a failed request into a plain-language cause and next step. `failedAction` finishes
  * "Couldn't …" for errors with no better explanation, e.g. "load the board" or "post your
  * comment". The raw code and message stay in technicalDetails so the development lead can
  * still trace it.
  */
-function isPortalServerRefusal(requestError: unknown): boolean {
-  const { name, status } = (requestError ?? {}) as { name?: unknown; status?: unknown };
-  return name === "PortalApiError" && typeof status === "number" && status >= 400 && status < 500;
-}
-
 export function describeRequestError(requestError: unknown, failedAction: string): RequestErrorDescription {
   const errorCode = readErrorField(requestError, "code");
   const errorMessage = readErrorField(requestError, "message") || String(requestError);
