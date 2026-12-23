@@ -247,7 +247,7 @@ export type ProposalStatusFilterProps = {
 };
 
 export type AdminProposalListProps = {
-  /** Proposals outside the admin's own chain, before any filter. */
+  /** Proposals outside the admin's own chain that match the search and status, for the proposer options. */
   proposals: Proposal[];
   /** The ones left after the search, status and proposer filters. */
   visibleProposals: Proposal[];

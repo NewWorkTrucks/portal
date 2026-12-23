@@ -34,8 +34,9 @@ export default function AdminProposalList({
     [proposals],
   );
   const proposerOptions = useMemo(
-    () => teamMembers.filter((teamMember) => proposerIdsInList.has(teamMember.id)),
-    [teamMembers, proposerIdsInList],
+    // Ticked people stay listed, so they can always be unticked.
+    () => teamMembers.filter((teamMember) => proposerIdsInList.has(teamMember.id) || proposerFilters.includes(teamMember.id)),
+    [teamMembers, proposerIdsInList, proposerFilters],
   );
 
   return (

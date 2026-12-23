@@ -125,9 +125,9 @@ export default function ProposalsView() {
   const visibleWaitingForYou = waitingForYou.filter(matchesPageFilters);
   const visibleYourProposals = yourProposals.filter(matchesPageFilters);
   const visibleYourTeamsProposals = yourTeamsProposals.filter(matchesPageFilters);
-  const visibleAdminProposals = adminOtherProposals.filter(
-    (proposal) =>
-      matchesPageFilters(proposal) && (proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById)),
+  const adminProposalsMatchingPage = adminOtherProposals.filter(matchesPageFilters);
+  const visibleAdminProposals = adminProposalsMatchingPage.filter(
+    (proposal) => proposerFilters.length === 0 || proposerFilters.includes(proposal.proposedById),
   );
   const hasNoProposals =
     waitingForYou.length + yourProposals.length + yourTeamsProposals.length + adminOtherProposals.length === 0;
@@ -257,7 +257,7 @@ export default function ProposalsView() {
     return (
       <div className="flex gap-2 px-3 py-2">
         {canApprove && (
-          <Button size="sm" aria-label={`Approve ${proposal.ticketLabel}`} onClick={() => setOpenDialog({ kind: "approve", proposal })}>
+          <Button aria-label={`Approve ${proposal.ticketLabel}`} onClick={() => setOpenDialog({ kind: "approve", proposal })}>
             <Check aria-hidden />
             Approve
           </Button>
@@ -265,7 +265,6 @@ export default function ProposalsView() {
         {canDecline && (
           <Button
             variant="outline"
-            size="sm"
             aria-label={`Decline ${proposal.ticketLabel}`}
             onClick={() => setOpenDialog({ kind: "decline", proposal })}
           >
@@ -545,7 +544,7 @@ export default function ProposalsView() {
             />
             {canManageAllProposals && adminOtherProposals.length > 0 && (
               <AdminProposalList
-                proposals={adminOtherProposals}
+                proposals={adminProposalsMatchingPage}
                 visibleProposals={visibleAdminProposals}
                 teamMembers={teamMembers}
                 proposerFilters={proposerFilters}
