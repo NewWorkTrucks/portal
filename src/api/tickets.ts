@@ -53,5 +53,9 @@ export async function findTicket(ticketLabel: string, dataMode: DataMode): Promi
     }
     throw existsError;
   }
+  // Null means the database won't say, as for a proposal's number.
+  if (ticketExists === null) {
+    return { status: "not-found", isAccessUnknown: true };
+  }
   return { status: ticketExists ? "no-access" : "not-found" };
 }
