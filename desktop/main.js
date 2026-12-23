@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, Notification } = require("electron");
+const { app, BrowserWindow, dialog, Menu, Notification } = require("electron");
 const { readSettings, writeSettings } = require("./settings");
 
 const PRODUCTION_PORTAL_URL = "https://portal.nwtos.com";
@@ -30,6 +30,19 @@ function handleClickSendTestNotification() {
   testNotification = new Notification({
     title: "FFL Portal",
     body: "Notifications are working on this Mac.",
+  });
+  testNotification.on("show", () => {
+    dialog.showMessageBox({
+      message: "macOS accepted the test notification.",
+      detail: "If no banner appeared, check System Settings, Notifications, FFL Portal, and turn off any Focus such as Do Not Disturb.",
+    });
+  });
+  testNotification.on("failed", (_event, error) => {
+    dialog.showMessageBox({
+      type: "error",
+      message: "macOS refused the notification.",
+      detail: `Move FFL Portal to Applications, quit it, open it from there and try again.\n\nTechnical details: ${error}`,
+    });
   });
   testNotification.show();
 }
