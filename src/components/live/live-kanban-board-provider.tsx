@@ -85,6 +85,8 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
   const [loadState, setLoadState] = useState<KanbanBoardLoadState>({ status: "loading" });
   const hasLoadedRef = useRef(false);
+  // Only the newest load may update the board: a slow one for the previous business can finish last.
+  const latestLoadNumberRef = useRef(0);
   const [tasksByStatus, setTasksByStatus] = useState<KanbanTasksByStatus>(() => groupTasksByStatus([]));
   const [archivedTasks, setArchivedTasks] = useState<ArchivedKanbanTask[]>([]);
   const [auditLogEntries, setAuditLogEntries] = useState<readonly KanbanAuditLogEntry[]>([]);
@@ -116,6 +118,7 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       return;
     }
 
+    const loadNumber = ++latestLoadNumberRef.current;
     const businessId = currentBusiness.id;
     const boardBusinessIds = boardBusinessIdsKey.split(",");
     const [tasksResult, activityResult, attachmentsResult, groupsResult, groupMembersResult, helpersResult] =
@@ -144,6 +147,9 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       groupsResult.error ??
       groupMembersResult.error ??
       helpersResult.error;
+    if (loadNumber !== latestLoadNumberRef.current) {
+      return;
+    }
     if (loadError) {
       // Cards that already loaded stay on screen, with a toast. Otherwise, the board shows the error.
       if (hasLoadedRef.current) {
@@ -191,6 +197,10 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
       showRequestErrorToast(standInError, "load who is standing in");
       return [];
     });
+    // Checked again: a newer load may have started during the requests above.
+    if (loadNumber !== latestLoadNumberRef.current) {
+      return;
+    }
     const standIns = toStandIns(standInRows, teamMembers);
     const tasks = taskRows.map((taskRow) => {
       const task = toKanbanTask(
@@ -595,7 +605,6 @@ export default function LiveKanbanBoardProvider({ children }: LiveKanbanBoardPro
 
   useEffect(() => {
     // Initial load for this business, then realtime reloads (RLS filters what arrives).
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loading external data on mount
     void loadBoard();
 
     if (!supabase) {
