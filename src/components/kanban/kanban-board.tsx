@@ -19,7 +19,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { BellRing, Command, History, Lock, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { useIsPhoneViewport } from "@/hooks/use-is-phone-viewport";
 import { useRecordActivity } from "@/hooks/use-record-activity";
@@ -130,7 +130,7 @@ export default function KanbanBoard() {
     approveReviewStep,
   } = useKanbanBoard();
   const recordActivity = useRecordActivity();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
   const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope, ticketView } = useDevicePreferences();
   const isPhoneViewport = useIsPhoneViewport();
   const dndContextId = useId();

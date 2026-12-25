@@ -28,7 +28,7 @@ import PersonName from "@/components/people/person-name";
 import { type ReactNode, useState } from "react";
 import AttachmentPicker from "@/components/attachment-picker";
 import AttachmentGrid from "@/components/attachments/attachment-grid";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { DEFAULT_KANBAN_HELPER_OPERATIONS, KANBAN_HELPER_OPERATION_OPTIONS } from "@/constants/kanban-helper-operations";
 import KanbanApprovalSection from "@/components/kanban/kanban-approval-section";
@@ -104,7 +104,7 @@ export default function KanbanTaskDetailsBody({
 }: KanbanTaskDetailsBodyProps) {
   const { mentionables, getTaskPermissions, assignableTeamMembers, setTaskRecurrence, auditLogEntries, teamMembers } =
     useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   const [isRecurrenceDialogOpen, setIsRecurrenceDialogOpen] = useState(false);
   const [isHelpersDialogOpen, setIsHelpersDialogOpen] = useState(false);

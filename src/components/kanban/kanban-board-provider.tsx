@@ -15,7 +15,7 @@ import {
   updateKanbanTask,
   uploadKanbanAttachments,
 } from "@/api/kanban";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { MAX_ATTACHMENT_SIZE_BYTES } from "@/constants/attachments";
 import { KANBAN_ROLE_DEFINITIONS } from "@/constants/kanban-role-capabilities";
 import { KANBAN_CREATABLE_STATUSES } from "@/constants/kanban-stages";
@@ -93,7 +93,7 @@ export function KanbanBoardProvider({ initialTasks, children }: KanbanBoardProvi
     isSimulatingUser,
     currentBusiness,
     hasPermission,
-  } = useCurrentUser();
+  } = useKanbanIdentity();
   const boardBusinesses = useBoardBusinesses();
   const { standIns } = useStandIns();
 

@@ -26,7 +26,7 @@ import {
 import RelativeDate from "@/components/relative-date";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import HintTooltip from "@/components/hint-tooltip";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
@@ -77,7 +77,7 @@ type KanbanCardContentProps = {
 /** Visual body of a card, shared by the in-column card and the drag overlay. */
 export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanCardContentProps) {
   const { mentionables, tasksByStatus } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
   const { isLowSpecModeOn, boardCardDetail } = useDevicePreferences();
   const boardBusinesses = useBoardBusinesses();
 

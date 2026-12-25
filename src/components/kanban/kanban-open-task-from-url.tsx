@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { findTicket } from "@/api/tickets";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useDataMode } from "@/components/data-mode-provider";
 import { findTaskById } from "@/lib/kanban";
 import { TICKET_PARAM } from "@/lib/ticket-links";
@@ -52,7 +52,7 @@ export default function KanbanOpenTaskFromUrl({
   onCloseTask,
   onTicketUnavailable,
 }: KanbanOpenTaskFromUrlProps) {
-  const { currentBusiness, availableBusinesses, selectBusiness } = useCurrentUser();
+  const { currentBusiness, availableBusinesses, selectBusiness } = useKanbanIdentity();
   const { dataMode } = useDataMode();
   const searchParams = useSearchParams();
   const ticketParam = searchParams.get(TICKET_PARAM);
