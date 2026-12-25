@@ -1,4 +1,4 @@
-import type { TicketLookup } from "@/api/tickets";
+import type { TicketLookup } from "@/types/ticket-lookup";
 import type { KanbanTask, KanbanTasksByStatus } from "@/types/kanban";
 
 /** "unavailable" is for when it can't be told whether the ticket is missing or off limits. */

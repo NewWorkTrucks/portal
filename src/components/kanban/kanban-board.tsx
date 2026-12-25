@@ -22,7 +22,7 @@ import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } fr
 import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { useIsPhoneViewport } from "@/hooks/use-is-phone-viewport";
-import { useRecordActivity } from "@/hooks/use-record-activity";
+import { useKanbanDataClient } from "@/components/kanban/kanban-data-client-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { KanbanCardContent } from "@/components/kanban/kanban-card";
 import KanbanBoardFilters from "@/components/kanban/kanban-board-filters";
@@ -129,7 +129,7 @@ export default function KanbanBoard() {
     reloadBoard,
     approveReviewStep,
   } = useKanbanBoard();
-  const recordActivity = useRecordActivity();
+  const { recordActivity } = useKanbanDataClient();
   const { currentUser } = useKanbanIdentity();
   const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope, ticketView } = useDevicePreferences();
   const isPhoneViewport = useIsPhoneViewport();
