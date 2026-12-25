@@ -19,10 +19,10 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { BellRing, Command, History, Lock, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import { useIsPhoneViewport } from "@/hooks/use-is-phone-viewport";
-import { useRecordActivity } from "@/hooks/use-record-activity";
+import { useKanbanDataClient } from "@/components/kanban/kanban-data-client-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { KanbanCardContent } from "@/components/kanban/kanban-card";
 import KanbanBoardFilters from "@/components/kanban/kanban-board-filters";
@@ -82,6 +82,7 @@ import type {
   KanbanTaskFormValues,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import type { KanbanBoardProps } from "@/types/kanban-command";
 import type { TicketUnavailableReason, UnavailableTicket } from "@/types/ticket-links";
 
 const POINTER_ACTIVATION_DISTANCE_PX = 5;
@@ -101,7 +102,7 @@ const SCREEN_READER_INSTRUCTIONS = {
 
 const LOADING_ROW_KEYS = ["first", "second", "third", "fourth"];
 
-export default function KanbanBoard() {
+export default function KanbanBoard({ navigationGroups }: KanbanBoardProps) {
   const {
     teamMembers,
     mentionables,
@@ -129,8 +130,8 @@ export default function KanbanBoard() {
     reloadBoard,
     approveReviewStep,
   } = useKanbanBoard();
-  const recordActivity = useRecordActivity();
-  const { currentUser } = useCurrentUser();
+  const { recordActivity } = useKanbanDataClient();
+  const { currentUser } = useKanbanIdentity();
   const { isDoneColumnHidden, isLowSpecModeOn, boardCardScope, ticketView } = useDevicePreferences();
   const isPhoneViewport = useIsPhoneViewport();
   const dndContextId = useId();
@@ -961,6 +962,7 @@ export default function KanbanBoard() {
         onClickNewTask={() => openTaskDialog("create", null)}
         onClearFilters={() => handleChangeFilters(EMPTY_KANBAN_TASK_FILTERS)}
         onShowShortcuts={() => setIsShortcutListOpen(true)}
+        navigationGroups={navigationGroups}
       />
       <KeyboardShortcutsDialog
         isOpen={isShortcutListOpen}

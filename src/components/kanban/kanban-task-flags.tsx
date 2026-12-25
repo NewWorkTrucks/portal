@@ -1,13 +1,13 @@
 "use client";
 
 import { BellRing, ClockAlert, CornerUpLeft } from "lucide-react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { toPlainNoteText } from "@/lib/rich-note";
 import type { KanbanTaskFlagsProps } from "@/types/kanban";
 
 /** What needs someone's attention on a card, shown on the board and in the list view. */
 export default function KanbanTaskFlags({ task }: KanbanTaskFlagsProps) {
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   return (
     <>

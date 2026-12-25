@@ -4,7 +4,7 @@ import { ChevronDown, History, ListTree, MessageCircle, MessageSquareText } from
 import { getTicketDraftKey, readTicketDraft } from "@/lib/ticket-drafts";
 import { useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import KanbanOperationNoteForm from "@/components/forms/kanban-operation-note-form";
 import AttachmentGrid from "@/components/attachments/attachment-grid";
 import KanbanActivityReceipt from "@/components/kanban/kanban-activity-receipt";
@@ -39,7 +39,7 @@ function KanbanTaskActivityEntry({
   onOpenTask,
 }: KanbanTaskActivityEntryProps) {
   const { mentionables } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   const { label } = AUDIT_LOG_ACTION_DISPLAY[auditLogEntry.action];
   // Set when this entry happened on a subtask and is shown in its parent's log (US-5.2).
@@ -112,7 +112,7 @@ function KanbanTaskActivityList({
   onOpenTask,
 }: KanbanTaskActivityListProps) {
   const { addUpdateComment, mentionables } = useKanbanBoard();
-  const { signedInUser } = useCurrentUser();
+  const { signedInUser } = useKanbanIdentity();
 
   const [visibleEntryCount, setVisibleEntryCount] = useState(ACTIVITY_PAGE_SIZE);
   const [commentingOnUpdateId, setCommentingOnUpdateId] = useState<string | null>(null);

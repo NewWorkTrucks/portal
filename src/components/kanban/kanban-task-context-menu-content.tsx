@@ -12,7 +12,7 @@ import {
   UserRoundPen,
   Link2,
 } from "lucide-react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { hasDailyUpdateToday } from "@/lib/daily-tasks";
 import {
@@ -36,7 +36,7 @@ import { getApproveLabel } from "@/lib/kanban-review";
 /** The right-click menu for a task, shared by board cards and list rows. */
 export default function KanbanTaskContextMenuContent({ task, taskActions }: KanbanTaskMenuProps) {
   const { getTaskPermissions, assignableTeamMembers, auditLogEntries, teamMembers } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   const taskPermissions = getTaskPermissions(task);
   const hasPostedDailyUpdateToday = hasDailyUpdateToday(task.id, auditLogEntries);

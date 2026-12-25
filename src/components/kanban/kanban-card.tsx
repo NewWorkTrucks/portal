@@ -26,7 +26,7 @@ import {
 import RelativeDate from "@/components/relative-date";
 import { ContextMenu, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useDevicePreferences } from "@/components/device-preferences-provider";
 import HintTooltip from "@/components/hint-tooltip";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
@@ -39,7 +39,6 @@ import MentionText from "@/components/mention-text";
 import { toPlainNoteText } from "@/lib/rich-note";
 import UserAvatar from "@/components/user-avatar";
 import { KANBAN_PRIORITY_BADGE_CLASS_NAMES } from "@/constants/kanban-task-priorities";
-import { useBoardBusinesses } from "@/hooks/use-board-businesses";
 import { cn } from "@/lib/utils";
 import { findSubtasksOf, formatEstimatedTurnaround, getSubtaskProgress } from "@/lib/kanban";
 import { formatActualDate } from "@/lib/relative-date";
@@ -77,9 +76,8 @@ type KanbanCardContentProps = {
 /** Visual body of a card, shared by the in-column card and the drag overlay. */
 export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanCardContentProps) {
   const { mentionables, tasksByStatus } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser, boardBusinesses } = useKanbanIdentity();
   const { isLowSpecModeOn, boardCardDetail } = useDevicePreferences();
-  const boardBusinesses = useBoardBusinesses();
 
   // Tagged only when the board mixes businesses ("All businesses", G13).
   const taskBusiness =
@@ -243,7 +241,7 @@ export function KanbanCardContent({ task, isOverlay = false, entrance }: KanbanC
 export default function KanbanCard({ task, taskActions, entrance }: KanbanCardProps) {
   const { getTaskPermissions } = useKanbanBoard();
   const { boardCardDetail } = useDevicePreferences();
-  const boardBusinesses = useBoardBusinesses();
+  const { boardBusinesses } = useKanbanIdentity();
   const taskPermissions = getTaskPermissions(task);
   const { attributes, listeners, setNodeRef, transform, transition, active, isDragging } = useSortable({
     id: task.id,

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { KanbanTask } from "@/types/kanban";
+import type { PortalNavigationGroup } from "@/types/portal-navigation";
 import type { KeyboardShortcutId } from "@/types/keyboard-shortcut";
 
 /** One row in the command palette. */
@@ -31,6 +32,8 @@ export type KanbanCommandPaletteProps = {
   onClickNewTask: () => void;
   onClearFilters: () => void;
   onShowShortcuts: () => void;
+  /** The pages this person can open, listed under Go to. */
+  navigationGroups: PortalNavigationGroup[];
 };
 
 export type KanbanCommandListProps = {
@@ -41,4 +44,9 @@ export type KanbanCommandListProps = {
   /** Opens a ticket that isn't on this board, such as one in another business. */
   onOpenTicketLabel: (ticketLabel: string) => void;
   onClose: () => void;
+};
+
+export type KanbanBoardProps = {
+  /** The pages this person can open, for the command palette. */
+  navigationGroups: PortalNavigationGroup[];
 };

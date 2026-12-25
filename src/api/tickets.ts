@@ -3,13 +3,7 @@ import { getCurrentTwoFactorStep } from "@/api/two-factor";
 import { isMissingDatabaseObjectError } from "@/lib/request-error";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser-client";
 import type { DataMode } from "@/types/data-mode";
-
-export type TicketLookup =
-  | { status: "found"; taskId: string; businessId: string }
-  | { status: "signed-out" }
-  | { status: "no-access" }
-  /** isAccessUnknown: the database can't yet tell a missing ticket from one this person can't see. */
-  | { status: "not-found"; isAccessUnknown?: boolean };
+import type { TicketLookup } from "@/types/ticket-lookup";
 
 /**
  * Finds a ticket by its label for a shared link. Signed-out visitors are told to sign in. A ticket that

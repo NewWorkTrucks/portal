@@ -3,7 +3,7 @@
 import { Archive, Bell } from "lucide-react";
 import { useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import RichNoteText from "@/components/rich-note-text";
 import SortableTableHeading from "@/components/sortable-table-heading";
@@ -38,7 +38,7 @@ function getActivitySortValue(auditLogEntry: KanbanAuditLogEntry, sortKey: Kanba
 
 export default function KanbanAuditLog() {
   const { auditLogEntries, archivedTasks, mentionables } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   const [sort, setSort] = useState<TableSort<KanbanAuditLogSortKey>>(null);
 

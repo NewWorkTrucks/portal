@@ -3,7 +3,7 @@
 import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react";
 import { Fragment, type MouseEvent, useMemo, useState } from "react";
 import RelativeDate from "@/components/relative-date";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import KanbanSubtaskOfLabel from "@/components/kanban/kanban-subtask-of-label";
 import KanbanSubtaskProgress from "@/components/kanban/kanban-subtask-progress";
@@ -46,7 +46,7 @@ const TABLE_COLUMNS: TableColumn<KanbanListSortKey>[] = [
 
 function KanbanTaskListRow({ task, taskActions, isNested = false, isContextOnly = false, expansion }: KanbanTaskListRowProps) {
   const { mentionables, tasksByStatus } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   const taskColumn = KANBAN_COLUMNS.find((column) => column.status === task.status);
   const scheduledDate = task.followUpDate ?? task.revisitDate;

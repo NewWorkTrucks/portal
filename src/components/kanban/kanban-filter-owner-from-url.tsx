@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { KANBAN_OWNER_PARAM } from "@/constants/kanban-filters";
 import type { KanbanFilterOwnerFromUrlProps } from "@/types/kanban-filters";
 
@@ -11,7 +11,7 @@ import type { KanbanFilterOwnerFromUrlProps } from "@/types/kanban-filters";
  * from the URL. Rendered inside <Suspense> so the rest of the board can prerender.
  */
 export default function KanbanFilterOwnerFromUrl({ onFilterOwner }: KanbanFilterOwnerFromUrlProps) {
-  const { teamMembers } = useCurrentUser();
+  const { teamMembers } = useKanbanIdentity();
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
