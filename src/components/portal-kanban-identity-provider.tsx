@@ -3,6 +3,7 @@
 import { type ReactNode, useMemo } from "react";
 import { useCurrentUser } from "@/components/current-user-provider";
 import { KanbanIdentityProvider } from "@/components/kanban/kanban-identity-provider";
+import { useBoardBusinesses } from "@/hooks/use-board-businesses";
 import type { KanbanIdentity } from "@/types/kanban-identity";
 
 type PortalKanbanIdentityProviderProps = {
@@ -21,6 +22,7 @@ export function PortalKanbanIdentityProvider({ children }: PortalKanbanIdentityP
     selectBusiness,
     hasPermission,
   } = useCurrentUser();
+  const boardBusinesses = useBoardBusinesses();
 
   const kanbanIdentity: KanbanIdentity = useMemo(
     () => ({
@@ -29,6 +31,7 @@ export function PortalKanbanIdentityProvider({ children }: PortalKanbanIdentityP
       currentUser,
       isSimulatingUser,
       availableBusinesses,
+      boardBusinesses,
       currentBusiness,
       selectBusiness,
       hasPermission,
@@ -39,6 +42,7 @@ export function PortalKanbanIdentityProvider({ children }: PortalKanbanIdentityP
       currentUser,
       isSimulatingUser,
       availableBusinesses,
+      boardBusinesses,
       currentBusiness,
       selectBusiness,
       hasPermission,

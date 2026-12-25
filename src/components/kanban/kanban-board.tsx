@@ -82,6 +82,7 @@ import type {
   KanbanTaskFormValues,
   KanbanTasksByStatus,
 } from "@/types/kanban";
+import type { KanbanBoardProps } from "@/types/kanban-command";
 import type { TicketUnavailableReason, UnavailableTicket } from "@/types/ticket-links";
 
 const POINTER_ACTIVATION_DISTANCE_PX = 5;
@@ -101,7 +102,7 @@ const SCREEN_READER_INSTRUCTIONS = {
 
 const LOADING_ROW_KEYS = ["first", "second", "third", "fourth"];
 
-export default function KanbanBoard() {
+export default function KanbanBoard({ navigationGroups }: KanbanBoardProps) {
   const {
     teamMembers,
     mentionables,
@@ -961,6 +962,7 @@ export default function KanbanBoard() {
         onClickNewTask={() => openTaskDialog("create", null)}
         onClearFilters={() => handleChangeFilters(EMPTY_KANBAN_TASK_FILTERS)}
         onShowShortcuts={() => setIsShortcutListOpen(true)}
+        navigationGroups={navigationGroups}
       />
       <KeyboardShortcutsDialog
         isOpen={isShortcutListOpen}

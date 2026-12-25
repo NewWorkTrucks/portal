@@ -12,6 +12,8 @@ export type KanbanIdentity = {
   isSimulatingUser: boolean;
   /** Businesses the current user belongs to. */
   availableBusinesses: Business[];
+  /** The businesses whose cards the board shows: one, or all of the user's when they pick "All businesses". */
+  boardBusinesses: Business[];
   /** The business whose cards the board shows. */
   currentBusiness: Business;
   /** Switch which business the board shows. */
