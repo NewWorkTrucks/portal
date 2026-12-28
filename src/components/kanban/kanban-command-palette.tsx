@@ -7,7 +7,6 @@ import { type KeyboardEvent, useState } from "react";
 import ShortcutKeys from "@/components/shortcut-keys";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { getKeyboardShortcut } from "@/constants/keyboard-shortcuts";
-import { useNavigationGroups } from "@/hooks/use-navigation-groups";
 import { getColumnTitle } from "@/lib/kanban";
 import { isInClosingPopup, isMacPlatform } from "@/lib/keyboard-shortcuts";
 import { parseTicketLabel } from "@/lib/ticket-label";
@@ -146,9 +145,9 @@ export default function KanbanCommandPalette({
   onClickNewTask,
   onClearFilters,
   onShowShortcuts,
+  navigationGroups,
 }: KanbanCommandPaletteProps) {
   const router = useRouter();
-  const navigationGroups = useNavigationGroups();
 
   const cardCommands = tasks.map(
     (task): KanbanCommand => ({

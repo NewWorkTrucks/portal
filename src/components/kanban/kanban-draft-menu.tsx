@@ -2,7 +2,7 @@
 
 import { FileClock, RotateCcw, Save, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,7 +30,7 @@ type KanbanDraftMenuProps = {
  * close the pop-up when they open, so Restore opens the form, which then offers the draft.
  */
 export default function KanbanDraftMenu({ task, taskActions }: KanbanDraftMenuProps) {
-  const { signedInUser } = useCurrentUser();
+  const { signedInUser } = useKanbanIdentity();
   const { getTaskPermissions, auditLogEntries } = useKanbanBoard();
 
   // Read when the menu opens; storage doesn't tell React when it changes.

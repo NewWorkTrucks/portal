@@ -3,7 +3,7 @@
 import { CalendarCheck } from "lucide-react";
 import { useMemo } from "react";
 import RelativeDate from "@/components/relative-date";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import ExpandableContent from "@/components/expandable-content";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import RichNoteText from "@/components/rich-note-text";
@@ -20,7 +20,7 @@ const ACCOMPLISHMENT_ACTIONS: readonly KanbanAuditLogAction[] = ["daily-update",
 /** Today's (US Central) updates and moves on a parent's subtasks, so its reviewer sees the day at a glance (US-5.3). */
 export default function KanbanSubtaskToday({ subtasks, onOpenTask }: KanbanSubtaskTodayProps) {
   const { auditLogEntries, mentionables } = useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   // Newest first, like the activity log.
   const todaysAccomplishments = useMemo<KanbanSubtaskAccomplishment[]>(() => {

@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  addSavedView as addSavedViewRequest,
-  deleteSavedView as deleteSavedViewRequest,
-  getMySavedViews,
-  renameSavedView as renameSavedViewRequest,
-} from "@/api/saved-views";
-import { useCurrentUser } from "@/components/current-user-provider";
-import { useDataMode } from "@/components/data-mode-provider";
-import { getMockSavedViews, setMockSavedViews } from "@/data/mock-saved-views";
+import { useKanbanDataClient } from "@/components/kanban/kanban-data-client-provider";
 import { showRequestErrorToast } from "@/lib/toast";
 import type { KanbanTaskFilters } from "@/types/kanban-filters";
 import type { SavedBoardView, SavedBoardViewsLoadState, SavedBoardViewsState } from "@/types/saved-view";
@@ -25,12 +17,9 @@ function sortSavedViewsByName(savedViews: SavedBoardView[]): SavedBoardView[] {
  * keeps them for this tab only. Changes throw, so the caller can keep a form open on failure.
  */
 export function useSavedViews(): SavedBoardViewsState {
-  const { currentUser } = useCurrentUser();
-  const { dataMode } = useDataMode();
+  const { savedViews: savedViewsClient } = useKanbanDataClient();
 
   const [loadState, setLoadState] = useState<SavedBoardViewsLoadState>({ status: "loading" });
-
-  const isLiveMode = dataMode === "live";
 
   function updateSavedViews(getNextSavedViews: (savedViews: SavedBoardView[]) => SavedBoardView[]) {
     setLoadState((previousLoadState) =>
@@ -41,37 +30,29 @@ export function useSavedViews(): SavedBoardViewsState {
   }
 
   async function addSavedView(name: string, filters: KanbanTaskFilters) {
-    const addedView = isLiveMode ? await addSavedViewRequest(name, filters) : { id: crypto.randomUUID(), name, filters };
+    const addedView = await savedViewsClient.addSavedView(name, filters);
     updateSavedViews((savedViews) => [...savedViews, addedView]);
   }
 
   async function renameSavedView(savedViewId: string, name: string) {
-    if (isLiveMode) {
-      await renameSavedViewRequest(savedViewId, name);
-    }
+    await savedViewsClient.renameSavedView(savedViewId, name);
     updateSavedViews((savedViews) =>
       savedViews.map((savedView) => (savedView.id === savedViewId ? { ...savedView, name } : savedView)),
     );
   }
 
   async function deleteSavedView(savedViewId: string) {
-    if (isLiveMode) {
-      await deleteSavedViewRequest(savedViewId);
-    }
+    await savedViewsClient.deleteSavedView(savedViewId);
     updateSavedViews((savedViews) => savedViews.filter((savedView) => savedView.id !== savedViewId));
   }
 
   useEffect(() => {
     let isCancelled = false;
     async function loadSavedViews() {
-      if (!isLiveMode) {
-        setLoadState({ status: "ready", savedViews: sortSavedViewsByName(getMockSavedViews(currentUser.id)) });
-        return;
-      }
       try {
-        const savedViews = await getMySavedViews();
+        const savedViews = await savedViewsClient.listSavedViews();
         if (!isCancelled) {
-          setLoadState({ status: "ready", savedViews });
+          setLoadState({ status: "ready", savedViews: sortSavedViewsByName(savedViews) });
         }
       } catch (loadError) {
         if (!isCancelled) {
@@ -84,13 +65,7 @@ export function useSavedViews(): SavedBoardViewsState {
     return () => {
       isCancelled = true;
     };
-  }, [isLiveMode, currentUser.id]);
-
-  useEffect(() => {
-    if (!isLiveMode && loadState.status === "ready") {
-      setMockSavedViews(currentUser.id, loadState.savedViews);
-    }
-  }, [isLiveMode, loadState, currentUser.id]);
+  }, [savedViewsClient]);
 
   return { loadState, addSavedView, renameSavedView, deleteSavedView };
 }

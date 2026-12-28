@@ -2,9 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
-import { findTicket } from "@/api/tickets";
-import { useCurrentUser } from "@/components/current-user-provider";
-import { useDataMode } from "@/components/data-mode-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
+import { useKanbanDataClient } from "@/components/kanban/kanban-data-client-provider";
 import { findTaskById } from "@/lib/kanban";
 import { TICKET_PARAM } from "@/lib/ticket-links";
 import { showErrorToast, showRequestErrorToast } from "@/lib/toast";
@@ -52,8 +51,8 @@ export default function KanbanOpenTaskFromUrl({
   onCloseTask,
   onTicketUnavailable,
 }: KanbanOpenTaskFromUrlProps) {
-  const { currentBusiness, availableBusinesses, selectBusiness } = useCurrentUser();
-  const { dataMode } = useDataMode();
+  const { currentBusiness, availableBusinesses, selectBusiness } = useKanbanIdentity();
+  const { findTicket } = useKanbanDataClient();
   const searchParams = useSearchParams();
   const ticketParam = searchParams.get(TICKET_PARAM);
   const taskIdParam = searchParams.get(TASK_ID_PARAM);
@@ -92,7 +91,7 @@ export default function KanbanOpenTaskFromUrl({
 
   function lookUpPendingTicket(pendingTicket: PendingTicket) {
     pendingTicket.isLookingUp = true;
-    findTicket(pendingTicket.label.toUpperCase(), dataMode)
+    findTicket(pendingTicket.label.toUpperCase())
       .then((lookup) => {
         pendingTicket.lookup = lookup;
         requestSyncPass();

@@ -9,7 +9,7 @@ import PersonName from "@/components/people/person-name";
 import RelativeDate from "@/components/relative-date";
 import RichNoteText from "@/components/rich-note-text";
 import { Button } from "@/components/ui/button";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { getTaskReviewerName } from "@/lib/kanban-permissions";
 import { getApprovalSteps } from "@/lib/kanban-review";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ const PASSED_CHIP_CLASS_NAME = "border-emerald-500/50 text-emerald-700 dark:text
 /** Where a card stands in its approval chain, and the rounds it was returned from. */
 export default function KanbanApprovalSection({ task }: KanbanApprovalSectionProps) {
   const { auditLogEntries, mentionables, teamMembers, setTaskReviewApprovers } = useKanbanBoard();
-  const { currentUser, currentBusiness } = useCurrentUser();
+  const { currentUser, currentBusiness } = useKanbanIdentity();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import LeadershipDashboard from "@/components/dashboard/leadership-dashboard";
 import WaitingOnYouPanel from "@/components/dashboard/waiting-on-you-panel";
-import { KanbanDataProvider } from "@/components/kanban/kanban-data-provider";
+import { PortalKanbanBoardDataProvider } from "@/components/portal-kanban-board-data-provider";
 import PersonalDashboard from "@/components/dashboard/personal-dashboard";
 import PageTour from "@/components/tour/page-tour";
 import PageTourButton from "@/components/tour/page-tour-button";
@@ -26,9 +26,9 @@ export default function DashboardPage() {
 
       {/* The board data is read in the browser, so the rest of the page doesn't wait for it. */}
       <Suspense fallback={null}>
-        <KanbanDataProvider>
+        <PortalKanbanBoardDataProvider>
           <WaitingOnYouPanel />
-        </KanbanDataProvider>
+        </PortalKanbanBoardDataProvider>
       </Suspense>
       <PersonalDashboard />
       <LeadershipDashboard />

@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  addCardTemplate as addCardTemplateRequest,
-  deleteCardTemplate as deleteCardTemplateRequest,
-  getMyCardTemplates,
-  updateCardTemplate as updateCardTemplateRequest,
-} from "@/api/card-templates";
-import { useCurrentUser } from "@/components/current-user-provider";
-import { useDataMode } from "@/components/data-mode-provider";
-import { getMockCardTemplates, setMockCardTemplates } from "@/data/mock-card-templates";
+import { useKanbanDataClient } from "@/components/kanban/kanban-data-client-provider";
 import { showRequestErrorToast } from "@/lib/toast";
 import type {
   CardTemplate,
@@ -29,12 +21,9 @@ function sortCardTemplatesByName(cardTemplates: CardTemplate[]): CardTemplate[] 
  * for this tab only. Changes throw, so the caller can keep a form open on failure.
  */
 export function useCardTemplates(): CardTemplatesState {
-  const { currentUser } = useCurrentUser();
-  const { dataMode } = useDataMode();
+  const { cardTemplates: cardTemplatesClient } = useKanbanDataClient();
 
   const [loadState, setLoadState] = useState<CardTemplatesLoadState>({ status: "loading" });
-
-  const isLiveMode = dataMode === "live";
 
   function updateCardTemplates(getNextCardTemplates: (cardTemplates: CardTemplate[]) => CardTemplate[]) {
     setLoadState((previousLoadState) =>
@@ -45,16 +34,12 @@ export function useCardTemplates(): CardTemplatesState {
   }
 
   async function addCardTemplate(name: string, fields: CardTemplateFields) {
-    const addedTemplate: CardTemplate = isLiveMode
-      ? await addCardTemplateRequest(name, fields)
-      : { id: crypto.randomUUID(), name, fields };
+    const addedTemplate = await cardTemplatesClient.addCardTemplate(name, fields);
     updateCardTemplates((cardTemplates) => [...cardTemplates, addedTemplate]);
   }
 
   async function updateCardTemplate(cardTemplateId: string, name: string, fields: CardTemplateFields) {
-    if (isLiveMode) {
-      await updateCardTemplateRequest(cardTemplateId, name, fields);
-    }
+    await cardTemplatesClient.updateCardTemplate(cardTemplateId, name, fields);
     updateCardTemplates((cardTemplates) =>
       cardTemplates.map((cardTemplate) =>
         cardTemplate.id === cardTemplateId ? { ...cardTemplate, name, fields } : cardTemplate,
@@ -63,23 +48,17 @@ export function useCardTemplates(): CardTemplatesState {
   }
 
   async function deleteCardTemplate(cardTemplateId: string) {
-    if (isLiveMode) {
-      await deleteCardTemplateRequest(cardTemplateId);
-    }
+    await cardTemplatesClient.deleteCardTemplate(cardTemplateId);
     updateCardTemplates((cardTemplates) => cardTemplates.filter((cardTemplate) => cardTemplate.id !== cardTemplateId));
   }
 
   useEffect(() => {
     let isCancelled = false;
     async function loadCardTemplates() {
-      if (!isLiveMode) {
-        setLoadState({ status: "ready", cardTemplates: sortCardTemplatesByName(getMockCardTemplates(currentUser.id)) });
-        return;
-      }
       try {
-        const cardTemplates = await getMyCardTemplates();
+        const cardTemplates = await cardTemplatesClient.listCardTemplates();
         if (!isCancelled) {
-          setLoadState({ status: "ready", cardTemplates });
+          setLoadState({ status: "ready", cardTemplates: sortCardTemplatesByName(cardTemplates) });
         }
       } catch (loadError) {
         if (!isCancelled) {
@@ -92,13 +71,7 @@ export function useCardTemplates(): CardTemplatesState {
     return () => {
       isCancelled = true;
     };
-  }, [isLiveMode, currentUser.id]);
-
-  useEffect(() => {
-    if (!isLiveMode && loadState.status === "ready") {
-      setMockCardTemplates(currentUser.id, loadState.cardTemplates);
-    }
-  }, [isLiveMode, loadState, currentUser.id]);
+  }, [cardTemplatesClient]);
 
   return { loadState, addCardTemplate, updateCardTemplate, deleteCardTemplate };
 }

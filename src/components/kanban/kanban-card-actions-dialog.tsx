@@ -15,7 +15,7 @@ import {
   UserRoundPen,
 } from "lucide-react";
 import { useState } from "react";
-import { useCurrentUser } from "@/components/current-user-provider";
+import { useKanbanIdentity } from "@/components/kanban/kanban-identity-provider";
 import { useKanbanBoard } from "@/components/kanban/kanban-board-provider";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -49,7 +49,7 @@ export default function KanbanCardActionsDialog({
 }: KanbanCardActionsDialogProps) {
   const { getTaskPermissions, getMoveDeniedReason, assignableTeamMembers, auditLogEntries, teamMembers } =
     useKanbanBoard();
-  const { currentUser } = useCurrentUser();
+  const { currentUser } = useKanbanIdentity();
 
   const [activeView, setActiveView] = useState<KanbanCardActionsView>("actions");
 

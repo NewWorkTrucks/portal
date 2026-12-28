@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { findTicket, type TicketLookup } from "@/api/tickets";
+import { findTicket } from "@/api/tickets";
+import type { TicketLookup } from "@/types/ticket-lookup";
 import { useDataMode } from "@/components/data-mode-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DEFAULT_BUSINESS_STORAGE_KEY } from "@/constants/device-preferences";
